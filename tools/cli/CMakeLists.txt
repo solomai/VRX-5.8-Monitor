@@ -1,0 +1,6 @@
+add_executable(vrx-cli main.cpp)
+target_compile_options(vrx-cli PRIVATE -Wall -Wextra)
+target_link_libraries(vrx-cli PRIVATE vrxcore)
+if(WIN32)
+    target_link_options(vrx-cli PRIVATE -static)
+endif()

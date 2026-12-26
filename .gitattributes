@@ -1,0 +1,5 @@
+# LF in the repository and on disk: otherwise the scripts do not run on Ubuntu. Only .cmd needs CRLF
+* text=auto eol=lf
+*.cmd text eol=crlf
+# The checksum of the driver package files is signed: do not change a single byte
+installer/windows/driver/* -text

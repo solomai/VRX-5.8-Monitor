@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "scan/air.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace vrx::scan {
+namespace {
+
+constexpr double kSame = 6;       // MHz: closer measurements in different steps or passes are the same transmitter
+constexpr double kFold = 40;      // at 40 MS/s a strong signal from this distance folds onto the step
+constexpr float kFoldBelow = 15;  // and is at least this many dB weaker than the real one
+constexpr double kReach = 45;     // MHz: within this range a signal this much weaker is a trace of a strong one inside the receiver itself
+constexpr float kTrace = 30;      // dB. Measured: 38 dB at 22 MHz from a transmitter standing nearby
+
+double point_mhz(size_t p) { return kLowMhz + kGridMhz * static_cast<double>(p); }
+
+// A Wi-Fi channel that hears not a network but the trace of a very strong neighboring one: much weaker than it and falling
+// off away from it. Measured: a network at 42 dB gives a frame at 31 dB next to it with a slope of 6–7 dB, while the
+// network itself has a slope of up to 1 dB
+bool is_trace(float power, float lean_db, float below, float above) {
+    constexpr float kWeaker = 6, kLean = 4;
+    return (below > kWeaker * power && lean_db < -kLean) || (above > kWeaker * power && lean_db > kLean);
+}
+
+float flatter(float a, float b) { return std::fabs(a) < std::fabs(b) ? a : b; }
+
+}  // namespace
+
+void Air::clear(int favourite) {
+    Air fresh;
+    fresh.favourite_ = favourite;
+    fresh.wifi_ = wifi_, fresh.networks_ = std::move(networks_), fresh.burst_ = burst_;
+    *this = std::move(fresh);
+}
+
+int Air::channel_for(double mhz, int previous) const {
+    constexpr double kEqual = 2;  // cheap VTXs deviate by 1–2 MHz, while channels of different bands can be just 1 MHz apart
+    const auto away = [&](int c) { return c < 0 ? 1e9 : std::fabs(channels_mhz(c) - mhz); };
+    int best = 0;
+    for (int c = 1; c < static_cast<int>(kChannels); c++)
+        if (away(c) < away(best)) best = c;
+    for (const int c : {previous, favourite_})
+        if (away(c) < away(best) + kEqual) return c;
+    return best;
+}
+
+void Air::hear(const Signal &signal, double off_centre) {
+    const auto shadow = [](const Signal &weak, const Signal &strong) {
+        const double away = std::fabs(weak.mhz - strong.mhz);
+        const float below = strong.level_db - weak.level_db;
+        return away > kSame && ((std::fabs(away - kFold) < 2 && below > kFoldBelow) || (away < kReach && below > kTrace));
+    };
+    for (const Heard &h : heard_)
+        if (shadow(signal, h.signal)) return;
+    std::erase_if(heard_, [&](const Heard &h) { return shadow(h.signal, signal); });
+
+    const auto same = std::find_if(heard_.begin(), heard_.end(), [&](const Heard &h) { return std::fabs(h.signal.mhz - signal.mhz) < kSame; });
+    if (same == heard_.end()) {
+        heard_.push_back({signal, channel_for(signal.mhz, -1), passes_, off_centre, 0});
+        return;
+    }
+    if (same->pass == passes_ && (same->off_centre <= off_centre || signal.kind == VRX_CHANNEL_DIGITAL)) return;  // this pass already has a better measurement
+    *same = {signal, channel_for(signal.mhz, same->channel), passes_, off_centre, 0};
+}
+
+void Air::add(const StepResult &step, Time now) {
+    const double top = step.mhz + kStepMhz / 2;
+    steps_++;
+    // A step gives the graph its middle 20 MHz
+    for (size_t p = 0; p < kPoints; p++) {
+        const double off = point_mhz(p) - step.mhz;
+        if (off < -kStepMhz / 2 || off > kStepMhz / 2) continue;
+        const auto cell = static_cast<size_t>(std::lround(off / kGridMhz)) + kCells / 2;
+        steady_[p] = step.steady[cell], low_[p] = step.low[cell];
+        constexpr size_t kNear = 8, kFar = 20;  // 2–5 MHz each way
+        float below = 0, above = 0;
+        for (size_t k = kNear; k < kFar; k++) below += step.steady[cell - k - 1], above += step.steady[cell + k];
+        rise_[p] = above / std::max(below, 1e-3f);
+    }
+    hear_wifi(step, now);
+    // A Wi-Fi channel is fully visible only in the step where its middle is. A wide interference alone does not lower the height of a known network
+    for (size_t c = 0; c < kCells; c++) {
+        const auto p = std::lround((step.mhz + cell_mhz(static_cast<int>(c)) - kLowMhz) / kGridMhz);
+        if (step.burst[c] <= 0 || p < 0 || p >= static_cast<long>(kPoints)) continue;
+        float &level = burst_[static_cast<size_t>(p)];
+        const Network *const known = network_at(point_mhz(static_cast<size_t>(p)));
+        level = known && known->until < now + kWifiHold ? std::max(level, step.burst[c]) : step.burst[c];
+    }
+    if (!step.wifi) {
+        done_[step_of(step.mhz)] = passes_ + 1;
+        for (const Signal &s : step.videos) hear(s, std::fabs(s.mhz - step.mhz));
+        if (top <= settled_) settled_ = 0;  // the previous pass was cut short
+        settle(top);
+    }
+    refresh(now);
+}
+
+void Air::end_pass(Time now) {
+    settle(1e9);
+    settled_ = 0, passes_++;
+    refresh(now);
+}
+
+void Air::settle(double to_mhz) {
+    find_digital(settled_, to_mhz);
+    for (Heard &h : heard_) {
+        // A signal on the boundary could be heard by both steps, and a digital one is visible only once the whole block is passed
+        constexpr double kDrift = 3;
+        const bool video = h.signal.kind == VRX_CHANNEL_VIDEO;
+        const double edge = h.signal.mhz + (video ? 0 : static_cast<double>(h.signal.half_mhz)) + kDrift;
+        if (edge <= settled_ || edge > to_mhz || h.pass == passes_) continue;
+        // A lost step does not prove that the signal is gone
+        const double low = h.signal.mhz - (video ? kDrift / 2 : static_cast<double>(h.signal.half_mhz)), high = 2 * h.signal.mhz - low;
+        bool whole = true;
+        for (size_t s = step_of(low); s <= step_of(high); s++) whole &= done_[s] == passes_ + 1;
+        h.missed += whole;
+    }
+    std::erase_if(heard_, [](const Heard &h) { return h.missed >= kMissed; });
+    settled_ = to_mhz;
+}
+
+// A flat, steady block with no analog video lines: HDZero takes 27 MHz, 17 in narrow mode. We take only blocks that end
+// within these limits: the rest has already been checked or is not fully measured yet.
+void Air::find_digital(double from_mhz, double to_mhz) {
+    constexpr size_t kPart = 4;  // 1 MHz each
+    constexpr double kLeastMhz = 14, kMostMhz = 45;
+    std::vector<float> level, low;
+    for (size_t p = 0; p + kPart <= kPoints; p += kPart) {
+        float a = 0, b = 0;
+        for (size_t k = 0; k < kPart; k++) a += steady_[p + k] / kPart, b += low_[p + k] / kPart;
+        level.push_back(a), low.push_back(b);
+    }
+    // A wide interference raises the whole step, and between quiet neighbors it looks like a block. A real edge is visible within the step itself
+    const auto edge = [&](size_t part, bool up) {
+        constexpr size_t kSlack = 2 * kPart;
+        constexpr float kStep = 2;
+        const size_t at = part * kPart;
+        for (size_t p = at > kSlack ? at - kSlack : 0; p <= std::min(at + kSlack, kPoints - 1); p++)
+            if (up ? rise_[p] > kStep : rise_[p] * kStep < 1) return true;
+        return false;
+    };
+    for (size_t from = 0; from < level.size(); from++) {
+        // The longest stretch where the level differs by no more than 5 dB
+        float least = 1e30f, most = 0;
+        size_t to = from;
+        for (; to < level.size() && level[to] > 3 && low[to] > 0.5f * level[to]; to++) {
+            const float a = std::min(least, level[to]), b = std::max(most, level[to]);
+            if (b > 3.2f * a) break;
+            least = a, most = b;
+        }
+        const double width = static_cast<double>(to - from), mhz = kLowMhz + static_cast<double>(from) + width / 2;
+        // The sides must be noticeably quieter, otherwise this is the foot of something stronger
+        const float sides = std::max(from > 1 ? level[from - 2] : 0, to + 1 < level.size() ? level[to + 1] : 0);
+        const double end = kLowMhz + static_cast<double>(to) + 2;
+        if (width >= kLeastMhz && width <= kMostMhz && sides < least && end > from_mhz && end <= to_mhz &&
+            edge(from, true) && edge(to, false) &&
+            std::none_of(heard_.begin(), heard_.end(), [&](const Heard &h) { return h.signal.kind == VRX_CHANNEL_VIDEO && std::fabs(h.signal.mhz - mhz) < width / 2 + h.signal.half_mhz; })) {
+            float sum = 0;
+            for (size_t k = from; k < to; k++) sum += level[k];
+            hear({VRX_CHANNEL_DIGITAL, mhz, static_cast<float>(width / 2), static_cast<float>(10 * std::log10(std::max(1e-3, 2.0 * static_cast<double>(sum) / width - 2)))}, 0);
+            from = to;
+        }
+    }
+}
+
+void Air::hear_wifi(const StepResult &step, Time now) {
+    for (const auto &b : step.bursts) wifi_[static_cast<size_t>(b.grid)].burst[static_cast<size_t>(b.channel)] = {now + kWifiMark, b.power, b.lean_db};
+    for (const auto &e : step.edges) {
+        WifiMarks &marks = wifi_[static_cast<size_t>(e.grid)];
+        (e.up ? marks.up : marks.down)[static_cast<size_t>(e.edge)] = {now + kWifiMark, e.power};
+    }
+    for (size_t g = 0; g < kWifi.size(); g++) {
+        const WifiMarks &m = wifi_[g];
+        const int n = kWifi[g].channels;
+        const auto fresh = [&](const Seen &s) { return s.until > now; };
+        // Next to a strong network its side lobes are heard: they have an edge too, but behind it stands an even higher one
+        const auto edge = [&](const auto &edges, int k, int inner) {
+            const Seen &e = edges[static_cast<size_t>(k)];
+            if (!fresh(e)) return false;
+            return inner < 0 || inner > n || !fresh(edges[static_cast<size_t>(inner)]) || edges[static_cast<size_t>(inner)].power < 6 * e.power;
+        };
+        const auto burst = [&](int k) {
+            const auto at = [&](int c) { return c >= 0 && c < n && fresh(m.burst[static_cast<size_t>(c)]) ? m.burst[static_cast<size_t>(c)] : Seen{}; };
+            return at(k).power > 0 && !is_trace(at(k).power, at(k).lean_db, at(k - 1).power, at(k + 1).power);
+        };
+        for (int from = 0; from < n; from++) {
+            if (!edge(m.up, from, from + 1)) continue;
+            Network now_heard{.grid = g, .from = from, .until = now + kWifiHold};
+            float power = 0;
+            for (int to = from + 1; to <= n && to - from <= 8 && burst(to - 1); to++) {
+                power = std::max(power, m.burst[static_cast<size_t>(to - 1)].power);
+                if (edge(m.down, to, to - 1)) now_heard.end = to, now_heard.power = power;
+            }
+            if (!now_heard.end) continue;
+            if (now_heard.end - from == 1) now_heard.lean_db = m.burst[static_cast<size_t>(from)].lean_db;
+            from = now_heard.end - 1;
+            // Without load only the beacon in the main channel is heard. That does not make the network any less wide
+            std::erase_if(networks_, [&](const Network &known) {
+                if (known.grid != g || known.from >= now_heard.end || now_heard.from >= known.end) return false;
+                now_heard.from = std::min(now_heard.from, known.from), now_heard.end = std::max(now_heard.end, known.end);
+                now_heard.until = known.until, now_heard.power = std::max(now_heard.power, known.power);
+                now_heard.lean_db = now_heard.end - now_heard.from > 1 ? 0 : flatter(now_heard.lean_db, known.lean_db);
+                return true;
+            });
+            networks_.push_back(now_heard);
+        }
+    }
+    // A separate frame: a weak one only confirms a known network, a new one needs twice the strength, otherwise it would keep appearing and disappearing
+    constexpr float kNew = 1;
+    for (const auto &f : step.frames) {
+        const auto known = std::find_if(networks_.begin(), networks_.end(), [&](const Network &n) { return n.grid == static_cast<size_t>(f.grid) && f.channel >= n.from && f.channel < n.end; });
+        if (known != networks_.end()) {
+            known->until = now + kWifiHold, known->power = std::max(known->power, f.power);
+            known->lean_db = flatter(known->lean_db, f.lean_db);
+        } else if (f.power - 1 >= kNew) {
+            networks_.push_back({.grid = static_cast<size_t>(f.grid), .from = f.channel, .end = f.channel + 1, .power = f.power, .until = now + kWifiHold, .lean_db = f.lean_db});
+        }
+    }
+    // An edge also makes a network alive: a wide interference gives even bursts without one
+    for (const auto &e : step.edges)
+        for (Network &known : networks_)
+            if (known.grid == static_cast<size_t>(e.grid) && e.edge >= known.from && e.edge <= known.end) known.until = now + kWifiHold;
+    // The trace could be heard before the strong network itself
+    const std::vector<Network> all = networks_;
+    std::erase_if(networks_, [&](const Network &known) {
+        float below = 0, above = 0;
+        for (const Network &other : all) {
+            if (other.grid != known.grid) continue;
+            if (other.end == known.from) below = other.power;
+            if (other.from == known.end) above = other.power;
+        }
+        return is_trace(known.power, known.lean_db, below, above);
+    });
+}
+
+const Air::Network *Air::network_at(double mhz) const {
+    for (const Network &n : networks_)
+        if (mhz >= kWifi[n.grid].edge_mhz(n.from) && mhz <= kWifi[n.grid].edge_mhz(n.end)) return &n;
+    return nullptr;
+}
+
+void Air::refresh(Time now) {
+    signals_.clear();
+    for (const Heard &h : heard_) {
+        SignalView view;
+        static_cast<Signal &>(view) = h.signal;
+        view.channel = h.channel;
+        signals_.push_back(view);
+    }
+    std::erase_if(networks_, [&](const Network &known) { return known.until <= now; });
+    for (const Network &known : networks_) {
+        const double low = kWifi[known.grid].edge_mhz(known.from), high = kWifi[known.grid].edge_mhz(known.end);
+        SignalView view;
+        view.kind = VRX_CHANNEL_WIFI, view.mhz = (low + high) / 2, view.half_mhz = static_cast<float>((high - low) / 2);
+        view.level_db = 10 * std::log10(std::max(1e-3f, 2 * (known.power - 1)));
+        signals_.push_back(view);
+    }
+    std::sort(signals_.begin(), signals_.end(), [](const SignalView &a, const SignalView &b) { return a.level_db > b.level_db; });
+}
+
+int Air::checked() const {
+    int n = 0;
+    for (const Channel &c : scan::channels()) n += done_[step_of(c.mhz)] > 0;
+    return n;
+}
+
+std::array<ChannelView, kChannels> Air::channels() const {
+    std::array<ChannelView, kChannels> all;
+    // A larger number matters more: Wi-Fi does not hide video
+    const auto rank = [](vrx_channel_state s) {
+        switch (s) {
+        case VRX_CHANNEL_VIDEO: return 5;
+        case VRX_CHANNEL_DIGITAL: return 4;
+        case VRX_CHANNEL_NEAR: return 3;
+        case VRX_CHANNEL_DIGITAL_NEAR: return 2;
+        case VRX_CHANNEL_WIFI: return 1;
+        default: return 0;
+        }
+    };
+    for (size_t c = 0; c < kChannels; c++) {
+        const double mhz = scan::channels()[c].mhz;
+        if (done_[step_of(mhz)]) all[c].state = VRX_CHANNEL_QUIET;
+        for (const SignalView &s : signals_) {
+            vrx_channel_state state = s.kind;
+            if (s.kind == VRX_CHANNEL_WIFI) {
+                if (std::fabs(mhz - s.mhz) > static_cast<double>(s.half_mhz)) continue;
+            } else if (s.channel != static_cast<int>(c)) {
+                // The channel band is 18 MHz: a transmitter 9 MHz away still interferes, even if it is narrow itself
+                if (std::fabs(mhz - s.mhz) > std::max(9., static_cast<double>(s.half_mhz))) continue;
+                state = s.kind == VRX_CHANNEL_VIDEO ? VRX_CHANNEL_NEAR : VRX_CHANNEL_DIGITAL_NEAR;
+            }
+            if (rank(state) > rank(all[c].state)) all[c].state = state, all[c].level_db = s.level_db;
+        }
+    }
+    return all;
+}
+
+std::array<float, kPoints> Air::spectrum() const {
+    std::array<float, kPoints> db;
+    for (size_t p = 0; p < kPoints; p++) {
+        const double mhz = point_mhz(p);
+        const bool done = done_[step_of(mhz)] > 0;
+        float v = done ? steady_[p] : 0;
+        // A network stays on the graph as long as its mark, also after a new scan starts
+        if (network_at(mhz)) v = std::max(v, burst_[p]);
+        if (!done && v <= 0) {
+            db[p] = std::numeric_limits<float>::quiet_NaN();
+            continue;
+        }
+        db[p] = 10 * std::log10(std::max(v, 0.1f));
+    }
+    return db;
+}
+
+int Air::videos() const {
+    return static_cast<int>(std::count_if(signals_.begin(), signals_.end(), [](const SignalView &s) { return s.kind == VRX_CHANNEL_VIDEO; }));
+}
+
+std::optional<int> Air::strongest(int current) const {
+    const SignalView *best = nullptr, *ours = nullptr;
+    for (const SignalView &s : signals_) {
+        if (s.kind != VRX_CHANNEL_VIDEO) continue;
+        if (!best || s.level_db > best->level_db) best = &s;
+        if (current >= 0 && std::fabs(channels_mhz(current) - s.mhz) < kSame && (!ours || s.level_db > ours->level_db)) ours = &s;
+    }
+    if (!best || best == ours || (ours && best->level_db < ours->level_db + kStronger)) return {};
+    return best->channel;
+}
+
+}  // namespace vrx::scan

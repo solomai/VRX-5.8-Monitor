@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: GPL-2.0-only
+pragma Singleton
+import QtCore
+import QtQuick
+
+// Window state and settings. The core runs the channel, scanning, auto search and recording: Core.
+Item {
+    id: store
+
+    // ---- window
+    property bool panel: false
+    property string page: "root"      // root decoder quality diagnostics
+    property bool fullscreen: false
+    property bool indicators: true
+
+    // ---- picture
+    property bool wide: false
+    property real brightness: 0
+    property real contrast: 0
+    property real saturation: 0
+
+    // ---- decoder
+    property bool comb: true
+    property bool smoothLines: true
+    property bool denoise: true
+    property bool sparkle: true
+    property bool carrier: true
+    property bool holdTorn: true
+    property bool autoLevels: true
+    property int receivers: 0         // 0 both, 1, 2
+    readonly property var decoder: ({ antenna: [2, 0, 1][receivers], comb: comb, smoothLines: smoothLines, denoise: denoise,
+                                      sparkle: sparkle, carrier: carrier, holdTorn: holdTorn, autoLevels: autoLevels,
+                                      wide: wide, brightness: brightness, contrast: contrast, saturation: saturation })
+    onDecoderChanged: Core.setPicture(decoder)
+
+    // ---- reception
+    readonly property var bands: ["Raceband", "Fatshark", "Boscam A", "Boscam B", "Boscam E", "Lowband"]
+    readonly property var intervals: [2, 5, 10, 15, 30, 60]
+    property int saved: -1            // the adapter's last channel, -1: none yet, then the core searches by itself
+    readonly property int current: Core.channel   // number as on the map, -1: none yet
+    readonly property string channel: current >= 0 ? Core.channelNames[current] : ""
+    readonly property int mhz: current >= 0 ? Core.channelMhz[current] : 0
+    property int interval: 30         // s between auto search scans
+    onIntervalChanged: Core.setInterval(interval)
+    property bool weakSound: false
+    property bool manualGain: false
+    property real gain: 30            // dB
+    property int rate: 0              // Auto 40 20
+    property string adapter: ""       // id of the selected one, if there are several
+    function choose(id) { adapter = id; Core.setAdapter(id) }
+    Binding { target: Core; property: "watchAdapters"; value: store.panel }
+    readonly property var radio: ({ rate: rate, manualGain: manualGain, gain: gain })
+    onRadioChanged: Core.setRadio(radio)
+
+    // ---- recording and screenshots
+    readonly property var rates: [8, 4, 2]          // Mb/s
+    readonly property var leads: [0, 2, 5, 10, 15]  // s of pre-record
+    property int codec: 0             // H.264 H.265
+    property int quality: 0           // rates
+    property int prerec: 0            // s
+    property string videoDir: ""      // "": Host.videos
+    property string shotDir: ""       // "": Host.shots
+    readonly property var recorder: ({ codec: codec, kbps: rates[quality] * 1000, before: prerec, video: videoDir || Host.videos, shots: shotDir || Host.shots })
+    onRecorderChanged: Core.setRecording(recorder)
+    onPageChanged: if (page === "quality") Core.setRecording(recorder)   // at the same time the core learns how much space there is now
+    readonly property bool canRecord: Core.recording || Core.encoder !== "" && !mapOpen && (live || searching && Core.searchAlive || Core.recordReady)
+    function toggleRecord() { if (canRecord) Core.record(!Core.recording) }
+    function shot() { if (live) Core.shot() }
+    function clock(s) {
+        const two = n => String(n).padStart(2, "0"), hours = Math.floor(s / 3600)
+        return (hours ? hours + ":" : "") + two(Math.floor(s / 60) % 60) + ":" + two(s % 60)
+    }
+
+    // ---- what to remember between runs. Host saves the language
+    Settings {
+        location: Host.settings
+        property alias channel: store.saved
+        property alias interval: store.interval
+        property alias weakSound: store.weakSound
+        property alias manualGain: store.manualGain
+        property alias gain: store.gain
+        property alias rate: store.rate
+        property alias adapter: store.adapter
+        property alias receivers: store.receivers
+        property alias comb: store.comb
+        property alias smoothLines: store.smoothLines
+        property alias denoise: store.denoise
+        property alias sparkle: store.sparkle
+        property alias carrier: store.carrier
+        property alias holdTorn: store.holdTorn
+        property alias autoLevels: store.autoLevels
+        property alias wide: store.wide
+        property alias brightness: store.brightness
+        property alias contrast: store.contrast
+        property alias saturation: store.saturation
+        property alias indicators: store.indicators
+        property alias codec: store.codec
+        property alias quality: store.quality
+        property alias prerec: store.prerec
+        property alias videoDir: store.videoDir
+        property alias shotDir: store.shotDir
+    }
+    Component.onCompleted: {          // the file may have been edited by hand
+        const fix = (name, low, high, usual) => { if (!(store[name] >= low && store[name] <= high)) store[name] = usual }
+        fix("saved", -1, 47, -1); fix("rate", 0, 2, 0); fix("receivers", 0, 2, 0); fix("gain", 0, 49, 30)
+        fix("codec", 0, 1, 0); fix("quality", 0, 2, 0)
+        if (leads.indexOf(prerec) < 0) prerec = prerec > 15 ? 15 : 0   // 30 used to be allowed too
+        for (const name of ["brightness", "contrast", "saturation"]) fix(name, -1, 1, 0)
+        if (intervals.indexOf(interval) < 0) interval = 30
+    }
+
+    // ---- source
+    function open() {
+        Core.setAdapter(adapter)
+        Core.openAdapter(saved)
+        if (mapOpen) Core.setMap(true)
+    }
+
+    // ---- channel map: while it is open, the receiver scans and the video stands still
+    property bool mapOpen: false
+    property int mapView: 0           // 0 channels, 1 spectrum
+    function openMap(view) {
+        if (adapterProblem) return
+        mapView = view; mapOpen = true
+    }
+    onMapOpenChanged: Core.setMap(mapOpen)
+    onAdapterProblemChanged: if (adapterProblem) mapOpen = false   // the explanation is not visible under the map
+    function pick(index) {
+        if (index < 0) return
+        Core.setChannel(index)        // the core itself finishes the scan and turns off auto search
+        mapOpen = false
+    }
+    function step(way) {              // the adjacent transmitter from the last scan
+        if (adapterProblem || mapOpen) return
+        const all = Core.found.filter(s => s.kind === "video").sort((a, b) => a.mhz - b.mhz).map(s => s.channel)
+        if (!all.length) return openMap(0)
+        const at = all.indexOf(current)
+        pick(all[at >= 0 ? (at + way + all.length) % all.length : way > 0 ? 0 : all.length - 1])
+    }
+    function levelBars(db) { return db > 24 ? 4 : db > 16 ? 3 : db > 8 ? 2 : 1 }
+
+    // ---- auto search
+    readonly property bool searching: Core.scan === "search" && receiving
+    function toggleSearch() {         // in the middle of a scan: stop, also the first search
+        if (adapterProblem) return
+        const on = !Core.search && !searching
+        Core.setSearch(on)
+        if (on) mapOpen = false
+    }
+
+    // ---- derived
+    // a restart is visible earlier than the core notices the signal is gone
+    readonly property bool live: Core.signal && receiving && Core.scan === "" && !mapOpen
+    readonly property bool adapterProblem: ["noadapter", "driver", "access", "busy", "usb2", "broken", "failed"].indexOf(Core.link) >= 0
+    readonly property bool receiving: Core.link === "running"
+    readonly property bool needsAccess: Core.link === "driver" || Core.link === "access"
+    onNeedsAccessChanged: { replug = false; if (needsAccess) Access.look() }
+    property bool replug: false       // permission is granted, but the system applies it only after reconnecting
+    Connections {
+        target: Access
+        function onFinished(result) {
+            store.replug = result === "replug" && store.needsAccess
+            if (result === "failed") store.say(qsTr("It did not work. Restart the PC and try again"), "", true)
+        }
+    }
+    readonly property bool hasPicture: Core.frameWidth > 0 && !adapterProblem
+    property bool noSignal: false     // do not flash the message while the signal is just appearing
+    Timer { interval: 400; running: store.receiving && !store.live && !store.mapOpen && Core.scan === ""; onTriggered: store.noSignal = true }
+    onLiveChanged: { if (live) { noSignal = false; Host.keepAwake(true); drowse.stop() } else drowse.restart() }
+    onReceivingChanged: if (!receiving) noSignal = false
+    onSearchingChanged: noSignal = false
+    onCurrentChanged: noSignal = false
+    readonly property bool digitalHere: Core.kinds[current] === "digital" || Core.kinds[current] === "dnear"
+    // What to say in the middle of the window. Empty: there is a picture or a search is running
+    readonly property string problem: mapOpen || searching ? "" : receiving ? (!noSignal ? "" : digitalHere ? "digital" : "nosignal") : Core.link === "closed" ? "" : replug && needsAccess ? "replug" : Core.link
+    readonly property int bars: live ? levelBars(Core.snr) : 0
+    Timer { id: drowse; interval: 60000; onTriggered: Host.keepAwake(false) }   // a pause for scanning does not turn off the screen
+
+    // ---- weak reception: the frame always, the sound if wanted
+    readonly property bool weakShown: Core.weak > 0 && live
+    property int beeps: 0
+    property int warned: 0            // number of the warning for which we count beeps
+    Timer {
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: store.weakSound && store.weakShown && store.beeps < 10
+        onTriggered: { store.beeps++; Host.beep() }
+    }
+
+    // ---- messages: a short one for 4 s and a steady warning
+    property var toast: null          // text, path: what to show, bad: something failed
+    function say(text, path, bad) { toast = { text: text, path: path || "", bad: !!bad }; brief.interval = bad ? 8000 : 4000; brief.restart() }
+    Timer { id: brief; onTriggered: store.toast = null }
+    // While recording, space matters more: the rest is visible in the picture too
+    readonly property bool diskLow: Core.recording && Core.diskLeft >= 0 && Core.diskLeft < 1800
+    readonly property string notice: diskLow ? "disk" : !receiving ? "" : Core.cpuLosing ? "cpu" : Core.usbLosing ? "loss" : ""
+
+    Connections {
+        target: Core
+        function onChanged() {
+            if (Core.keep >= 0) store.saved = Core.keep
+            if (Core.weak > 0 && Core.weak !== store.warned) { store.warned = Core.weak; store.beeps = 0 }
+        }
+        function onAdaptersChanged() {        // the core may have learned which socket in USB 3 mode is the same one
+            const chosen = Core.adapters.find(a => a.wanted)
+            if (chosen) store.adapter = chosen.id
+        }
+        function onShotDone(path) { path ? store.say(qsTr("Screenshot saved"), path) : store.say(qsTr("The screenshot was not saved. Check its folder"), "", true) }
+        function onVideoDone(path, reason) {   // vrx_stop: command, map, channel, standard, no signal, no space, error
+            if (path) store.say([qsTr("Video saved"), qsTr("Recording stopped, video saved"), qsTr("Recording stopped, video saved"),
+                                 qsTr("The standard has changed, video saved"), qsTr("Recording stopped: no signal, video saved"),
+                                 qsTr("The disk is full, video saved"), qsTr("Recording failed, the part before it is saved")][reason], path, reason > 4)
+            else store.say(reason === 5 ? qsTr("The disk is full, nothing recorded") : reason === 6 ? qsTr("Recording failed. Check the video folder") : qsTr("Too short, nothing recorded"), "", true)
+        }
+        function onStronger(channel) { store.say(qsTr("%1: stronger signal").arg(Core.channelNames[channel])) }
+    }
+
+    function saveLog(path) {
+        if (Core.saveLog(path)) say(qsTr("Log saved"), path)
+        else say(qsTr("The log was not saved. Choose another folder"), "", true)
+    }
+
+    function shareLog() {
+        if (Core.saveLog(Host.shared)) Host.shareLog()
+        else say(qsTr("The log was not saved"), "", true)
+    }
+
+    function togglePanel() { panel = !panel; page = "root" }
+    function back() {
+        if (mapOpen) mapOpen = false
+        else if (panel && page !== "root") page = "root"
+        else if (panel) panel = false
+        else if (fullscreen) fullscreen = false
+    }
+    function resetPicture() { brightness = 0; contrast = 0; saturation = 0 }
+    function resetDecoder() {
+        comb = true; smoothLines = true; denoise = true; sparkle = true; carrier = true; holdTorn = true; autoLevels = true
+        receivers = 0; manualGain = false; rate = 0
+    }
+}

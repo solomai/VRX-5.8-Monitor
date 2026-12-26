@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1214 660" role="img" aria-label="Modules and dependencies"><style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#1c2733}.h{font-size:20px;font-weight:600}.t{font-size:15px;font-weight:600}.s{font-size:12.5px;fill:#4a5a6a}.l{font-size:12.5px;font-weight:600;fill:#4a5a6a}.b{fill:#fff;stroke:#b4c0cc;stroke-width:1.2}.base{fill:#e6eef9;stroke:#5b86bd;stroke-width:1.4}.key{fill:#dff1e6;stroke:#3f9463;stroke-width:1.6}.w{fill:#fbe3cf;stroke:#c47a35;stroke-width:1.2}.z{fill:#eef2f6;stroke:none}.a{stroke:#5a6a7a;stroke-width:1.6;fill:none;marker-end:url(#m)}.d{stroke:#5a6a7a;stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#m)}</style><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5a6a7a"/></marker></defs>
+<rect width="1214" height="660" fill="#fafbfc"/>
+<text class="h" x="40" y="42">Modules and dependencies</text>
+<rect class="z" x="40" y="62" width="838" height="124" rx="10"/>
+<text class="l" x="58" y="86">APP app/ · QT 6 QUICK</text>
+<rect class="b" x="58" y="98" width="190" height="72" rx="8"/>
+<text class="t" x="72" y="123">QML</text>
+<text class="s" x="72" y="144">screens, style, dictionaries</text>
+<rect class="b" x="262" y="98" width="190" height="72" rx="8"/>
+<text class="t" x="276" y="123">CoreBridge</text>
+<text class="s" x="276" y="144">state and commands for QML</text>
+<rect class="b" x="466" y="98" width="190" height="72" rx="8"/>
+<text class="t" x="480" y="123">VideoItem</text>
+<text class="s" x="480" y="144">new frame lines on the GPU</text>
+<rect class="b" x="670" y="98" width="190" height="72" rx="8"/>
+<text class="t" x="684" y="123">System</text>
+<text class="s" x="684" y="144">settings, sound, sleep</text>
+<rect class="z" x="896" y="62" width="278" height="124" rx="10"/>
+<text class="l" x="914" y="86">WITHOUT A WINDOW</text>
+<rect class="b" x="914" y="98" width="242" height="72" rx="8"/>
+<text class="t" x="928" y="123">vrx-cli</text>
+<text class="s" x="928" y="144">measurements, IQ recording</text>
+<path class="a" d="M459 186V212"/>
+<path class="a" d="M1035 186V212"/>
+<rect class="base" x="40" y="214" width="1134" height="34" rx="8"/>
+<text class="l" x="607" y="236" text-anchor="middle">C ABI vrx/core.h: commands · state snapshot · events · frame lines</text>
+<path class="a" d="M459 248V274"/>
+<rect class="z" x="40" y="276" width="838" height="206" rx="10"/>
+<text class="l" x="58" y="300">CORE core/ · C++20, DYNAMIC LIBRARY</text>
+<rect class="key" x="58" y="312" width="598" height="64" rx="8"/>
+<text class="t" x="72" y="337">session</text>
+<text class="s" x="72" y="358">session rules automaton, timers, stream rate; the only one that controls the other modules</text>
+<rect class="b" x="670" y="312" width="190" height="64" rx="8"/>
+<text class="t" x="684" y="337">platform, log</text>
+<text class="s" x="684" y="358">OS-specific code; log</text>
+<path class="a" d="M656 344H668"/>
+<rect class="b" x="58" y="392" width="190" height="72" rx="8"/>
+<text class="t" x="72" y="417">source</text>
+<text class="s" x="72" y="438">adapter, file,</text>
+<text class="s" x="72" y="457">simulator</text>
+<rect class="b" x="262" y="392" width="190" height="72" rx="8"/>
+<text class="t" x="276" y="417">record</text>
+<text class="s" x="276" y="438">encoding, pre-recording,</text>
+<text class="s" x="276" y="457">MP4, PNG</text>
+<rect class="b" x="466" y="392" width="190" height="72" rx="8"/>
+<text class="t" x="480" y="417">scan</text>
+<text class="s" x="480" y="438">passes, channel map,</text>
+<text class="s" x="480" y="457">spectrum, signal choice</text>
+<rect class="b" x="670" y="392" width="190" height="72" rx="8"/>
+<text class="t" x="684" y="417">pipeline, analog</text>
+<text class="s" x="684" y="438">queues, demodulator,</text>
+<text class="s" x="684" y="457">decoder, frame lines</text>
+<path class="a" d="M153 376V390"/>
+<path class="a" d="M357 376V390"/>
+<path class="a" d="M561 376V390"/>
+<path class="a" d="M640 376V384H765V390"/>
+<rect class="z" x="896" y="276" width="278" height="206" rx="10"/>
+<text class="l" x="914" y="300">SEPARATE PROGRAM</text>
+<rect class="b" x="914" y="312" width="242" height="152" rx="8"/>
+<text class="t" x="928" y="337">vrx-setup</text>
+<text class="s" x="928" y="360">with administrator rights:</text>
+<text class="s" x="928" y="380">WinUSB driver or access</text>
+<text class="s" x="928" y="400">on Ubuntu, and undoing it.</text>
+<text class="s" x="928" y="420">Started by the installer and</text>
+<text class="s" x="928" y="440">a button in the app, after consent</text>
+<rect class="z" x="40" y="510" width="430" height="122" rx="10"/>
+<text class="l" x="58" y="620">EXTERNAL CODE third_party/ · PINNED COMMITS</text>
+<rect class="b" x="58" y="526" width="190" height="72" rx="8"/>
+<text class="t" x="72" y="551">wifi-sdr</text>
+<text class="s" x="72" y="572">devourer, libusb;</text>
+<text class="s" x="72" y="591">chip program firmware/</text>
+<rect class="b" x="262" y="526" width="190" height="72" rx="8"/>
+<text class="t" x="276" y="551">FFmpeg</text>
+<text class="s" x="276" y="572">x264, x265, NVENC,</text>
+<text class="s" x="276" y="591">QSV, AMF, VAAPI</text>
+<path class="a" d="M153 464V524"/>
+<path class="a" d="M357 464V524"/></svg>

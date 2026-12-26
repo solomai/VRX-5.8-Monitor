@@ -1,0 +1,7 @@
+#!/bin/sh
+# Permissions for an adapter that is already connected. The Wi-Fi module is not touched here: that needs consent in the app itself
+set -e
+if [ "$1" = configure ] && [ -d /run/udev ]; then
+    udevadm control --reload || true
+    udevadm trigger --subsystem-match=usb || true
+fi

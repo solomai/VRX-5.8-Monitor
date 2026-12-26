@@ -1,0 +1,149 @@
+# UI
+
+Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are in the QML files and the dictionaries in `app/assets/i18n`.
+
+## Principles
+
+- **One screen.** The picture takes the whole window, with a single bar below it: channel, auto search, screenshot, recording, full screen, settings.
+- **The app decides by itself** whatever it can. A new feature should first work automatically, then go into the settings, and only as a last resort onto the main screen.
+- **Nothing over the edges of the picture:** the drone's OSD is there. Video is never cropped or stretched.
+- **The same look on every OS.** The system provides the window frame, the folder picker, the language and the scale.
+- **The shape of the window determines the layout,** not the OS.
+- **A message says what to do** and has at most one action. Error codes go to the log.
+
+## Main screen
+
+- **Channel** shows the name, frequency and level; tapping it opens the [map](#channel-map).
+- **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
+- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel.
+- **Narrow or vertical window:** the control bar has two rows.
+- **Full screen:** the controls appear for 3 s on mouse movement or touch. The indicators sit on the black bars next to the picture; if there are no bars, only the recording counter and warnings remain, as a badge at the bottom. The “Indicators” switch hides everything except warnings.
+
+### Messages and warnings
+
+| What | Window 1000 wide or more | Narrower or vertical | Full screen |
+|---|---|---|---|
+| **Short message,** 4 s, 8 s for a failure | In the middle of the control bar | Above the bar, with its own background | Bottom center |
+| **Warning:** USB losses, not enough CPU, low disk space (under 30 min of recording). Stays while the cause remains | In the middle of the control bar | A strip between the picture and the bar; the picture shrinks | On a black bar or as a badge |
+
+A wide window has room for only one, so a short message replaces a warning for 4 s.
+
+### Auto search
+
+| State | Button | On screen |
+|---|---|---|
+| Off | “Auto search” | Picture |
+| On | Blue border, countdown to the scan | Picture |
+| Scanning, there was a picture | “Stop” | Dimmed frozen frame, warning, progress |
+| Scanning, there was no picture | “Stop” | “Looking for a transmitter”, progress |
+| Recording or the map is open | “Auto search, paused” | Picture or map |
+
+How the mode interacts with the channel, the map and recording: [session](architecture/README.md#session).
+
+### Weak reception
+
+- An amber frame around the picture without text, and “R8 weak” instead of the frequency. When the signal is gone completely, “No signal” replaces the frame.
+- The settings have only the sound, off by default: otherwise it would go off every time the drone is powered down after landing. The dB threshold is not shown.
+- The name deliberately differs from “Weak signal” in the decoder: that one is a way of processing the picture.
+
+## Channel map
+
+- **Opens over the picture:** as a window up to 900 wide, and over the whole area on a smartphone or in a small window. The rest of the picture is dimmed.
+- **All 48 channels without scrolling.** In a wide window the bands are rows, in a vertical one they are columns.
+- **Cells do not change places and are not highlighted on update,** otherwise the screen flickers. Only the state changes.
+- **The progress bar** moves with the pass and repeats while the map is open.
+- **To close the map without a choice,** use the cross, Esc or a tap outside it.
+
+| State | Cell |
+|---|---|
+| Video | Green, level bars |
+| Adjacent channel of the same transmitter | Dull, ≈ |
+| Digital video | Purple, HD. Going to the channel shows an explanation that the app does not display it |
+| Wi-Fi | Amber, Wi-Fi icon |
+| Quiet | Plain |
+| Not checked yet | Outline only |
+| Current channel | Blue border over any state |
+
+**Spectrum** is the second view of the map: level above noise in dB, channels at their frequencies below the graph, and a vertical cursor showing where the update is. The colors are the same. Only a video signal can be tapped: the channel names are too small for a finger. In a vertical smartphone window the graph is split in two. There is no waterfall, no peak hold and no graph settings.
+
+## Decoder settings
+
+Labels describe the result, not the algorithm.
+
+| Label | Field in `core.h` |
+|---|---|
+| Clean text and color | `comb` |
+| Smooth lines | `smooth_lines` |
+| Noise reduction | `noise_filter`, unavailable without `comb` |
+| Remove specks | `sparkles` |
+| Weak signal | `weak_signal`, the most expensive for the CPU |
+| Hide glitches | `hold_torn` |
+| Automatic levels | `auto_levels` |
+
+Gain, receivers and stream rate are in the same place.
+
+## States without a picture
+
+| State | Title | Button |
+|---|---|---|
+| No adapter | Connect the adapter | – |
+| The adapter is starting | Starting the adapter | – |
+| Windows: another driver | Driver needed | Install |
+| Ubuntu, Android: no rights | No access to the adapter | Allow |
+| The driver change has not taken effect yet | Reconnect the adapter | – |
+| USB 2 only | The adapter runs as USB 2 | – |
+| Busy | The adapter is busy | – |
+| Does not start | The adapter does not respond | – |
+| Internal failure | Reception has failed | – |
+| First search | Looking for a transmitter; after an empty pass “No transmitters found” | Stop |
+| Repeated scan * | Scanning channels | Stop |
+| Digital video on the channel | Digital video on R2 | – |
+| Signal lost * | No signal on R8 | Auto search |
+| Stream hung * | Restarting | – |
+
+\* As a card over the dimmed last frame, if there was one. The rest are on an empty background.
+
+If the PC is connected to the network through this adapter, the explanation next to “Install” and “Allow” starts with that. On a phone the explanations differ, the titles are the same.
+
+## Controls
+
+- **Keys:** F11 or F full screen, S screenshot, R recording, A auto search, C channels, G spectrum, ↑ ↓ neighboring found transmitter, Esc back (“Back” on Android). On the map the arrows move the selection and Enter goes to the channel. Letters are bound to physical keys, not to the keyboard layout.
+- **No text fields:** an on-screen keyboard is not needed.
+- **Tooltips** only repeat the labels: touch screens have no hover.
+- **The minimum window** is 720 × 480 logical pixels. On Android `SafeArea` provides the margins around cutouts.
+
+## Style
+
+The values are set in `app/qml/Theme.qml`.
+
+| Element | Value |
+|---|---|
+| Background, panel, element | `#0F1114`, `#181B20`, `#262B33` |
+| Text, secondary text | `#F3F5F7`, `#A8B0BC` |
+| Accent | `#5AA9FF` |
+| Signal, warning, recording | `#3FCF8E`, `#F5B544`, `#FF6B6B` |
+| Digital video, scan progress | `#B9A5FF`, `#8CC7B0` |
+| Cells: video, digital, Wi-Fi | `#17503A`, `#3A3163`, `#553C12` |
+| Font | Inter 12 / 14 / 17, digits of equal width |
+| Spacing, corner radius | multiples of 4; 8 |
+| Element height | 44, 48 on Android |
+
+- **Dark theme only.** Text contrast is at least 4.5:1 ([WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)).
+- **Color is never the only sign:** a state also has an icon, bars or text.
+- **No translucency or blur over the video:** those areas would have to be redrawn with every part of a frame. The video shader dims the picture.
+- **Animation** only for switches and progress bars.
+- **Custom controls** based on the Qt `Basic` style: it is the lightest and the same on every OS.
+- **Icons** are Lucide (ISC). What the license rules out: [constraints](constraints.md#licenses).
+
+## Languages
+
+- **One language is one file,** `app/assets/i18n/vrx_<language>.ts`. The app lists all the embedded dictionaries by itself; the code does not change.
+- **The installers have their own texts:** `installer/windows/text/<Language>.nsh` (the language also has to be added to `vrx.nsi`), and for Ubuntu, lines in `vrx.desktop` and `org.vrx.setup.policy`.
+- **The key is the English text** in `qsTr()`. An unfinished translation stops the build.
+- **Plural forms** go through `%n`; do not assemble sentences from parts.
+- **Length:** leave 40 % spare room for labels; longer texts wrap and are not cut off.
+- **Not translated:** channels (R8), PAL / NTSC, H.264, USB 3, HDZero.
+
+## How to see a state without an adapter
+
+In the development build: `vrx --sim`, a substitute adapter state `--do "state:…"`, the phone look `--mobile --size 360x786`, a window snapshot `--shot file.png`. All `--do` steps are described in `app/cpp/steps.h`.

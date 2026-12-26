@@ -1,0 +1,10 @@
+# The chip program (.bin) as a C array in the form wifi-sdr expects it (xxd -i)
+function(vrx_chip_program name bin out_dir)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bin})
+    file(READ ${bin} hex HEX)
+    string(LENGTH "${hex}" digits)
+    math(EXPR size "${digits} / 2")
+    string(REGEX REPLACE "(..)" "0x\\1," bytes "${hex}")
+    file(CONFIGURE OUTPUT ${out_dir}/${name}.h CONTENT
+"unsigned char @name@_bin[] = {@bytes@};\nunsigned int @name@_bin_len = @size@;\n" @ONLY)
+endfunction()

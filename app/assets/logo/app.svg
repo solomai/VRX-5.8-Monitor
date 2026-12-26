@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- App icon, from 48 px -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="256"><stop offset="0" stop-color="#222A35"/><stop offset="1" stop-color="#11151B"/></linearGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="74" x2="0" y2="238"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3DBE4"/></linearGradient>
+    <linearGradient id="antenna" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="96"><stop offset="0" stop-color="#A9B4C1"/><stop offset="1" stop-color="#6B7785"/></linearGradient>
+    <linearGradient id="knob" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="84"><stop offset="0" stop-color="#6BEBB6"/><stop offset="1" stop-color="#2FBF87"/></linearGradient>
+    <linearGradient id="screen" gradientUnits="userSpaceOnUse" x1="0" y1="92" x2="0" y2="220"><stop offset="0" stop-color="#1F342F"/><stop offset="1" stop-color="#121F1C"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="52" fill="url(#tile)"/>
+  <rect x="2" y="2" width="252" height="252" rx="50" fill="none" stroke="#6C7886" stroke-opacity=".5" stroke-width="4"/>
+  <g transform="translate(5.12 5.12) scale(.96)">
+    <rect x="62" y="16" width="36" height="90" rx="16" fill="url(#antenna)"/>
+    <rect x="142" y="44" width="48" height="46" rx="9" fill="url(#knob)"/>
+    <path d="M152.5 44h5v30h-5zM163.5 44h5v30h-5zM174.5 44h5v30h-5z" fill="#207255"/>
+    <rect x="42" y="74" width="172" height="166" rx="31" fill="url(#body)"/>
+    <rect x="61" y="93" width="134" height="128" rx="16" fill="url(#screen)"/>
+    <path d="M78 106A100 100 0 0 1 178 206H158A80 80 0 0 0 78 126ZM78 144A62 62 0 0 1 140 206H120A42 42 0 0 0 78 164ZM78 182A24 24 0 0 1 102 206H78Z" fill="#4BE3A6"/>
+  </g>
+</svg>

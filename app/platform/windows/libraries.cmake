@@ -1,0 +1,33 @@
+# The cmake --install step for Windows: Qt plugins, and then all libraries the programs and plugins ask for.
+# The system does not matter here: dependencies are read from the files themselves
+set(root "${CMAKE_INSTALL_PREFIX}")
+file(WRITE "${root}/qt.conf" "[Paths]\nPrefix = .\nLibraries = .\nBinaries = .\n")   # everything next to the program
+foreach(plugin platforms/qwindows iconengines/qsvgicon imageformats/qgif imageformats/qico imageformats/qjpeg imageformats/qsvg)
+    get_filename_component(type ${plugin} DIRECTORY)
+    file(INSTALL "${VRX_QT}/plugins/${plugin}.dll" DESTINATION "${root}/plugins/${type}")
+endforeach()
+
+file(GLOB_RECURSE queue "${root}/*.exe" "${root}/*.dll")
+set(known "")
+while(queue)
+    list(POP_FRONT queue file)
+    execute_process(COMMAND "${VRX_OBJDUMP}" -p "${file}" OUTPUT_VARIABLE text COMMAND_ERROR_IS_FATAL ANY)
+    string(REGEX MATCHALL "DLL Name: [^\r\n]+" names "${text}")
+    foreach(name IN LISTS names)
+        string(REPLACE "DLL Name: " "" name "${name}")
+        if(name IN_LIST known OR EXISTS "${root}/${name}")
+            continue()
+        endif()
+        list(APPEND known "${name}")
+        foreach(folder "${VRX_QT}/bin" "${VRX_RUNTIME}")
+            if(EXISTS "${folder}/${name}")
+                file(INSTALL "${folder}/${name}" DESTINATION "${root}")
+                list(APPEND queue "${root}/${name}")
+                break()
+            endif()
+        endforeach()
+        if(name MATCHES "^(Qt6|lib)" AND NOT EXISTS "${root}/${name}")   # the rest is part of Windows itself
+            message(FATAL_ERROR "${file} needs ${name}, which is neither in Qt nor in the compiler")
+        endif()
+    endforeach()
+endwhile()

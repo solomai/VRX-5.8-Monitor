@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Coordinates as in assets/logo/app.svg; the scale keeps the mark within the 66dp safe circle -->
+    <group android:scaleX="0.225" android:scaleY="0.225" android:translateX="25.2" android:translateY="25.2">
+        <path android:fillColor="#FFFFFF" android:pathData="M78,16h4a16,16 0 0 1 16,16v52h-36v-52a16,16 0 0 1 16,-16z"/>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M151,44h30a9,9 0 0 1 9,9v28a9,9 0 0 1 -9,9h-30a9,9 0 0 1 -9,-9v-28a9,9 0 0 1 9,-9zM152.5,44h5v30h-5zM163.5,44h5v30h-5zM174.5,44h5v30h-5z"/>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M73,74h110a31,31 0 0 1 31,31v104a31,31 0 0 1 -31,31h-110a31,31 0 0 1 -31,-31v-104a31,31 0 0 1 31,-31zM77,93h102a16,16 0 0 1 16,16v96a16,16 0 0 1 -16,16h-102a16,16 0 0 1 -16,-16v-96a16,16 0 0 1 16,-16zM78,106A100,100 0 0 1 178,206H158A80,80 0 0 0 78,126ZM78,144A62,62 0 0 1 140,206H120A42,42 0 0 0 78,164ZM78,182A24,24 0 0 1 102,206H78Z"/>
+    </group>
+</vector>

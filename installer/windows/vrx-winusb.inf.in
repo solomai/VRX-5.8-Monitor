@@ -1,0 +1,38 @@
+; RTL8812BU adapters work with the WinUSB driver that Windows already has: there are no .sys files of our own.
+; From this file and core/source/adapters.txt the "tools/dev.py driver windows" command makes driver/vrx-winusb.inf.
+; Do not edit driver/vrx-winusb.inf itself: its checksum is signed in the catalog.
+
+[Version]
+Signature = "$Windows NT$"
+Class = USBDevice
+ClassGuid = {88BAE032-5A81-49F0-BC3D-A4FF138216D6}
+Provider = %Provider%
+CatalogFile = vrx-winusb.cat
+DriverVer = @VERSION@
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Adapters,NTamd64
+
+[Adapters.NTamd64]
+@ADAPTERS@
+
+[Install.NT]
+Include = winusb.inf
+Needs = WINUSB.NT
+; Higher than a Wi-Fi driver that did not state its own rank (then it is FF)
+FeatureScore = 80
+
+[Install.NT.Services]
+Include = winusb.inf
+Needs = WINUSB.NT.Services
+
+[Install.NT.HW]
+AddReg = Interface
+
+[Interface]
+HKR,,DeviceInterfaceGUIDs,0x00010000,"{BC5F8E33-15B6-404C-9820-F7805422AAE0}"
+
+[Strings]
+Provider = "VRX"
+Adapter = "RTL8812BU (VRX video receiver)"

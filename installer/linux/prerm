@@ -1,0 +1,6 @@
+#!/bin/sh
+# On removal the adapter becomes Wi-Fi again. On upgrade the permission stays
+set -e
+if [ "$1" = remove ]; then
+    /usr/lib/vrx/bin/vrx-setup remove || true
+fi

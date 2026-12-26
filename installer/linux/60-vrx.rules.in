@@ -1,0 +1,4 @@
+# VRX: access to RTL8812BU adapters for the user currently working at this computer.
+# The second line of each takes effect after consent: a Wi-Fi module needed by another adapter must not take this one.
+# Made from the core/source/adapters.txt list. The file number is below 73: otherwise uaccess does not work.
+@VRX_UDEV_RULES@

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1214 690" role="img" aria-label="Session states"><style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#1c2733}.h{font-size:20px;font-weight:600}.t{font-size:15px;font-weight:600}.s{font-size:12.5px;fill:#4a5a6a}.l{font-size:12.5px;font-weight:600;fill:#4a5a6a}.b{fill:#fff;stroke:#b4c0cc;stroke-width:1.2}.base{fill:#e6eef9;stroke:#5b86bd;stroke-width:1.4}.key{fill:#dff1e6;stroke:#3f9463;stroke-width:1.6}.opt{fill:#f1f2f4;stroke:#aab3bc;stroke-width:1.2;stroke-dasharray:5 4}.w{fill:#fbe3cf;stroke:#c47a35;stroke-width:1.2}.z{fill:#eef2f6;stroke:none}.a{stroke:#5a6a7a;stroke-width:1.6;fill:none;marker-end:url(#m)}.d{stroke:#5a6a7a;stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#m)}</style><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5a6a7a"/></marker></defs>
+<rect width="1214" height="690" fill="#fafbfc"/>
+<text class="h" x="40" y="42">Session states</text>
+<rect class="z" x="40" y="62" width="1134" height="366" rx="10"/>
+<text class="l" x="58" y="86">RECEPTION: ALWAYS EXACTLY ONE STATE</text>
+<rect class="w" x="58" y="176" width="232" height="128" rx="8"/>
+<text class="t" x="72" y="201">Unavailable</text>
+<text class="s" x="72" y="222">no adapter, no driver</text>
+<text class="s" x="72" y="241">or no rights; busy;</text>
+<text class="s" x="72" y="260">USB 2 only</text>
+<rect class="b" x="388" y="176" width="196" height="128" rx="8"/>
+<text class="t" x="402" y="201">Opening</text>
+<text class="s" x="402" y="222">chip, switching</text>
+<text class="s" x="402" y="241">USB 2 → 3, stream start</text>
+<rect class="key" x="738" y="98" width="240" height="96" rx="8"/>
+<text class="t" x="752" y="123">Viewing</text>
+<text class="s" x="752" y="144">there is a signal or</text>
+<text class="s" x="752" y="163">“No signal” from 250 ms</text>
+<rect class="key" x="738" y="316" width="240" height="96" rx="8"/>
+<text class="t" x="752" y="341">Scanning</text>
+<text class="s" x="752" y="362">purpose: first search,</text>
+<text class="s" x="752" y="381">auto search or map</text>
+<rect class="w" x="1034" y="98" width="122" height="96" rx="8"/>
+<text class="t" x="1048" y="123">Restarting</text>
+<text class="s" x="1048" y="144">the stream hung,</text>
+<text class="s" x="1048" y="163">target &lt; 0.5 s</text>
+<path class="a" d="M290 222H386"/>
+<text class="s" x="338" y="212" text-anchor="middle">ready</text>
+<path class="a" d="M388 264H292"/>
+<text class="s" x="340" y="284" text-anchor="middle">failure</text>
+<path class="a" d="M584 200H640V146H736"/>
+<text class="s" x="652" y="136">has channel</text>
+<path class="a" d="M584 280H640V364H736"/>
+<text class="s" x="588" y="384">no channel yet</text>
+<path class="a" d="M800 194V314"/>
+<path class="a" d="M916 316V196"/>
+<text class="s" x="656" y="248">map opened,</text>
+<text class="s" x="656" y="266">auto search timer,</text>
+<text class="s" x="656" y="284">2 s without signal *</text>
+<text class="s" x="926" y="248">found, chosen</text>
+<text class="s" x="926" y="266">or canceled</text>
+<path class="a" d="M978 146H1032" marker-start="url(#m)"/>
+<text class="s" x="58" y="338">Adapter disconnected: from any state to “Unavailable”,</text>
+<text class="s" x="58" y="356">except “Opening”: on USB 2 → 3 it vanishes by itself, wait up to 14 s.</text>
+<text class="s" x="58" y="380">A restart during scanning returns to scanning.</text>
+<text class="s" x="58" y="404">* If auto search is on and nothing is being recorded.</text>
+<rect class="z" x="40" y="446" width="366" height="216" rx="10"/>
+<text class="l" x="58" y="470">AUTO SEARCH</text>
+<rect class="z" x="424" y="446" width="366" height="216" rx="10"/>
+<text class="l" x="442" y="470">RECORDING</text>
+<rect class="z" x="808" y="446" width="366" height="216" rx="10"/>
+<text class="l" x="826" y="470">RECEPTION: GOOD OR WEAK</text>
+<rect class="b" x="58" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="72" y="507">Off</text>
+<rect class="key" x="248" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="262" y="507">Waiting</text>
+<rect class="w" x="248" y="604" width="140" height="44" rx="8"/>
+<text class="t" x="262" y="629">Paused</text>
+<path class="a" d="M198 496H246"/>
+<path class="a" d="M248 514H200"/>
+<path class="a" d="M302 526V602"/>
+<path class="a" d="M334 604V528"/>
+<rect class="b" x="442" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="456" y="507">None</text>
+<rect class="key" x="632" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="646" y="507">Active</text>
+<rect class="w" x="632" y="604" width="140" height="44" rx="8"/>
+<text class="t" x="646" y="629">No signal</text>
+<path class="a" d="M582 496H630"/>
+<path class="a" d="M632 514H584"/>
+<path class="a" d="M686 526V602"/>
+<path class="a" d="M718 604V528"/>
+<rect class="b" x="826" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="840" y="507">Silent</text>
+<rect class="key" x="1016" y="482" width="140" height="44" rx="8"/>
+<text class="t" x="1030" y="507">Good</text>
+<rect class="w" x="1016" y="604" width="140" height="44" rx="8"/>
+<text class="t" x="1030" y="629">Weak</text>
+<path class="a" d="M966 496H1014"/>
+<path class="a" d="M1016 514H968"/>
+<path class="a" d="M1070 526V602"/>
+<path class="a" d="M1102 604V528"/>
+<text class="s" x="58" y="552">Counted from the end of a pass.</text>
+<text class="s" x="58" y="571">Paused: recording or</text>
+<text class="s" x="58" y="590">the channel map is open.</text>
+<text class="s" x="58" y="609">Choosing a channel turns</text>
+<text class="s" x="58" y="628">the mode off.</text>
+<text class="s" x="442" y="552">The map, another channel or</text>
+<text class="s" x="442" y="571">standard stop it.</text>
+<text class="s" x="442" y="590">Without a signal the file goes on,</text>
+<text class="s" x="442" y="609">stops after 60 s.</text>
+<text class="s" x="826" y="552">Good: 2 s from 12 dB.</text>
+<text class="s" x="826" y="571">Weak: twice in a row</text>
+<text class="s" x="826" y="590">below 9 dB.</text>
+<text class="s" x="826" y="609">Silent during</text>
+<text class="s" x="826" y="628">scanning and on the map.</text></svg>

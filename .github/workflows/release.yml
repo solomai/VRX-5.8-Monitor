@@ -1,0 +1,139 @@
+# Release: builds the packages for Windows and Ubuntu and publishes them on the Releases page.
+# Android is ready but switched off until its end-to-end testing is done: uncomment its line in the matrix below.
+# Button: Actions → Release → Run workflow. The version number is counted from the last tag; the release creates the new tag itself.
+# Tag: git tag v1.2.3, then git push origin v1.2.3. This way any number can be set.
+# Details: specification/architecture/README.md, section "Release".
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "patch: 1.2.3 → 1.2.4, minor: → 1.3.0, major: → 2.0.0, build-only: build without a release"
+        type: choice
+        options: [patch, minor, major, build-only]
+        default: patch
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency: release   # two releases at once would take the same number
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # together with all tags
+          persist-credentials: false
+      - name: Version number
+        id: version
+        shell: bash
+        env:
+          RELEASE: ${{ inputs.release }}   # empty if a tag started the release
+        run: |
+          number='(0|[1-9][0-9]{0,2})'
+          latest=$(git tag --list | grep -xE "v$number\.$number\.$number" | sort -V | tail -n 1 || true)
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          publish=true
+          case "$RELEASE" in
+            patch) version=$((major)).$((minor)).$((patch + 1)) ;;
+            minor) version=$((major)).$((minor + 1)).0 ;;
+            major) version=$((major + 1)).0.0 ;;
+            build-only) version=${latest#v} publish=false ;;
+            *) version=${GITHUB_REF_NAME#v} ;;
+          esac
+          if [ $publish = true ] && ! grep -qxE "$number\.$number\.$number" <<< "$version"; then
+            echo "::error::The tag must be three numbers up to 999, for example v1.2.3, not v$version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Previous tag: ${latest:-none}. Version: ${version:-from CMakeLists.txt}. Publish: $publish" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: ${{ matrix.target }}
+    needs: version
+    strategy:
+      fail-fast: false   # all errors are visible at once, and only what failed to build can be rerun
+      matrix:
+        include:
+          - { target: windows, runner: windows-2025, python: python }
+          - { target: ubuntu, runner: ubuntu-24.04, python: python3 }   # a .deb from a newer Ubuntu may not install on 24.04
+          # Needs the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD
+          # - { target: android, runner: ubuntu-24.04, python: python3 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      VRX_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: APK signing key   # first, so that a release without the key stops at once
+        if: matrix.target == 'android'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PUBLISH: ${{ needs.version.outputs.publish }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ]; then
+            base64 --decode --ignore-garbage <<< "$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
+            echo "VRX_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          elif [ "$PUBLISH" = true ]; then
+            echo "::error::No APK signing key. Settings → Secrets and variables → Actions: ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD"
+            exit 1
+          else
+            echo "::warning::No key, a one-time test key will sign the APK"
+          fi
+      - name: Ubuntu packages
+        if: runner.os == 'Linux'
+        run: |   # second line: libraries Qt's own programs run with
+          sudo apt-get update -q
+          sudo apt-get install -yq g++ make nasm libgl-dev libxkbcommon-dev \
+            libglib2.0-0t64 libdbus-1-3 libegl1 libfontconfig1
+      - name: Tools and third-party code
+        run: ${{ matrix.python }} tools/dev.py setup ${{ matrix.target }}
+      - name: Tests
+        if: matrix.target != 'android'
+        run: ${{ matrix.python }} tools/dev.py test ${{ matrix.target }}
+      - name: Package
+        env:
+          VRX_KEYSTORE_PASSWORD: ${{ matrix.target == 'android' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: ${{ matrix.python }} tools/dev.py package ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: build/${{ matrix.target }}/*
+          if-no-files-found: error
+          compression-level: 0   # the packages are already compressed
+          retention-days: 3   # the permanent place of the packages is Releases
+
+  publish:
+    needs: [version, build]   # without any one of the packages there is no release
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -l packages
+          gh release create "v$VERSION" packages/* --target "$GITHUB_SHA" --title "VRX 5.8 Monitor $VERSION" --generate-notes
+          echo "Released: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION" >> "$GITHUB_STEP_SUMMARY"

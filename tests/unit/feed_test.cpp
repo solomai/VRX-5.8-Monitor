@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "pipeline/delay_meter.h"
+#include "pipeline/video_feed.h"
+
+#include <cmath>
+#include <cstring>
+#include <thread>
+#include <vector>
+
+#include "check.h"
+
+using namespace vrx;
+
+namespace {
+struct Reader {
+    uint64_t seen = 0;
+    std::vector<uint8_t> pixels;
+    vrx_rows rows{sizeof(vrx_rows), 0, 0, 0, 0, 0};
+    vrx_rows_result read(const VideoFeed &f) {
+        auto r = f.read(seen, pixels.data(), rows.width * 4, rows);
+        if (r == VRX_ROWS_RESIZED) {
+            pixels.assign(size_t{rows.width} * rows.height * 4, 0);
+            r = f.read(seen, pixels.data(), rows.width * 4, rows);
+        }
+        return r;
+    }
+    uint32_t pixel(uint32_t x, uint32_t y) const {
+        uint32_t v;
+        std::memcpy(&v, &pixels[(size_t{y} * rows.width + x) * 4], 4);
+        return v;
+    }
+};
+std::vector<uint32_t> fill(uint32_t width, uint32_t lines, uint32_t value) {
+    return std::vector<uint32_t>(size_t{width} * lines, value);
+}
+void write(VideoFeed &f, uint32_t w, uint32_t h, uint32_t y0, uint32_t y1, uint32_t value) {
+    f.write(reinterpret_cast<const uint8_t *>(fill(w, y1 - y0, value).data()), w, h, y0, y1, Clock::now());
+}
+}  // namespace
+
+TEST("the reader gets only new lines") {
+    VideoFeed f;
+    Reader r;
+    CHECK(r.read(f) == VRX_ROWS_NONE);
+    write(f, 720, 576, 0, 32, 1);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    CHECK(r.rows.width == 720 && r.rows.height == 576);
+    CHECK(r.rows.y0 == 0 && r.rows.y1 == 576);  // after a resize, the whole frame
+    CHECK(r.pixel(719, 31) == 1 && r.pixel(0, 32) == 0);
+    CHECK(r.read(f) == VRX_ROWS_NONE);
+    write(f, 720, 576, 32, 64, 2);
+    write(f, 720, 576, 64, 96, 3);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    CHECK(r.rows.y0 == 32 && r.rows.y1 == 96);
+    CHECK(r.pixel(5, 32) == 2 && r.pixel(5, 95) == 3 && r.pixel(5, 31) == 1);
+}
+
+TEST("a change from PAL to NTSC clears the frame and reports the new size") {
+    VideoFeed f;
+    Reader r;
+    write(f, 720, 576, 0, 576, 7);
+    r.read(f);
+    write(f, 720, 484, 0, 10, 8);
+    CHECK(f.read(r.seen, r.pixels.data(), r.rows.width * 4, r.rows) == VRX_ROWS_RESIZED);
+    CHECK(r.rows.height == 484);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    CHECK(r.pixel(0, 9) == 8 && r.pixel(0, 10) == 0);
+}
+
+TEST("every line remembers when it was captured") {
+    VideoFeed f;
+    Reader r;
+    const Time early = Clock::now() - std::chrono::milliseconds(30), late = early + std::chrono::milliseconds(20);
+    f.write(reinterpret_cast<const uint8_t *>(fill(720, 10, 1).data()), 720, 484, 0, 10, early);
+    f.write(reinterpret_cast<const uint8_t *>(fill(720, 4, 2).data()), 720, 484, 10, 14, late);
+    r.read(f);  // the size and the whole frame
+    r.seen = 0;
+    std::vector<Time> captured;
+    CHECK(f.read(r.seen, r.pixels.data(), 720 * 4, r.rows, &captured) == VRX_ROWS_NEW);
+    CHECK(captured.size() == 14);  // the empty lines below them have no time
+    CHECK(captured.front() == early && captured.back() == late);
+    CHECK(r.rows.age_ms >= 10 && r.rows.age_ms < 29);
+}
+
+TEST("latency: median and 99 % of lines, only the last 5 seconds") {
+    DelayMeter meter;
+    const Time start = std::chrono::floor<std::chrono::seconds>(Clock::now());
+    CHECK(meter.result(start).median_ms == 0);
+    const auto draw = [&](Time shown, int rows, int delay_ms) {
+        meter.taken(std::vector<Time>(static_cast<size_t>(rows), shown - std::chrono::milliseconds(delay_ms)));
+        meter.shown(shown);
+    };
+    for (int k = 0; k < 97; k++) draw(start + std::chrono::milliseconds(k * 10), 10, 3);
+    for (int k = 97; k < 100; k++) draw(start + std::chrono::milliseconds(k * 10), 10, 20);
+    const auto at = [&](double s) { return meter.result(start + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(s))); };
+    CHECK(std::fabs(at(1.5).median_ms - 3) < 0.2f && std::fabs(at(1.5).p99_ms - 20) < 0.2f);
+    CHECK(at(1.5).draws == 100);
+    CHECK(at(7).median_ms == 0);
+    meter.shown(start + std::chrono::seconds(8));  // a frame without new lines
+    CHECK(at(8.5).median_ms == 0);
+}
+
+TEST("a too large or empty frame is not accepted") {
+    VideoFeed f;
+    Reader r;
+    write(f, VideoFeed::kMaxWidth + 2, 10, 0, 10, 1);
+    write(f, 720, 576, 5, 5, 1);
+    CHECK(r.read(f) == VRX_ROWS_NONE);
+}
+
+TEST("lines stay whole while decode and render work at the same time") {
+    VideoFeed f;
+    std::atomic<bool> done{false};
+    std::thread writer([&] {
+        for (uint32_t n = 1; n <= 400; n++)
+            for (uint32_t y = 0; y < 484; y += 44) write(f, 720, 484, y, y + 44, n);
+        done = true;
+    });
+    Reader r;
+    int torn = 0, back = 0;
+    uint32_t reads = 0;
+    std::vector<uint32_t> last(484);
+    while (!done || r.read(f) == VRX_ROWS_NEW) {
+        if (r.read(f) != VRX_ROWS_NEW) continue;
+        reads++;
+        for (uint32_t y = r.rows.y0; y < r.rows.y1; y++) {
+            back += r.pixel(0, y) < last[y];
+            last[y] = r.pixel(0, y);
+            for (uint32_t x = 1; x < 720; x += 97) torn += r.pixel(x, y) != last[y];
+        }
+    }
+    writer.join();
+    CHECK(reads > 10);
+    CHECK(back == 0);
+    CHECK(torn == 0);
+    r.read(f);
+    CHECK(r.pixel(0, 0) == 400 && r.pixel(719, 483) == 400);
+}

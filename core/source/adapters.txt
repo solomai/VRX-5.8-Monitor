@@ -1,0 +1,6 @@
+# RTL8812BU adapters: USB ID and name. The single list: the build makes the Windows driver package and the udev rule from it.
+# The chip confirms the register after opening anyway. wifi-sdr must know the same IDs; adapter_test checks that.
+2357 0138 TP-Link Archer T3U Plus
+2357 0115 TP-Link Archer T4U v3
+2357 012d TP-Link Archer T3U
+0bda b812 Realtek RTL8812BU

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- The same icon for sizes below 48 px: two waves instead of three, a thicker frame -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="256"><stop offset="0" stop-color="#222A35"/><stop offset="1" stop-color="#11151B"/></linearGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="74" x2="0" y2="238"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3DBE4"/></linearGradient>
+    <linearGradient id="antenna" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="96"><stop offset="0" stop-color="#A9B4C1"/><stop offset="1" stop-color="#6B7785"/></linearGradient>
+    <linearGradient id="knob" gradientUnits="userSpaceOnUse" x1="0" y1="44" x2="0" y2="84"><stop offset="0" stop-color="#6BEBB6"/><stop offset="1" stop-color="#2FBF87"/></linearGradient>
+    <linearGradient id="screen" gradientUnits="userSpaceOnUse" x1="0" y1="92" x2="0" y2="220"><stop offset="0" stop-color="#1F342F"/><stop offset="1" stop-color="#121F1C"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="44" fill="url(#tile)"/>
+  <rect x="3.5" y="3.5" width="249" height="249" rx="40.5" fill="none" stroke="#6C7886" stroke-opacity=".5" stroke-width="7"/>
+  <g>
+    <rect x="64" y="16" width="32" height="90" rx="12" fill="url(#antenna)"/>
+    <rect x="144" y="48" width="48" height="40" rx="8" fill="url(#knob)"/>
+    <rect x="40" y="72" width="176" height="168" rx="28" fill="url(#body)"/>
+    <rect x="60" y="92" width="136" height="128" rx="14" fill="url(#screen)"/>
+    <path d="M78 106A98 98 0 0 1 176 204H146A68 68 0 0 0 78 136ZM78 164A40 40 0 0 1 118 204H78Z" fill="#4BE3A6"/>
+  </g>
+</svg>

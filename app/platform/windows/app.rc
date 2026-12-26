@@ -1,0 +1,30 @@
+1 ICON "app.ico"
+
+#define QUOTED_(text) #text
+#define QUOTED(text) QUOTED_(text)   // windres gets VRX_VERSION without quotes
+
+// This name is shown by Task Manager, the volume mixer and "Open with"
+1 VERSIONINFO
+FILEVERSION VRX_VERSION_NUMBERS
+PRODUCTVERSION VRX_VERSION_NUMBERS
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "VRX 5.8 Monitor"
+            VALUE "ProductName", "VRX 5.8 Monitor"
+            VALUE "FileVersion", QUOTED(VRX_VERSION)
+            VALUE "ProductVersion", QUOTED(VRX_VERSION)
+            VALUE "InternalName", "vrx"
+            VALUE "OriginalFilename", "vrx.exe"
+            VALUE "LegalCopyright", "GPL-2.0-only"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

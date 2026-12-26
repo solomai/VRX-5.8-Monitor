@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1214 1180" role="img" aria-label="Blocks of the stream8822b program and their dependencies"><style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#1c2733}.h{font-size:20px;font-weight:600}.t{font-size:15px;font-weight:600}.s{font-size:12.5px;fill:#4a5a6a}.l{font-size:12.5px;font-weight:600;fill:#4a5a6a}.c{font-size:12.5px;font-weight:600}.k{font-size:11.5px;font-weight:600}.d{font-size:11.5px;fill:#4a5a6a}.b{fill:#fff;stroke:#b4c0cc;stroke-width:1.2}.base{fill:#e6eef9;stroke:#5b86bd;stroke-width:1.4}.dash{fill:#f4f8fd;stroke:#5b86bd;stroke-width:1.4;stroke-dasharray:5 4}.key{fill:#dff1e6;stroke:#3f9463;stroke-width:1.6}.w{fill:#fbe3cf;stroke:#c47a35;stroke-width:1.2}.r{fill:#fff;stroke:#5b86bd;stroke-width:1.2}.z{fill:#eef2f6;stroke:none}.a{stroke:#5a6a7a;stroke-width:1.6;fill:none;marker-end:url(#m)}.n{stroke:#5a6a7a;stroke-width:1.6;fill:none}.v{stroke:#c9d2db;stroke-width:1.2}.e{stroke:#3f9463;stroke-width:1.6;fill:none;stroke-dasharray:5 4}.ea{stroke:#3f9463;stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#g)}</style><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a6a7a"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f9463"/></marker></defs>
+<rect width="1214" height="1180" fill="#fafbfc"/>
+<text class="h" x="40" y="42">stream8822b: program blocks and their dependencies</text>
+<text class="l" x="112" y="174">EXECUTION ORDER</text>
+<rect class="z" x="492" y="64" width="338" height="96" rx="10"/><text class="l" x="502" y="86">MEMORY</text>
+<rect class="z" x="834" y="64" width="338" height="96" rx="10"/><text class="l" x="844" y="86">MAC REGISTERS, 0xB8640000 +</text>
+<path class="v" d="M532.75 152V1104"/>
+<path class="v" d="M618.25 152V1104"/>
+<path class="v" d="M703.75 152V1104"/>
+<path class="v" d="M789.25 152V1104"/>
+<path class="v" d="M874.75 152V1104"/>
+<path class="v" d="M960.25 152V1104"/>
+<path class="v" d="M1045.75 152V1104"/>
+<path class="v" d="M1131.25 152V1104"/>
+<rect class="z" x="492" y="196" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 196V246"/>
+<path class="v" d="M618.25 196V246"/>
+<path class="v" d="M703.75 196V246"/>
+<path class="v" d="M789.25 196V246"/>
+<path class="v" d="M874.75 196V246"/>
+<path class="v" d="M960.25 196V246"/>
+<path class="v" d="M1045.75 196V246"/>
+<path class="v" d="M1131.25 196V246"/>
+<rect class="base" x="112" y="196" width="330" height="50" rx="8"/><text class="t" x="126" y="217">1. Initialization</text><text class="s" x="126" y="236">_start: state, LA start, first target5</text>
+<rect class="w" x="514.75" y="210" width="36" height="22" rx="6"/><text class="c" x="532.75" y="225.5" text-anchor="middle">RW</text>
+<rect class="r" x="861.75" y="210" width="26" height="22" rx="6"/><text class="c" x="874.75" y="225.5" text-anchor="middle">R</text>
+<rect x="944.65" y="226" width="31.2" height="17" fill="#f1f4f8"/>
+<rect class="w" x="947.25" y="202" width="26" height="22" rx="6"/><text class="c" x="960.25" y="217.5" text-anchor="middle">W</text>
+<text class="d" x="960.25" y="239" text-anchor="middle">0xCB</text>
+<rect class="z" x="492" y="270" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 270V320"/>
+<path class="v" d="M618.25 270V320"/>
+<path class="v" d="M703.75 270V320"/>
+<path class="v" d="M789.25 270V320"/>
+<path class="v" d="M874.75 270V320"/>
+<path class="v" d="M960.25 270V320"/>
+<path class="v" d="M1045.75 270V320"/>
+<path class="v" d="M1131.25 270V320"/>
+<rect class="dash" x="112" y="270" width="330" height="50" rx="8"/><text class="t" x="126" y="291">2. LA restart</text><text class="s" x="126" y="310">bank: only in gapped mode</text>
+<rect class="w" x="514.75" y="284" width="36" height="22" rx="6"/><text class="c" x="532.75" y="299.5" text-anchor="middle">RW</text>
+<rect class="r" x="861.75" y="284" width="26" height="22" rx="6"/><text class="c" x="874.75" y="299.5" text-anchor="middle">R</text>
+<rect x="944.65" y="300" width="31.2" height="17" fill="#f1f4f8"/>
+<rect class="w" x="947.25" y="276" width="26" height="22" rx="6"/><text class="c" x="960.25" y="291.5" text-anchor="middle">W</text>
+<text class="d" x="960.25" y="313" text-anchor="middle">0xCB</text>
+<rect class="z" x="492" y="344" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 344V394"/>
+<path class="v" d="M618.25 344V394"/>
+<path class="v" d="M703.75 344V394"/>
+<path class="v" d="M789.25 344V394"/>
+<path class="v" d="M874.75 344V394"/>
+<path class="v" d="M960.25 344V394"/>
+<path class="v" d="M1045.75 344V394"/>
+<path class="v" d="M1131.25 344V394"/>
+<rect class="base" x="112" y="344" width="330" height="50" rx="8"/><text class="t" x="126" y="365">3. Skipping late banks</text><text class="s" x="126" y="384">5: repeats while the bank is late</text>
+<rect class="w" x="514.75" y="358" width="36" height="22" rx="6"/><text class="c" x="532.75" y="373.5" text-anchor="middle">RW</text>
+<rect class="r" x="861.75" y="358" width="26" height="22" rx="6"/><text class="c" x="874.75" y="373.5" text-anchor="middle">R</text>
+<rect class="z" x="492" y="418" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 418V468"/>
+<path class="v" d="M618.25 418V468"/>
+<path class="v" d="M703.75 418V468"/>
+<path class="v" d="M789.25 418V468"/>
+<path class="v" d="M874.75 418V468"/>
+<path class="v" d="M960.25 418V468"/>
+<path class="v" d="M1045.75 418V468"/>
+<path class="v" d="M1131.25 418V468"/>
+<rect class="base" x="112" y="418" width="330" height="50" rx="8"/><text class="t" x="126" y="439">4. Waiting for the deadline</text><text class="s" x="126" y="458">2: repeats until target5; gapped: LA stop</text>
+<rect class="r" x="519.75" y="432" width="26" height="22" rx="6"/><text class="c" x="532.75" y="447.5" text-anchor="middle">R</text>
+<rect class="r" x="861.75" y="432" width="26" height="22" rx="6"/><text class="c" x="874.75" y="447.5" text-anchor="middle">R</text>
+<rect x="944.65" y="448" width="31.2" height="17" fill="#f1f4f8"/>
+<rect class="w" x="947.25" y="424" width="26" height="22" rx="6"/><text class="c" x="960.25" y="439.5" text-anchor="middle">W</text>
+<text class="d" x="960.25" y="461" text-anchor="middle">0x00</text>
+<rect class="z" x="492" y="492" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 492V542"/>
+<path class="v" d="M618.25 492V542"/>
+<path class="v" d="M703.75 492V542"/>
+<path class="v" d="M789.25 492V542"/>
+<path class="v" d="M874.75 492V542"/>
+<path class="v" d="M960.25 492V542"/>
+<path class="v" d="M1045.75 492V542"/>
+<path class="v" d="M1131.25 492V542"/>
+<rect class="base" x="112" y="492" width="330" height="50" rx="8"/><text class="t" x="126" y="513">5. Bank start</text><text class="s" x="126" y="532">6: stamps, bytes 0–127 to the trailer</text>
+<rect class="r" x="519.75" y="506" width="26" height="22" rx="6"/><text class="c" x="532.75" y="521.5" text-anchor="middle">R</text>
+<rect class="r" x="605.25" y="506" width="26" height="22" rx="6"/><text class="c" x="618.25" y="521.5" text-anchor="middle">R</text>
+<rect x="666.1" y="522" width="75.3" height="17" fill="#f1f4f8"/>
+<rect class="r" x="690.75" y="498" width="26" height="22" rx="6"/><text class="c" x="703.75" y="513.5" text-anchor="middle">R</text>
+<text class="d" x="703.75" y="535" text-anchor="middle">bytes 0–127</text>
+<rect x="745.3" y="522" width="87.9" height="17" fill="#f1f4f8"/>
+<rect class="w" x="776.25" y="498" width="26" height="22" rx="6"/><text class="c" x="789.25" y="513.5" text-anchor="middle">W</text>
+<text class="d" x="789.25" y="535" text-anchor="middle">copy, stamps</text>
+<rect class="z" x="492" y="566" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 566V616"/>
+<path class="v" d="M618.25 566V616"/>
+<path class="v" d="M703.75 566V616"/>
+<path class="v" d="M789.25 566V616"/>
+<path class="v" d="M874.75 566V616"/>
+<path class="v" d="M960.25 566V616"/>
+<path class="v" d="M1045.75 566V616"/>
+<path class="v" d="M1131.25 566V616"/>
+<rect class="base" x="112" y="566" width="330" height="50" rx="8"/><text class="t" x="126" y="587">6. Data packets</text><text class="s" x="126" y="606">4: descriptor and request, 4 times</text>
+<rect class="r" x="519.75" y="580" width="26" height="22" rx="6"/><text class="c" x="532.75" y="595.5" text-anchor="middle">R</text>
+<rect class="r" x="605.25" y="580" width="26" height="22" rx="6"/><text class="c" x="618.25" y="595.5" text-anchor="middle">R</text>
+<rect x="666.1" y="596" width="75.3" height="17" fill="#f1f4f8"/>
+<rect class="w" x="690.75" y="572" width="26" height="22" rx="6"/><text class="c" x="703.75" y="587.5" text-anchor="middle">W</text>
+<text class="d" x="703.75" y="609" text-anchor="middle">descriptors</text>
+<rect x="767.35" y="596" width="43.8" height="17" fill="#f1f4f8"/>
+<rect class="w" x="776.25" y="572" width="26" height="22" rx="6"/><text class="c" x="789.25" y="587.5" text-anchor="middle">W</text>
+<text class="d" x="789.25" y="609" text-anchor="middle">stamps</text>
+<rect class="r" x="861.75" y="580" width="26" height="22" rx="6"/><text class="c" x="874.75" y="595.5" text-anchor="middle">R</text>
+<rect class="z" x="492" y="640" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 640V690"/>
+<path class="v" d="M618.25 640V690"/>
+<path class="v" d="M703.75 640V690"/>
+<path class="v" d="M789.25 640V690"/>
+<path class="v" d="M874.75 640V690"/>
+<path class="v" d="M960.25 640V690"/>
+<path class="v" d="M1045.75 640V690"/>
+<path class="v" d="M1131.25 640V690"/>
+<rect class="base" x="112" y="640" width="330" height="50" rx="8"/><text class="t" x="126" y="661">7. Bank end</text><text class="s" x="126" y="680">stamps, marker, trailer request</text>
+<rect class="r" x="519.75" y="654" width="26" height="22" rx="6"/><text class="c" x="532.75" y="669.5" text-anchor="middle">R</text>
+<rect class="r" x="605.25" y="654" width="26" height="22" rx="6"/><text class="c" x="618.25" y="669.5" text-anchor="middle">R</text>
+<rect x="681.85" y="670" width="43.8" height="17" fill="#f1f4f8"/>
+<rect class="w" x="690.75" y="646" width="26" height="22" rx="6"/><text class="c" x="703.75" y="661.5" text-anchor="middle">W</text>
+<text class="d" x="703.75" y="683" text-anchor="middle">marker</text>
+<rect x="767.35" y="670" width="43.8" height="17" fill="#f1f4f8"/>
+<rect class="w" x="776.25" y="646" width="26" height="22" rx="6"/><text class="c" x="789.25" y="661.5" text-anchor="middle">W</text>
+<text class="d" x="789.25" y="683" text-anchor="middle">stamps</text>
+<rect class="r" x="861.75" y="654" width="26" height="22" rx="6"/><text class="c" x="874.75" y="669.5" text-anchor="middle">R</text>
+<rect class="z" x="492" y="714" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 714V764"/>
+<path class="v" d="M618.25 714V764"/>
+<path class="v" d="M703.75 714V764"/>
+<path class="v" d="M789.25 714V764"/>
+<path class="v" d="M874.75 714V764"/>
+<path class="v" d="M960.25 714V764"/>
+<path class="v" d="M1045.75 714V764"/>
+<path class="v" d="M1131.25 714V764"/>
+<rect class="base" x="112" y="714" width="330" height="50" rx="8"/><text class="t" x="126" y="735">8. Next bank</text><text class="s" x="126" y="754">seq + 1, target5 + period5, other record</text>
+<rect class="w" x="514.75" y="728" width="36" height="22" rx="6"/><text class="c" x="532.75" y="743.5" text-anchor="middle">RW</text>
+<rect class="z" x="492" y="788" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 788V838"/>
+<path class="v" d="M618.25 788V838"/>
+<path class="v" d="M703.75 788V838"/>
+<path class="v" d="M789.25 788V838"/>
+<path class="v" d="M874.75 788V838"/>
+<path class="v" d="M960.25 788V838"/>
+<path class="v" d="M1045.75 788V838"/>
+<path class="v" d="M1131.25 788V838"/>
+<rect class="key" x="112" y="788" width="330" height="50" rx="8"/><text class="t" x="126" y="809">SEND macro</text><text class="s" x="126" y="828">request, waiting, RX DMA pulse</text>
+<rect class="w" x="514.75" y="802" width="36" height="22" rx="6"/><text class="c" x="532.75" y="817.5" text-anchor="middle">RW</text>
+<rect class="r" x="861.75" y="802" width="26" height="22" rx="6"/><text class="c" x="874.75" y="817.5" text-anchor="middle">R</text>
+<rect x="1027" y="818" width="37.5" height="17" fill="#f1f4f8"/>
+<rect class="w" x="1027.75" y="794" width="36" height="22" rx="6"/><text class="c" x="1045.75" y="809.5" text-anchor="middle">RW</text>
+<text class="d" x="1045.75" y="831" text-anchor="middle">BIT16</text>
+<rect x="1096.75" y="818" width="69" height="17" fill="#f1f4f8"/>
+<rect class="w" x="1113.25" y="794" width="36" height="22" rx="6"/><text class="c" x="1131.25" y="809.5" text-anchor="middle">RW</text>
+<text class="d" x="1131.25" y="831" text-anchor="middle">bits 1 and 3</text>
+<rect class="z" x="492" y="906" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 906V956"/>
+<path class="v" d="M618.25 906V956"/>
+<path class="v" d="M703.75 906V956"/>
+<path class="v" d="M789.25 906V956"/>
+<path class="v" d="M874.75 906V956"/>
+<path class="v" d="M960.25 906V956"/>
+<path class="v" d="M1045.75 906V956"/>
+<path class="v" d="M1131.25 906V956"/>
+<rect class="b" x="112" y="906" width="330" height="50" rx="8"/><text class="t" x="126" y="927">Host</text><text class="s" x="126" y="946">prepares data before the start, receives packets</text>
+<rect class="w" x="519.75" y="920" width="26" height="22" rx="6"/><text class="c" x="532.75" y="935.5" text-anchor="middle">W</text>
+<rect class="w" x="605.25" y="920" width="26" height="22" rx="6"/><text class="c" x="618.25" y="935.5" text-anchor="middle">W</text>
+<rect x="754.75" y="936" width="69" height="17" fill="#f1f4f8"/>
+<rect class="w" x="776.25" y="912" width="26" height="22" rx="6"/><text class="c" x="789.25" y="927.5" text-anchor="middle">W</text>
+<text class="d" x="789.25" y="949" text-anchor="middle">descriptor</text>
+<rect class="z" x="492" y="980" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 980V1030"/>
+<path class="v" d="M618.25 980V1030"/>
+<path class="v" d="M703.75 980V1030"/>
+<path class="v" d="M789.25 980V1030"/>
+<path class="v" d="M874.75 980V1030"/>
+<path class="v" d="M960.25 980V1030"/>
+<path class="v" d="M1045.75 980V1030"/>
+<path class="v" d="M1131.25 980V1030"/>
+<rect class="b" x="112" y="980" width="330" height="50" rx="8"/><text class="t" x="126" y="1001">LA</text><text class="s" x="126" y="1020">writes ADC samples, 8 bytes per sample</text>
+<rect x="681.85" y="1010" width="43.8" height="17" fill="#f1f4f8"/>
+<rect class="w" x="690.75" y="986" width="26" height="22" rx="6"/><text class="c" x="703.75" y="1001.5" text-anchor="middle">W</text>
+<text class="d" x="703.75" y="1023" text-anchor="middle">samples</text>
+<rect class="r" x="947.25" y="994" width="26" height="22" rx="6"/><text class="c" x="960.25" y="1009.5" text-anchor="middle">R</text>
+<rect class="z" x="492" y="1054" width="680" height="50" rx="8" opacity=".75"/>
+<path class="v" d="M532.75 1054V1104"/>
+<path class="v" d="M618.25 1054V1104"/>
+<path class="v" d="M703.75 1054V1104"/>
+<path class="v" d="M789.25 1054V1104"/>
+<path class="v" d="M874.75 1054V1104"/>
+<path class="v" d="M960.25 1054V1104"/>
+<path class="v" d="M1045.75 1054V1104"/>
+<path class="v" d="M1131.25 1054V1104"/>
+<rect class="b" x="112" y="1054" width="330" height="50" rx="8"/><text class="t" x="126" y="1075">RX DMA</text><text class="s" x="126" y="1094">sends packets: bulk-IN EP 0x84</text>
+<rect x="688.15" y="1084" width="31.2" height="17" fill="#f1f4f8"/>
+<rect class="r" x="690.75" y="1060" width="26" height="22" rx="6"/><text class="c" x="703.75" y="1075.5" text-anchor="middle">R</text>
+<text class="d" x="703.75" y="1097" text-anchor="middle">data</text>
+<rect class="r" x="776.25" y="1068" width="26" height="22" rx="6"/><text class="c" x="789.25" y="1083.5" text-anchor="middle">R</text>
+<rect x="1004.95" y="1084" width="81.6" height="17" fill="#f1f4f8"/>
+<rect class="w" x="1027.75" y="1060" width="36" height="22" rx="6"/><text class="c" x="1045.75" y="1075.5" text-anchor="middle">RW</text>
+<text class="d" x="1045.75" y="1097" text-anchor="middle">clears BIT16</text>
+<rect class="r" x="1118.25" y="1068" width="26" height="22" rx="6"/><text class="c" x="1131.25" y="1083.5" text-anchor="middle">R</text>
+<rect class="b" x="495" y="98" width="75.5" height="54" rx="8"/><text class="k" x="532.75" y="121" text-anchor="middle" font-size="12">State block</text><text class="d" x="532.75" y="140" text-anchor="middle">0x80201000</text>
+<rect class="b" x="580.5" y="98" width="75.5" height="54" rx="8"/><text class="k" x="618.25" y="121" text-anchor="middle" font-size="12">Records</text><text class="d" x="618.25" y="140" text-anchor="middle">0x80201100</text>
+<rect class="b" x="666" y="98" width="75.5" height="54" rx="8"/><text class="k" x="703.75" y="121" text-anchor="middle" font-size="12">LA ring</text><text class="d" x="703.75" y="140" text-anchor="middle">TXFF 0x20000</text>
+<rect class="b" x="751.5" y="98" width="75.5" height="54" rx="8"/><text class="k" x="789.25" y="121" text-anchor="middle" font-size="12">Trailer</text><text class="d" x="789.25" y="140" text-anchor="middle">0xB8701000</text>
+<rect class="b" x="837" y="98" width="75.5" height="54" rx="8"/><text class="k" x="874.75" y="121" text-anchor="middle" font-size="12">Timer</text><text class="d" x="874.75" y="140" text-anchor="middle">0x568</text>
+<rect class="b" x="922.5" y="98" width="75.5" height="54" rx="8"/><text class="k" x="960.25" y="121" text-anchor="middle" font-size="12">LA start</text><text class="d" x="960.25" y="140" text-anchor="middle">0x7C0</text>
+<rect class="b" x="1008" y="98" width="75.5" height="54" rx="8"/><text class="k" x="1045.75" y="121" text-anchor="middle" font-size="12">C2H request</text><text class="d" x="1045.75" y="140" text-anchor="middle">0x294</text>
+<rect class="b" x="1093.5" y="98" width="75.5" height="54" rx="8"/><text class="k" x="1131.25" y="121" text-anchor="middle" font-size="12">REG_CR</text><text class="d" x="1131.25" y="140" text-anchor="middle">0x100</text>
+<path class="a" d="M277 246V268"/>
+<path class="a" d="M277 320V342"/>
+<path class="a" d="M277 394V416"/>
+<path class="a" d="M277 468V490"/>
+<path class="a" d="M277 542V564"/>
+<path class="a" d="M277 616V638"/>
+<path class="a" d="M277 690V712"/>
+<path class="a" d="M112 739H58V295H110"/>
+<text class="s" transform="translate(48 554) rotate(-90)" text-anchor="middle">next bank: continuous 0, 1, 0, 1…; gapped always 0</text>
+<path class="a" d="M112 382H84V356H110"/>
+<path class="a" d="M112 456H84V430H110"/>
+<path class="a" d="M112 604H84V578H110"/>
+<path class="e" d="M442 591H466M442 665H466"/><path class="ea" d="M466 591V813H444"/>
+<text class="l" x="112" y="892">OUTSIDE THE PROGRAM</text>
+<rect class="r" x="40" y="1121" width="26" height="22" rx="6"/><text class="c" x="53" y="1136.5" text-anchor="middle">R</text><text class="s" x="74" y="1136">reads</text>
+<rect class="w" x="124" y="1121" width="26" height="22" rx="6"/><text class="c" x="137" y="1136.5" text-anchor="middle">W</text><text class="s" x="158" y="1136">writes</text>
+<rect class="w" x="206" y="1121" width="36" height="22" rx="6"/><text class="c" x="224" y="1136.5" text-anchor="middle">RW</text><text class="s" x="250" y="1136">reads and writes</text>
+<path class="a" d="M352 1132H388"/><text class="s" x="396" y="1136">execution order</text>
+<path class="ea" d="M530 1132H566"/><text class="s" x="574" y="1136">macro inlined in the block; its accesses are shown only in the SEND row</text>
+<text class="s" x="40" y="1162">A digit or name with a colon in a block: a label in the code · an arrow at the side of a block: repeat · 0xCB starts the LA, 0x00 stops it</text>
+</svg>

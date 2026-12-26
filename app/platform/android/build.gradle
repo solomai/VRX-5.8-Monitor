@@ -1,0 +1,110 @@
+// Qt 6.12.1 template (src/android/templates/build.gradle). Our own here is only what is marked "VRX": a smaller APK
+
+// VRX: the app draws in the Basic style (main.cpp), while QtQuick.Dialogs pulls in all of them. Only they need Effects.
+// File dialogs exist only on PC: on a phone a folder is picked in a system window, and the log is shared. The same for PC: app/trim.cmake
+def unusedStyles = ['FluentWinUI3', 'Fusion', 'Imagine', 'Material', 'Universal', 'Effects']
+def unusedLibraries = unusedStyles.collectMany { ["Quick${it}_", "Controls2${it}"] } + ['QuickDialogs2', 'LabsFolderListModel']
+def unusedPlugins = ['qmltooling', 'platforms_qoffscreen', 'tls', 'networkinformation', 'imageformats_qgif', 'imageformats_qico', 'imageformats_qjpeg']
+// At startup Qt loads the libraries from the libs.xml list, so they have to be removed from the list too
+def qtLibraries = file('res/values/libs.xml')
+qtLibraries.text = qtLibraries.readLines().findAll { line -> !unusedLibraries.any { line.contains(it) } }.join('\n')
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        //noinspection AndroidGradlePluginVersion
+        classpath 'com.android.tools.build:gradle:9.2.1'
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+apply plugin: qtGradlePluginType
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    //noinspection GradleDependency
+    implementation 'androidx.core:core:1.17.0'
+}
+
+android {
+    /*******************************************************
+     * The following variables:
+     * - androidBuildToolsVersion,
+     * - androidCompileSdkVersion
+     * - qtAndroidDir - holds the path to qt android files
+     *                   needed to build any Qt application
+     *                   on Android.
+     * - qtGradlePluginType - whether to build an app or a library
+     *
+     * are defined in gradle.properties file. This file is
+     * updated by QtCreator and androiddeployqt tools.
+     * Changing them manually might break the compilation!
+     *******************************************************/
+
+    namespace = androidPackageName
+    compileSdkVersion androidCompileSdkVersion
+    buildToolsVersion androidBuildToolsVersion
+    ndkVersion = androidNdkVersion
+    if (System.getenv('ANDROID_NDK_ROOT')) {
+        ndkPath = System.getenv('ANDROID_NDK_ROOT')    // VRX: without the NDK Gradle silently leaves debug symbols in the libraries
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = [qtAndroidDir + '/src', 'src', 'java']
+            kotlin.srcDirs = [qtAndroidDir + '/src', 'src', 'kotlin']
+            aidl.srcDirs = [qtAndroidDir + '/src', 'src', 'aidl']
+            res.srcDirs = [qtAndroidDir + '/res', 'res']
+            resources.srcDirs = ['resources']
+            renderscript.srcDirs = ['src']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+       }
+    }
+
+    tasks.withType(JavaCompile) {
+        options.compilerArgs += ['-Xlint:all']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // VRX: of AndroidX only FileProvider is needed, R8 removes the other Java libraries
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    aaptOptions {
+        // Do not compress Qt binary resources file
+        noCompress 'rcc'
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = legacyPackaging.toBoolean()
+            // VRX: the libraries themselves, their QML modules and plugins
+            excludes += unusedLibraries.collect { "**/libQt6*${it}*" } + unusedStyles.collect { "**/libqml_*_${it}_*" } +
+                        ['**/libqml_QtQuick_Dialogs_*', '**/libqml_Qt_labs_folderlistmodel_*'] + unusedPlugins.collect { "**/libplugins_${it}_*" }
+        }
+    }
+
+    defaultConfig {
+        minSdkVersion qtMinSdkVersion
+        targetSdkVersion qtTargetSdkVersion
+        ndk.abiFilters = qtTargetAbiList.split(",")
+    }
+}

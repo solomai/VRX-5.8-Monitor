@@ -1,0 +1,12 @@
+# devourer finds libusb through pkg-config. Here libusb built from third_party stands in for it.
+function(pkg_check_modules prefix)
+    if(NOT "${ARGN}" MATCHES "libusb-1.0")
+        message(FATAL_ERROR "FindPkgConfig: unknown package ${ARGN}")
+    endif()
+    if(NOT TARGET PkgConfig::${prefix})
+        add_library(PkgConfig::${prefix} INTERFACE IMPORTED GLOBAL)
+        target_link_libraries(PkgConfig::${prefix} INTERFACE vrx_libusb)
+    endif()
+    set(${prefix}_FOUND TRUE PARENT_SCOPE)
+endfunction()
+set(PkgConfig_FOUND TRUE)
