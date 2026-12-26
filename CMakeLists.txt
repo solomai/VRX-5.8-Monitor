@@ -2,6 +2,12 @@ cmake_minimum_required(VERSION 3.25)
 # The release version comes from a git tag, tools/dev.py passes it. This one is only for builds without tags
 set(VRX_VERSION 0.1.0 CACHE STRING "Version: three numbers separated by dots")
 project(vrx VERSION ${VRX_VERSION} LANGUAGES C CXX)
+# Everything except a release also names its commit, tools/dev.py passes it: such builds repeat the number of the last release
+set(VRX_COMMIT "unknown commit" CACHE STRING "Commit, shown after the version. Empty only in a release")
+set(VRX_VERSION_TEXT ${PROJECT_VERSION})
+if(NOT VRX_COMMIT STREQUAL "")
+    string(APPEND VRX_VERSION_TEXT " (${VRX_COMMIT})")
+endif()
 
 option(VRX_APP "Qt app" ON)
 option(VRX_DEV "Development build: tests, simulator, substitute states. Does not go into packages" OFF)

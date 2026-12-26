@@ -73,6 +73,7 @@ jobs:
     timeout-minutes: 90
     env:
       VRX_VERSION: ${{ needs.version.outputs.version }}
+      VRX_RELEASE: ${{ needs.version.outputs.publish }}   # without "true" the app also shows the commit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

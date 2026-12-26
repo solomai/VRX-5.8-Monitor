@@ -471,7 +471,7 @@ TEST("U6: the log in one file: versions, readings, state changes, no addresses")
     std::ifstream in(file, std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), {}};
     CHECK(text.starts_with("VRX 9.9\nSystem: test\nstream: 40 MS/s"));
-    CHECK(text.find("  core: started, ") != std::string::npos && text.find("did not finish") == std::string::npos);
+    CHECK(text.find(std::string("  core: started, ") + vrx_version() + "\n") != std::string::npos && text.find("did not finish") == std::string::npos);
     for (const char *one : {"channel: R8", "signal: ", "qt: address <hidden>\n", "qt: second line\n"}) CHECK(text.find(one) != std::string::npos);
     CHECK(text.find("81:92") == std::string::npos);
     in.close();

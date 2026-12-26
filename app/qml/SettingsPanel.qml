@@ -113,6 +113,12 @@ Rectangle {
                 options: Host.languages.map(l => l.name); current: Host.languages.findIndex(l => l.code === Host.language)
                 onChosen: i => Host.language = Host.languages[i].code
             }
+
+            Rectangle { Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 12; implicitHeight: 1; color: Theme.line }
+            Repeater {   // "0.1.0 (fcae7c9, modified)": the number, below it the commit. A release has only the number
+                model: ("VRX 5.8 Monitor " + Application.version).replace(")", "").split(" (")
+                Label { required property string modelData; required property int index; Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; font.pixelSize: index ? 13 : 15; color: Theme.muted; text: modelData }
+            }
         }
     }
 

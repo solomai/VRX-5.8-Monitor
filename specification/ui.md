@@ -15,7 +15,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 
 - **Channel** shows the name, frequency and level; tapping it opens the [map](#channel-map).
 - **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
-- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel.
+- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
 - **Narrow or vertical window:** the control bar has two rows.
 - **Full screen:** the controls appear for 3 s on mouse movement or touch. The indicators sit on the black bars next to the picture; if there are no bars, only the recording counter and warnings remain, as a badge at the bottom. The “Indicators” switch hides everything except warnings.
 
@@ -124,7 +124,7 @@ The values are set in `app/qml/Theme.qml`.
 | Signal, warning, recording | `#3FCF8E`, `#F5B544`, `#FF6B6B` |
 | Digital video, scan progress | `#B9A5FF`, `#8CC7B0` |
 | Cells: video, digital, Wi-Fi | `#17503A`, `#3A3163`, `#553C12` |
-| Font | Inter 12 / 14 / 17, digits of equal width |
+| Font | Inter 12 / 14 / 17, digits of equal width; the version 15, its commit 13 |
 | Spacing, corner radius | multiples of 4; 8 |
 | Element height | 44, 48 on Android |
 

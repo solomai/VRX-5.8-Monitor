@@ -33,7 +33,7 @@ target_link_libraries(vrx_radio PUBLIC vrx_parts vrx_wifi_sdr)
 
 add_library(vrxcore SHARED core.cpp)
 target_include_directories(vrxcore INTERFACE include)
-target_compile_definitions(vrxcore PRIVATE VRX_BUILDING_CORE VRX_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(vrxcore PRIVATE VRX_BUILDING_CORE VRX_VERSION="${VRX_VERSION_TEXT}")
 target_compile_options(vrxcore PRIVATE -Wall -Wextra ${VRX_CPU_OPTIONS})
 target_link_libraries(vrxcore PRIVATE vrx_parts vrx_radio)
 if(WIN32)   # the C++ library inside: the core does not depend on what the app was built with

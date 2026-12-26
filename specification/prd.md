@@ -152,6 +152,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | U6 | Log export as one file without personal data | M |
 | U7 | A new language is added as a dictionary file, without code changes. A string without a translation is shown in English | M |
 | U8 | Short messages and warnings sit on the control bar, and above it in a narrow or vertical window. In windowed mode a warning does not cover the picture | M |
+| U9 | The settings and the log show the app version; a build that is not a release also shows its commit | M |
 
 ## 5. Non-functional requirements
 

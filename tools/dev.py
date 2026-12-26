@@ -296,7 +296,7 @@ def build(target, *cmake_targets, simulator=True):
         fail(f"first run: python tools/dev.py setup {target}")
     cmake = TOOLS / "cmake" / "bin" / ("cmake" + EXE)
     run(cmake, "--preset", target, "-B", out, "-Wno-dev", f"-DVRX_DEV={'ON' if simulator else 'OFF'}",
-        f"-DVRX_VERSION={version()}", env=env)
+        f"-DVRX_VERSION={version()}", f"-DVRX_COMMIT={commit()}", env=env)
     run(cmake, "--build", out, *(a for t in cmake_targets for a in ("--target", t)), env=env)
     return env
 
@@ -358,18 +358,35 @@ def deliver(target, made):
     print(f"\nDone: {folder / made.name} ({(folder / made.name).stat().st_size / 1e6:.0f} MB)")
 
 
+def git(*args):
+    """What git answers about the project. Empty if it refuses or this is not a repository."""
+    if not (ROOT / ".git").exists():
+        return ""
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True).stdout.strip()
+
+
 def version():
     """The release version is set by the VRX_VERSION variable (.github/workflows/release.yml), on a developer's PC by the
     last git tag, and while there are no tags, by CMakeLists.txt."""
-    found = os.environ.get("VRX_VERSION")
-    if not found and (ROOT / ".git").exists():
-        found = subprocess.run(["git", "-C", str(ROOT), "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
-                               capture_output=True, text=True).stdout.strip().removeprefix("v")
+    found = os.environ.get("VRX_VERSION") or git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*").removeprefix("v")
     if not found:
         found = re.search(r"set\(VRX_VERSION ([\d.]+)", (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")).group(1)
     if not re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,3}", found):  # larger numbers do not fit into Android's versionCode
         fail(f"the version must be three numbers up to 999, for example 1.2.3, not {found}")
     return found
+
+
+def commit():
+    """What the app shows after the version: "fcae7c9" or "fcae7c9, modified". Empty in a release, that is, with the variable
+    VRX_RELEASE=true (.github/workflows/release.yml) or in an unchanged checkout of the tag."""
+    if os.environ.get("VRX_RELEASE") == "true":
+        return ""
+    if given := os.environ.get("VRX_COMMIT"):  # from in_wsl
+        return given
+    found = git("describe", "--always", "--dirty=, modified", "--exclude=*")
+    if found and "modified" not in found and f"v{version()}" in git("tag", "--points-at", "HEAD").split():
+        return ""
+    return found or "unknown commit"
 
 
 def windows_installer(folder):
@@ -610,8 +627,9 @@ def in_wsl(action):
     name = wsl_ubuntu()
     if not name:
         fail("the Ubuntu package is built in WSL, and there is no Ubuntu there. Install it and run again:\n  wsl --install -d Ubuntu-24.04")
-    # We pass the version: git in WSL may not trust a repository on a Windows drive that it considers foreign
-    run("wsl.exe", "-d", name, "--cd", ROOT, "-e", "env", f"VRX_VERSION={version()}", "python3", "tools/dev.py", action, "ubuntu")
+    # We pass the version and the commit: git in WSL may not trust a repository on a Windows drive that it considers foreign
+    build_of = f"VRX_COMMIT={commit()}" if commit() else "VRX_RELEASE=true"
+    run("wsl.exe", "-d", name, "--cd", ROOT, "-e", "env", f"VRX_VERSION={version()}", build_of, "python3", "tools/dev.py", action, "ubuntu")
 
 
 def main():

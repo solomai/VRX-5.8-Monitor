@@ -2,7 +2,7 @@
  "sources": {
   "wifi-sdr": {
    "git": "https://github.com/snokvist/wifi-sdr",
-   "commit": "a79f7010d1dcbfcae50a0ea06d918a926a5d96a5",
+   "commit": "777d0dddbd164216a6d82b79475a897cbfa6d43f",
    "submodules": [
     "external/devourer"
    ]

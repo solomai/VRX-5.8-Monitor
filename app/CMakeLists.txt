@@ -12,9 +12,10 @@ qt_add_executable(vrx WIN32
     platform/system.cpp platform/system.h)
 target_include_directories(vrx PRIVATE . cpp ${PROJECT_SOURCE_DIR})
 target_compile_options(vrx PRIVATE -Wall -Wextra)
-target_compile_definitions(vrx PRIVATE VRX_VERSION="${PROJECT_VERSION}")
 string(TIMESTAMP built "%Y-%m-%d %H:%M")   # for the log: the version stays the same for long, while there are many builds
-set_source_files_properties(cpp/about.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_BUILT=\"${built}\"")
+# Not for the whole target: the commit changes often and would rebuild everything
+set_source_files_properties(cpp/main.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_VERSION=\"${VRX_VERSION_TEXT}\"")
+set_source_files_properties(cpp/about.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_VERSION=\"${VRX_VERSION_TEXT}\";VRX_BUILT=\"${built}\"")
 
 file(GLOB qml RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS qml/*.qml)
 if(VRX_DEV)   # the simulator in the settings
@@ -42,7 +43,7 @@ if(WIN32)
     target_sources(vrx PRIVATE platform/windows/app.rc)
     string(REPLACE "." "," numbers ${PROJECT_VERSION})
     set_source_files_properties(platform/windows/app.rc PROPERTIES
-        COMPILE_DEFINITIONS "VRX_VERSION_NUMBERS=${numbers},0"
+        COMPILE_DEFINITIONS "VRX_VERSION=${PROJECT_VERSION};VRX_VERSION_NUMBERS=${numbers},0"
         OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/app.ico)   # otherwise the old icon stays in the exe after the icon is replaced
     target_link_libraries(vrx PRIVATE winmm shell32 ole32)
 elseif(ANDROID)

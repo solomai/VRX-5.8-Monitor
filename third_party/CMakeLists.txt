@@ -86,7 +86,7 @@ file(CONFIGURE OUTPUT ${CHIP}/stream8822c.h CONTENT
 "// RTL8812CU is not supported\nunsigned char stream8822c_bin[] = {0};\nunsigned int stream8822c_bin_len = 0;\n")
 set(SDR ${CMAKE_CURRENT_SOURCE_DIR}/wifi-sdr/src)
 add_library(vrx_wifi_sdr STATIC ${SDR}/rtlreg.cpp ${SDR}/session.cpp ${SDR}/la88xx.cpp ${SDR}/cpu88xx.cpp
-    ${SDR}/c2h88xx.cpp ${SDR}/stream88xx.cpp ${SDR}/cpu8822c.cpp ${SDR}/stream_cu.cpp ${SDR}/receiver.cpp
+    ${SDR}/c2h88xx.cpp ${SDR}/stream88xx.cpp ${SDR}/cpu8822c.cpp ${SDR}/stream_cu.cpp ${SDR}/receiver.cpp ${SDR}/receiver_mt7922.cpp
     ${SDR}/usbmode.cpp ${SDR}/recording.cpp)
 target_include_directories(vrx_wifi_sdr SYSTEM PUBLIC ${SDR}
     ${CMAKE_CURRENT_SOURCE_DIR}/wifi-sdr/external/devourer/examples/common ${CHIP})
@@ -95,6 +95,7 @@ target_compile_options(vrx_wifi_sdr PRIVATE ${DRIVER_LOG})
 if(WIN32)
     set_source_files_properties(${SDR}/recording.cpp PROPERTIES
         COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/config/windows/recording_compat.h")
+    set_source_files_properties(${SDR}/receiver.cpp PROPERTIES COMPILE_OPTIONS "-include;io.h")  # close(): it is in unistd.h elsewhere
     target_compile_options(vrx_wifi_sdr PRIVATE ${EXACT_SLEEP})
     target_sources(vrx_wifi_sdr PRIVATE config/windows/raw_io.cpp)
     # For all files, not only for the stream: transfers are submitted by a class from a header, and the linker takes any

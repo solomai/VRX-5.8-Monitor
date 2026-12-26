@@ -263,6 +263,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 3. **`publish`** creates the tag and the release only when all the packages have been built.
 
 - **The version** exists only as a git tag `vX.Y.Z`, each number up to 999. `dev.py` takes it from the `VRX_VERSION` variable, on a developer's PC from the latest tag, and while there are no tags, from `CMakeLists.txt`.
+- **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, the log, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
 - **File names have no version,** so links to the latest packages are permanent: `https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/<file>`.
 - **The APK release key** (needed only for Android) is in the repository secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`. Without it an installed app cannot be updated, so a copy outside GitHub is needed.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
