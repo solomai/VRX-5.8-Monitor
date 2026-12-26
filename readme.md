@@ -21,14 +21,15 @@ A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Andro
 
 The app needs the raw radio signal, while an ordinary Wi-Fi adapter delivers only finished packets. The RTL8812BU has a built-in logic analyzer that records the signal straight from the ADC, and USB 3, over which this recording flows without pauses: up to 40 MS/s, that is a band of ~40 MHz, while the video signal takes 15–20 MHz. Chips with similar names are not suitable: the RTL8812AU lacks the required block, and in the tests of the [wifi-sdr](https://github.com/snokvist/wifi-sdr) project the RTL8812CU and RTL8812EU worked only over USB 2, where the band is too narrow.
 
-| Adapter | USB ID | Tested |
+| Adapter | USB ID | Works |
 |---|---|---|
-| TP-Link Archer T3U Plus | `2357:0138` | yes |
-| TP-Link Archer T3U | `2357:012d` | no |
-| TP-Link Archer T4U v3 | `2357:0115` | no |
-| Realtek RTL8812BU | `0bda:b812` | no |
+| TP-Link Archer T3U Plus | `2357:0138` | yes, tested |
+| TP-Link Archer T5U Plus | `2357:0116` | should work, the same chip |
+| TP-Link Archer T4U v3 | `2357:0115` | should work, the same chip |
+| TP-Link Archer T3U | `2357:012d` | should work, the same chip |
+| Others with Realtek's own ID, e.g. Cudy AC1300 | `0bda:b812` | should work, the same chip |
 
-The USB ID is what matters, not the name: revisions with different chips are sold under the same name. The app does not see an adapter with another ID. Where to find the ID:
+The USB ID is what matters, not the name: revisions with different chips are sold under the same name. For example, the Archer T4U v1 (`2357:0101`) and v2 (`2357:010d`) have the RTL8812AU and do not work. The app does not see an adapter with another ID. Where to find the ID:
 
 - **Windows:** Device Manager → the adapter → Properties → Details → Hardware Ids. For the T3U Plus it is `USB\VID_2357&PID_0138`.
 - **Ubuntu:** the `lsusb` command.
