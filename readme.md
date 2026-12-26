@@ -47,6 +47,8 @@ Requirements: Windows 10 1809+ or Windows 11, x64, a CPU with AVX2, a USB 3 port
 
 Without dialogs: `vrx-5.8-monitor-windows-x64.exe /S`, together with the driver `/S /DRIVER`.
 
+Settings are stored in `%LOCALAPPDATA%\VRX\settings.ini`, separately for each Windows user. They stay after uninstalling.
+
 Uninstalling: Settings → Apps → VRX 5.8 Monitor. The driver and the certificate are removed, and the adapter works as Wi-Fi again.
 
 ## Installing on Ubuntu
@@ -63,7 +65,9 @@ Requirements: Ubuntu 24.04+ x64, a CPU with AVX2, a USB 3 port.
 3. Start VRX 5.8 Monitor from the applications menu or with the `vrx` command.
 4. Press “Allow” and enter the password. The app will create the file `/etc/modprobe.d/vrx.conf`, and the Wi-Fi driver will no longer take the adapters [on the list](#adapters). They will not work as Wi-Fi; other Wi-Fi adapters are not affected.
 
-Uninstalling: `sudo apt remove vrx`. That file is removed too, and the adapter works as Wi-Fi again.
+Settings are stored in `~/.config/VRX/settings.ini`, separately for each user. They stay after uninstalling.
+
+Uninstalling: `sudo apt remove vrx`. The file `/etc/modprobe.d/vrx.conf` is removed too, and the adapter works as Wi-Fi again.
 
 ## Installing on Android
 
@@ -77,6 +81,8 @@ Requirements: Android 9+, arm64, USB 3 both in the device and in the USB-C conve
 
 2. Plug in the adapter and allow access to it in the system window.
 3. Start VRX 5.8 Monitor if the system has not opened it by itself.
+
+Settings are stored in the app's internal storage, `/data/data/org.vrx.app/files/settings/settings.ini`. File managers do not see this file, and it is deleted together with the app.
 
 Where videos and screenshots are saved:
 
