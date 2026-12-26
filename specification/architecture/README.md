@@ -136,6 +136,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 | No signal for 2 s | Auto search is on and nothing is being recorded: scanning | No countdown | Goes on |
 | No signal for 60 s | – | Scans after the recording stops | Stops, file saved |
 | Adapter disconnected | “Unavailable”, the same channel after it returns | Kept | As on signal loss |
+| App in the background (Android) | Off; on return the same channel or the open map | Kept; on return scanning at once | Stops, file saved |
 | USB port check in progress | No change | Countdown stands still | No change |
 
 - **The signal is lost** when the decoder's `sync_snr` is below 2 for 250 ms or there have been no new frames for as long. A short fade is over within that time.

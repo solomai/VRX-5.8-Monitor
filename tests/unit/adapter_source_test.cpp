@@ -23,6 +23,8 @@ namespace {
 struct World {
     std::mutex mutex;
     bool plugged = true, usb3 = true, port_usb3 = true, says_tried = false, silent = false, gone = false;
+    bool pair = false;  // a second adapter in the next socket, on USB 3
+    std::atomic<int> opening_ms{10};
     vrx_error access = VRX_ERROR_NONE, opening = VRX_ERROR_NONE;
     std::optional<Time> back;  // when it appears again after switching
     bool back_usb3 = false;
@@ -57,7 +59,9 @@ public:
         std::lock_guard lock(w_->mutex);
         w_->settle();
         if (!w_->plugged) return {};
-        return {{1, w_->usb3 ? "13" : "1", w_->usb3}};
+        std::vector<UsbAdapter> all{{1, w_->usb3 ? "13" : "1", w_->usb3}};
+        if (w_->pair) all.push_back({1, "14", true});
+        return all;
     }
     vrx_error check(const UsbAdapter &) override {
         std::lock_guard lock(w_->mutex);
@@ -72,9 +76,9 @@ public:
         return Usb3::Left;
     }
     vrx_error open(const UsbAdapter &, const RadioSettings &settings) override {
-        std::this_thread::sleep_for(10ms);
+        std::this_thread::sleep_for(std::chrono::milliseconds(w_->opening_ms));
         std::lock_guard lock(w_->mutex);
-        w_->opens++;
+        w_->opens++, restarts_then_ = w_->restarts;
         if (w_->opening == VRX_ERROR_NONE) apply(settings);
         return w_->opening;
     }
@@ -115,14 +119,14 @@ public:
     void set(const RadioSettings &settings) override { apply(settings); }
     Status status() override {
         std::lock_guard lock(w_->mutex);
-        return {.gone = w_->gone || !w_->plugged, .restarts = w_->restarts, .fault = w_->fault};
+        return {.gone = w_->gone || !w_->plugged, .restarts = w_->restarts - restarts_then_, .fault = w_->fault};
     }
 
 private:
     void apply(const RadioSettings &s) { w_->freq = s.freq_hz, w_->gain = s.gain_db, w_->fast = s.fast, w_->steps = static_cast<int>(s.steps.size()); }
     const std::shared_ptr<World> w_;
     std::atomic<bool> stop_{false};
-    uint32_t runs_ = 0;
+    uint32_t runs_ = 0, restarts_then_ = 0;  // the real one also counts restarts from its opening
     std::thread thread_;
 };
 
@@ -353,6 +357,16 @@ TEST("a port without USB 3: two attempts, then an explanation, and after reconne
     CHECK(r.reaches(VRX_LINK_RUNNING));
 }
 
+TEST("a port without USB 3: the explanation comes back after another program held the adapter for a while") {
+    Rig r([](World &w) { w.usb3 = false, w.port_usb3 = false; });
+    CHECK(r.reaches(VRX_LINK_WAITING, VRX_ERROR_USB2));
+    r.world->with([&] { r.world->access = VRX_ERROR_BUSY; });
+    CHECK(r.reaches(VRX_LINK_WAITING, VRX_ERROR_BUSY));
+    r.world->with([&] { r.world->access = VRX_ERROR_NONE; });
+    CHECK(r.reaches(VRX_LINK_WAITING, VRX_ERROR_USB2));
+    CHECK(r.count(&World::requests) == 2 && r.count(&World::opens) == 0);  // without new attempts to switch
+}
+
 TEST("no driver, no permission or the adapter is busy: the reason is named, then it starts by itself") {
     for (const vrx_error error : {VRX_ERROR_NO_DRIVER, VRX_ERROR_NO_ACCESS, VRX_ERROR_BUSY}) {
         Rig r([&](World &w) { w.access = error; });
@@ -411,7 +425,7 @@ TEST("log: why the stream started again and why it stopped") {
     CHECK(log.gets("CPU stopped, 3 restarts\n"));
     r.world->with([&] { r.world->gone = true, r.world->fault = "re-open after stream faults failed: busy"; });
     CHECK(log.gets("  adapter: re-open after stream faults failed: busy\n"));
-    r.world->with([&] { r.world->gone = false, r.world->restarts = 0; });
+    r.world->with([&] { r.world->gone = false; });
 }
 
 TEST("log: settings in one line, changes separately, everything written out on close") {
@@ -646,6 +660,27 @@ TEST("N3: another port and a good port check bring 40 MS/s back for good") {
     CHECK(checked.session->state().usb == VRX_USB_GOOD);
     checked.world->with([&] { checked.world->plugged = false; });  // the conclusion belonged to that port
     CHECK(checked.reaches([](const vrx_state &s) { return s.usb == VRX_USB_UNKNOWN; }, 6s));
+}
+
+TEST("A5, N3: the previous adapter had a restart, but the chosen one runs at 40 MS/s") {
+    Air air;
+    air.world->real_signal = false, air.world->pair = true;
+    air.world->opening_ms = 200;  // the real one takes seconds: the session sees that the port is new before the stream starts
+    air.open(VRX_RATE_AUTO);
+    CHECK(air.reaches([](const vrx_state &s) { return s.link == VRX_LINK_RUNNING; }, 3s));
+    air.world->with([&] { air.world->restarts = 1; });
+    CHECK(air.reaches([](const vrx_state &s) { return s.restarts == 1; }, 1s));
+    Command other;
+    other.type = VRX_COMMAND_ADAPTER, other.adapter = "1-14";
+    air.session->send(other);
+    const auto opens = [&] {
+        std::lock_guard lock(air.world->mutex);
+        return air.world->opens;
+    };
+    CHECK(air.reaches([&](const vrx_state &s) { return s.link == VRX_LINK_RUNNING && opens() == 2; }, 3s));
+    std::this_thread::sleep_for(300ms);
+    CHECK(air.world->fast);
+    CHECK(air.session->state().restarts == 1);  // since the source was opened, not since the last adapter
 }
 
 TEST("N3: the CPU could not keep up, but after reconnecting the adapter it is 40 MS/s again") {

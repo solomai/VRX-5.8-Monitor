@@ -14,7 +14,13 @@ Window {
          : Host.quiet ? Qt.Window | Qt.WindowDoesNotAcceptFocus : Qt.Window
     title: "VRX 5.8 Monitor"
     color: Theme.bg
-    visibility: !Host.aside && (Host.mobile || Store.fullscreen) ? Window.FullScreen : Window.Windowed
+    readonly property bool full: !Host.aside && (Host.mobile || Store.fullscreen)
+    property int usual: Window.Windowed   // a maximized window comes back from full screen maximized
+    visibility: Host.mobile && !Host.aside ? Window.FullScreen : Window.Windowed
+    onFullChanged: {
+        if (full) usual = visibility === Window.Maximized ? Window.Maximized : Window.Windowed
+        visibility = full ? Window.FullScreen : usual
+    }
     Binding { target: Theme; property: "control"; value: win.phone ? 48 : 44 }
 
     onClosing: e => {
@@ -29,7 +35,7 @@ Window {
     Connections {
         target: Application
         function onStateChanged() {
-            if (Application.state === Qt.ApplicationSuspended) { win.paused = true; Core.close() }
+            if (Application.state === Qt.ApplicationSuspended && !win.paused) { win.paused = true; Store.close() }
             else if (Application.state === Qt.ApplicationActive && win.paused) { win.paused = false; Store.open() }
         }
     }

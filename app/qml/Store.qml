@@ -108,11 +108,14 @@ Item {
     }
 
     // ---- source
+    property bool searched: false     // auto search was on when the app went to the background
     function open() {
         Core.setAdapter(adapter)
         Core.openAdapter(saved)
+        if (searched) Core.setSearch(true)   // before the map: turned on after it, it would close the map
         if (mapOpen) Core.setMap(true)
     }
+    function close() { searched = Core.search; Core.close() }   // the core forgets the mode together with the source
 
     // ---- channel map: while it is open, the receiver scans and the video stands still
     property bool mapOpen: false

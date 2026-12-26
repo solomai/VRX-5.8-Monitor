@@ -251,6 +251,24 @@ TEST("the adapter was disconnected: after it returns the same channel, auto sear
     CHECK(first.view(kR8));
 }
 
+TEST("back from the background: auto search, turned on before the adapter is ready, goes on, also after an open map") {
+    for (const bool map : {false, true}) {  // the same order as in Store.open()
+        Table t;
+        t.signal = false, t.link = Link::Down;
+        t.did(t.rules.open(kR4)).did(t.rules.search(true));
+        if (map) t.did(t.rules.map(true));
+        t.run(3s);
+        t.link = Link::Running;
+        t.run(1s);
+        CHECK(t.rules.searching() && t.rules.scan() == (map ? VRX_SCAN_MAP : VRX_SCAN_SEARCH));
+        if (map) t.did(t.rules.map(false));
+        CHECK(t.searches());
+        t.pass(1).signal = true;
+        t.run(1s);
+        CHECK(t.view(kR4) && t.rules.searching() && t.rules.left() > 28);
+    }
+}
+
 TEST("a stream restart does not count as signal loss") {
     Table t = auto_search(kR4, 30s);
     t.signal = false, t.link = Link::Paused;

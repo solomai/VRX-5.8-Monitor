@@ -220,7 +220,7 @@ bool AdapterSource::prepare(UsbAdapter &adapter) {
         return wait(times_.poll), false;
     }
     if (adapter.usb3) return true;
-    if (only_usb2_) return wait(times_.poll), false;
+    if (only_usb2_) return say(VRX_LINK_WAITING, VRX_ERROR_USB2), wait(times_.poll), false;  // check() may have named another reason meanwhile
     if (failures_ < kFailures) say(received_ ? VRX_LINK_RESTARTING : VRX_LINK_OPENING);
     before_.clear();
     for (const UsbAdapter &a : found) before_.push_back(a.place());
@@ -252,6 +252,7 @@ void AdapterSource::receive() {
     {
         std::lock_guard lock(mutex_);
         applied = changes_ - 1;  // settings_ may have changed while the adapter was opening
+        restarts_before_ = std::max(restarts_before_, status_.restarts);  // the radio counts from zero after every opening
     }
     const Time began = Clock::now();
     last_bank_ = 0;
