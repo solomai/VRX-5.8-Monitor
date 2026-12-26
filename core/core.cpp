@@ -92,12 +92,12 @@ vrx_result vrx_send(vrx_core *core, const vrx_command *command) {
     if ((c.type == VRX_COMMAND_CHANNEL || radio) && (c.channel < (radio ? -1 : 0) || c.channel >= VRX_CHANNELS)) return VRX_BAD_ARGUMENT;
     if (c.type == VRX_COMMAND_INTERVAL && (c.interval_s < 1 || c.interval_s > 3600)) return VRX_BAD_ARGUMENT;
     const vrx_recording &r = c.recording;
-    if (c.type == VRX_COMMAND_RECORDING && (r.codec > VRX_CODEC_H265 || r.kbps < 500 || r.kbps > 50000 || r.before_s > 60 || !r.video_dir || !r.shot_dir))
+    if (c.type == VRX_COMMAND_RECORDING && (r.kbps < 500 || r.kbps > 50000 || r.before_s > 60 || !r.video_dir || !r.shot_dir))
         return VRX_BAD_ARGUMENT;
     try {
         vrx::RecordSettings recording;
         if (c.type == VRX_COMMAND_RECORDING)
-            recording = {static_cast<vrx_codec>(r.codec), r.kbps, static_cast<int>(r.before_s), r.video_dir, r.shot_dir};
+            recording = {r.kbps, static_cast<int>(r.before_s), r.video_dir, r.shot_dir};
         core->session.send({.type = static_cast<vrx_command_type>(c.type),
                             .source = static_cast<vrx_source>(c.source),
                             .loop = c.loop != 0,

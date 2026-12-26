@@ -293,7 +293,7 @@ void CoreBridge::setPicture(const QVariantMap &d) {
 void CoreBridge::setRecording(const QVariantMap &r) {
     const QByteArray video = r.value("video").toString().toUtf8(), shots = r.value("shots").toString().toUtf8();
     vrx_command c = command(VRX_COMMAND_RECORDING);
-    c.recording = {.codec = r.value("codec").toUInt(), .kbps = r.value("kbps").toUInt(), .before_s = r.value("before").toUInt(),
+    c.recording = {.kbps = r.value("kbps").toUInt(), .before_s = r.value("before").toUInt(),
                    .video_dir = video.constData(), .shot_dir = shots.constData()};
     send(c);
 }

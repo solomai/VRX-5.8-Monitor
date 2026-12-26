@@ -438,10 +438,6 @@
         <translation>Grabación</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Códec</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Calidad</translation>
     </message>

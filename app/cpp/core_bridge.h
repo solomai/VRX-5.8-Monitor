@@ -129,7 +129,7 @@ public:
     Q_INVOKABLE void setMap(bool open);  // scan while the map is open
     Q_INVOKABLE void setPicture(const QVariantMap &decoder);        // antenna, comb, smoothLines, holdTorn, autoLevels, denoise, carrier,
                                                                     // for files: wide, brightness, contrast, saturation
-    Q_INVOKABLE void setRecording(const QVariantMap &recording);    // codec (vrx_codec), kbps, before (s), video, shots (folders)
+    Q_INVOKABLE void setRecording(const QVariantMap &recording);    // kbps, before (s), video, shots (folders)
     Q_INVOKABLE void record(bool on);
     Q_INVOKABLE void shot();
 

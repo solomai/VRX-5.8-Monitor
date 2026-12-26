@@ -438,10 +438,6 @@
         <translation>Εγγραφή</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Κωδικοποίηση</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Ποιότητα</translation>
     </message>

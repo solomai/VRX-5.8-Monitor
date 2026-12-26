@@ -439,10 +439,6 @@
         <translation>Запис</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Кодек</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Якість</translation>
     </message>

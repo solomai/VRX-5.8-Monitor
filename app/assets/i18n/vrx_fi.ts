@@ -438,10 +438,6 @@
         <translation>Tallennus</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Koodekki</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Laatu</translation>
     </message>

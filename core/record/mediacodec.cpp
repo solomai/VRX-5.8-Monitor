@@ -20,6 +20,7 @@ struct Release {
 using Codec = std::unique_ptr<AMediaCodec, Release>;
 using Format = std::unique_ptr<AMediaFormat, Release>;
 
+constexpr const char *kType = "video/avc";
 constexpr int32_t kPlanar = 19, kNv12 = 21;  // MediaCodecInfo.CodecCapabilities
 constexpr uint32_t kConfig = AMEDIACODEC_BUFFER_FLAG_CODEC_CONFIG, kEnd = AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM, kKey = 1;
 // µs: how long we wait for a free buffer and for the last packet. Right after start the phone is busy, and even half a second is not enough for the encoder
@@ -73,11 +74,11 @@ private:
     uint32_t height() const { return job_.height - 2 * cut_; }
 
     bool start(int32_t colour) {
-        codec_.reset(AMediaCodec_createEncoderByType(job_.codec == VRX_CODEC_H265 ? "video/hevc" : "video/avc"));
+        codec_.reset(AMediaCodec_createEncoderByType(kType));
         if (!codec_) return false;
         const Format format(AMediaFormat_new());
         const auto set = [&](const char *name, int32_t value) { AMediaFormat_setInt32(format.get(), name, value); };
-        AMediaFormat_setString(format.get(), "mime", job_.codec == VRX_CODEC_H265 ? "video/hevc" : "video/avc");
+        AMediaFormat_setString(format.get(), "mime", kType);
         set("width", static_cast<int32_t>(job_.width)), set("height", static_cast<int32_t>(height()));
         set("color-format", colour);
         set("bitrate", static_cast<int32_t>(job_.kbps * 1000)), set("bitrate-mode", 1);  // VBR
@@ -124,7 +125,7 @@ private:
             if (from && info.size > 0) {
                 std::vector<uint8_t> data(from + info.offset, from + info.offset + info.size);
                 if (info.flags & kConfig) {
-                    stream_ = std::make_shared<Stream>(Stream{job_.codec, job_.width, height(), job_.pal, std::move(data)});
+                    stream_ = std::make_shared<Stream>(Stream{job_.width, height(), job_.pal, std::move(data)});
                 } else if (stream_) {
                     // There are no B-frames, so the order is the same. If the encoder skipped a frame, its time is skipped too
                     while (waiting_.size() > 1 && micros(waiting_.front()) < info.presentationTimeUs) waiting_.pop_front();
@@ -150,7 +151,7 @@ private:
 
 }  // namespace
 
-std::vector<vrx_encoder> encoders(vrx_codec) { return {VRX_ENCODER_MEDIACODEC}; }
+std::vector<vrx_encoder> encoders() { return {VRX_ENCODER_MEDIACODEC}; }
 
 std::unique_ptr<Encoder> open_encoder(vrx_encoder kind, const Encoder::Job &job) {
     if (kind != VRX_ENCODER_MEDIACODEC) return nullptr;

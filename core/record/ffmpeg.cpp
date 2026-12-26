@@ -26,41 +26,33 @@ using Picture = std::unique_ptr<AVFrame, Release<av_frame_free>>;
 using Data = std::unique_ptr<AVPacket, Release<av_packet_free>>;
 using Reference = std::unique_ptr<AVBufferRef, Release<av_buffer_unref>>;
 
-const char *name_of(vrx_encoder kind, vrx_codec codec) {
-    const bool hevc = codec == VRX_CODEC_H265;
+const char *name_of(vrx_encoder kind) {
     switch (kind) {
-    case VRX_ENCODER_NVENC: return hevc ? "hevc_nvenc" : "h264_nvenc";
-    case VRX_ENCODER_QSV: return hevc ? "hevc_qsv" : "h264_qsv";
-    case VRX_ENCODER_AMF: return hevc ? "hevc_amf" : "h264_amf";
-    case VRX_ENCODER_VAAPI: return hevc ? "hevc_vaapi" : "h264_vaapi";
-    default: return hevc ? "libx265" : "libx264";
+    case VRX_ENCODER_NVENC: return "h264_nvenc";
+    case VRX_ENCODER_QSV: return "h264_qsv";
+    case VRX_ENCODER_AMF: return "h264_amf";
+    case VRX_ENCODER_VAAPI: return "h264_vaapi";
+    default: return "libx264";
     }
 }
 
 // Every encoder is set to hand out a packet right after the frame: otherwise after a signal loss the last frames, that is
 // the crash itself, would stay inside it. So there are no B-frames.
-void options_of(vrx_encoder kind, vrx_codec codec, int threads, AVDictionary **o) {
+void options_of(vrx_encoder kind, AVDictionary **o) {
     const auto set = [o](const char *key, const char *value) { av_dict_set(o, key, value, 0); };
     switch (kind) {
     case VRX_ENCODER_NVENC: set("preset", "p4"), set("rc", "vbr"), set("delay", "0"), set("zerolatency", "1"), set("spatial-aq", "1"), set("forced-idr", "1"); break;
     case VRX_ENCODER_QSV: set("preset", "medium"), set("async_depth", "1"), set("look_ahead", "0"), set("forced_idr", "1"); break;
     case VRX_ENCODER_AMF: set("usage", "transcoding"), set("quality", "balanced"), set("rc", "vbr_peak"), set("async_depth", "1"), set("forced_idr", "1"); break;
     case VRX_ENCODER_VAAPI: set("rc_mode", "VBR"), set("async_depth", "1"); break;
-    default:
-        if (codec == VRX_CODEC_H264) {
-            set("preset", "veryfast"), set("tune", "zerolatency"), set("forced-idr", "1");
-        } else {
-            set("preset", "ultrafast"), set("tune", "zerolatency"), set("forced-idr", "1");
-            // psy-rd and rd: half the work, almost no difference in quality (SSIM 0.904 vs 0.907)
-            av_dict_set(o, "x265-params", ("log-level=none:open-gop=0:frame-threads=1:psy-rd=0:rd=1:pools=" + std::to_string(threads)).c_str(), 0);
-        }
+    default: set("preset", "veryfast"), set("tune", "zerolatency"), set("forced-idr", "1");
     }
 }
 
 class Ffmpeg final : public Encoder {
 public:
     bool open(vrx_encoder kind, const Job &job) {
-        const AVCodec *const codec = avcodec_find_encoder_by_name(name_of(kind, job.codec));
+        const AVCodec *const codec = avcodec_find_encoder_by_name(name_of(kind));
         if (!codec) return false;
         // VAAPI on some Intel GPUs works only in low-power mode, on the rest only in the normal one
         for (const char *low_power : {"0", "1"}) {
@@ -72,8 +64,7 @@ public:
 
     bool push(const Frame &frame, const ColourMatrix &colour, int64_t time, bool key, std::vector<Packet> &out) override {
         if (av_frame_make_writable(picture_.get()) < 0) return false;
-        const bool nv12 = picture_->format == AV_PIX_FMT_NV12;
-        to_yuv(frame, colour, {picture_->data[0], picture_->data[1], nv12 ? nullptr : picture_->data[2], picture_->linesize[0], picture_->linesize[1], nv12});
+        to_yuv(frame, colour, {picture_->data[0], picture_->data[1], nullptr, picture_->linesize[0], picture_->linesize[1], true});
         AVFrame *ready = picture_.get();
         Picture surface;
         if (surfaces_) {
@@ -97,10 +88,9 @@ private:
     bool start(vrx_encoder kind, const Job &job, const AVCodec *codec, const char *low_power) {
         context_.reset(avcodec_alloc_context3(codec)), picture_.reset(av_frame_alloc()), data_.reset(av_packet_alloc());
         if (!context_ || !picture_ || !data_) return false;
-        const AVPixelFormat format = kind == VRX_ENCODER_SOFTWARE && job.codec == VRX_CODEC_H265 ? AV_PIX_FMT_YUV420P : AV_PIX_FMT_NV12;
         AVCodecContext *const c = context_.get();
         c->width = static_cast<int>(job.width), c->height = static_cast<int>(job.height);
-        c->pix_fmt = format;
+        c->pix_fmt = AV_PIX_FMT_NV12;
         c->time_base = c->pkt_timebase = {1, static_cast<int>(kTicks)};
         c->framerate = job.pal ? AVRational{50, 1} : AVRational{60000, 1001};
         c->bit_rate = int64_t{job.kbps} * 1000;
@@ -120,22 +110,22 @@ private:
             surfaces_.reset(av_hwframe_ctx_alloc(device));
             if (!surfaces_) return false;
             auto *const pool = reinterpret_cast<AVHWFramesContext *>(surfaces_->data);
-            pool->format = AV_PIX_FMT_VAAPI, pool->sw_format = format, pool->width = c->width, pool->height = c->height, pool->initial_pool_size = 8;
+            pool->format = AV_PIX_FMT_VAAPI, pool->sw_format = AV_PIX_FMT_NV12, pool->width = c->width, pool->height = c->height, pool->initial_pool_size = 8;
             if (av_hwframe_ctx_init(surfaces_.get()) < 0 || !(c->hw_frames_ctx = av_buffer_ref(surfaces_.get()))) return false;
             c->pix_fmt = AV_PIX_FMT_VAAPI;
         }
         AVDictionary *options = nullptr;
-        options_of(kind, job.codec, c->thread_count, &options);
+        options_of(kind, &options);
         if (low_power) av_dict_set(&options, "low_power", low_power, 0);
         const int opened = avcodec_open2(c, codec, &options);
         av_dict_free(&options);
         if (opened < 0) return false;
 
-        picture_->format = format, picture_->width = c->width, picture_->height = c->height;
+        picture_->format = AV_PIX_FMT_NV12, picture_->width = c->width, picture_->height = c->height;
         picture_->colorspace = c->colorspace, picture_->color_range = c->color_range;
         if (av_frame_get_buffer(picture_.get(), 0) < 0) return false;
         const size_t header = static_cast<size_t>(std::max(c->extradata_size, 0));
-        stream_ = std::make_shared<Stream>(Stream{job.codec, job.width, job.height, job.pal, {c->extradata, c->extradata + header}});
+        stream_ = std::make_shared<Stream>(Stream{job.width, job.height, job.pal, {c->extradata, c->extradata + header}});
         return header > 0;
     }
 
@@ -160,10 +150,10 @@ private:
 
 }  // namespace
 
-std::vector<vrx_encoder> encoders(vrx_codec codec) {
+std::vector<vrx_encoder> encoders() {
     std::vector<vrx_encoder> all;  // each OS has its own: codecs/build.sh selects them
     for (const vrx_encoder kind : {VRX_ENCODER_NVENC, VRX_ENCODER_QSV, VRX_ENCODER_AMF, VRX_ENCODER_VAAPI, VRX_ENCODER_SOFTWARE})
-        if (avcodec_find_encoder_by_name(name_of(kind, codec))) all.push_back(kind);
+        if (avcodec_find_encoder_by_name(name_of(kind))) all.push_back(kind);
     return all;
 }
 

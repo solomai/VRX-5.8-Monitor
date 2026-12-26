@@ -326,13 +326,13 @@ namespace {
 
 struct Recording : Core {
     std::string folder;
-    explicit Recording(const char *name, uint32_t codec = VRX_CODEC_H264, uint32_t before_s = 0) {
+    explicit Recording(const char *name, uint32_t before_s = 0) {
         const auto path = std::filesystem::temp_directory_path() / ("vrx-core-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())) / name;
         std::filesystem::remove_all(path);
         folder = path.generic_string();
         vrx_command c{};
         c.type = VRX_COMMAND_RECORDING;
-        c.recording = {codec, 8000, before_s, folder.c_str(), folder.c_str()};
+        c.recording = {8000, before_s, folder.c_str(), folder.c_str()};
         send(c);
         CHECK(wait([](const vrx_state &s) { return s.encoder != VRX_ENCODER_NONE; }, 15000));  // hardware ones are checked within a second
     }
@@ -377,7 +377,7 @@ TEST("recording: settings out of range are not accepted, does not start without 
     Core c;
     vrx_command bad{};
     bad.size = sizeof bad, bad.type = VRX_COMMAND_RECORDING;
-    for (const vrx_recording r : {vrx_recording{2, 8000, 0, "a", "b"}, {0, 100, 0, "a", "b"}, {0, 8000, 61, "a", "b"}, {0, 8000, 0, nullptr, "b"}, {0, 8000, 0, "a", nullptr}}) {
+    for (const vrx_recording r : {vrx_recording{100, 0, "a", "b"}, {8000, 61, "a", "b"}, {8000, 0, nullptr, "b"}, {8000, 0, "a", nullptr}}) {
         bad.recording = r;
         CHECK(vrx_send(c.core, &bad) == VRX_BAD_ARGUMENT);
     }
@@ -391,7 +391,7 @@ TEST("recording: settings out of range are not accepted, does not start without 
 }
 
 TEST("recording and screenshot from start to end, the name has the channel, another channel stops it") {
-    Recording c("r8", VRX_CODEC_H264, 5);
+    Recording c("r8", 5);
     CHECK(c.state().disk_free > 0);
     c.send(open_air(7));
     CHECK(c.wait([](const vrx_state &s) { return s.signal && s.record_ready; }));

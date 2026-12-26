@@ -55,12 +55,11 @@ Item {
     // ---- recording and screenshots
     readonly property var rates: [8, 4, 2]          // Mb/s
     readonly property var leads: [0, 2, 5, 10, 15]  // s of pre-record
-    property int codec: 0             // H.264 H.265
     property int quality: 0           // rates
     property int prerec: 0            // s
     property string videoDir: ""      // "": Host.videos
     property string shotDir: ""       // "": Host.shots
-    readonly property var recorder: ({ codec: codec, kbps: rates[quality] * 1000, before: prerec, video: videoDir || Host.videos, shots: shotDir || Host.shots })
+    readonly property var recorder: ({ kbps: rates[quality] * 1000, before: prerec, video: videoDir || Host.videos, shots: shotDir || Host.shots })
     onRecorderChanged: Core.setRecording(recorder)
     onPageChanged: if (page === "quality") Core.setRecording(recorder)   // at the same time the core learns how much space there is now
     readonly property bool canRecord: Core.recording || Core.encoder !== "" && !mapOpen && (live || searching && Core.searchAlive || Core.recordReady)
@@ -94,7 +93,6 @@ Item {
         property alias contrast: store.contrast
         property alias saturation: store.saturation
         property alias indicators: store.indicators
-        property alias codec: store.codec
         property alias quality: store.quality
         property alias prerec: store.prerec
         property alias videoDir: store.videoDir
@@ -103,7 +101,7 @@ Item {
     Component.onCompleted: {          // the file may have been edited by hand
         const fix = (name, low, high, usual) => { if (!(store[name] >= low && store[name] <= high)) store[name] = usual }
         fix("saved", -1, 47, -1); fix("rate", 0, 2, 0); fix("receivers", 0, 2, 0); fix("gain", 0, 49, 30)
-        fix("codec", 0, 1, 0); fix("quality", 0, 2, 0)
+        fix("quality", 0, 2, 0)
         if (leads.indexOf(prerec) < 0) prerec = prerec > 15 ? 15 : 0   // 30 used to be allowed too
         for (const name of ["brightness", "contrast", "saturation"]) fix(name, -1, 1, 0)
         if (intervals.indexOf(interval) < 0) interval = 30

@@ -48,7 +48,7 @@ const char *const kUsage =
     "  --check        check the USB port (20 s)\n"
     "  --record PREFIX    write what is received to PREFIX.u64 and .json, 320 MB/s\n"
     "  --video FOLDER     record video from the first picture to the end, --png FOLDER: also a screenshot at the end\n"
-    "  --h265, --mbps N, --wide, --before N   recording: codec, quality, 16:9, start after N s with a pre-record\n"
+    "  --mbps N, --wide, --before N   recording: quality, 16:9, start after N s with a pre-record\n"
     "  --spectrum FILE    save the graph of the last pass as .csv: MHz, dB\n"
     "  --every N          auto search: scan every N s (default 5)\n"
     "  --go               after the scan switch to the strongest video, show when the picture appears\n"
@@ -307,7 +307,7 @@ int main(int argc, char **argv) {
     std::string shot, record, spectrum;
     double hop_hz = 0;
     std::string video, png;
-    vrx_recording recording{VRX_CODEC_H264, 8000, 0, nullptr, nullptr};
+    vrx_recording recording{8000, 0, nullptr, nullptr};
     bool check = false, scanning = false, searching = false, go = false;
     uint32_t every = 5;
     vrx_config config{sizeof config, nullptr, nullptr, nullptr};
@@ -357,7 +357,6 @@ int main(int argc, char **argv) {
         else if (key == "--record") record = value, i++;
         else if (key == "--video") video = value, i++;
         else if (key == "--png") png = value, i++;
-        else if (key == "--h265") recording.codec = VRX_CODEC_H265;
         else if (key == "--mbps") recording.kbps = static_cast<uint32_t>(std::atof(value) * 1000), i++;
         else if (key == "--before") recording.before_s = static_cast<uint32_t>(std::atoi(value)), i++;
         else if (key == "--wide") picture.picture.wide = 1;

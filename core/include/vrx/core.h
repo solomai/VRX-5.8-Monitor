@@ -102,9 +102,7 @@ typedef enum vrx_usb {
     VRX_USB_POOR = 4  /* does not hold 40 MS/s */
 } vrx_usb;
 
-typedef enum vrx_codec { VRX_CODEC_H264 = 0, VRX_CODEC_H265 = 1 } vrx_codec;
-
-/* What the video is encoded with */
+/* What encodes the video, always H.264 */
 typedef enum vrx_encoder {
     VRX_ENCODER_NONE = 0, /* still being checked, or none works */
     VRX_ENCODER_SOFTWARE = 1,
@@ -166,7 +164,6 @@ typedef struct vrx_picture {
 } vrx_picture;
 
 typedef struct vrx_recording {
-    uint32_t codec;        /* vrx_codec */
     uint32_t kbps;         /* from 500 to 50000 */
     uint32_t before_s;     /* pre-record: the file starts this many seconds before the command, from 0 to 60. The encoder then runs all the time */
     const char *video_dir; /* UTF-8. The folder will be created. Or a content:// address if there is vrx_folder_host. The core makes copies */
@@ -279,7 +276,7 @@ typedef struct vrx_state {
     uint32_t recording;    /* 1: video recording is on */
     float record_s;        /* recording length including the pre-record */
     uint32_t record_ready; /* 1: the pre-record has video, so recording can start even without a signal */
-    uint32_t encoder;      /* vrx_encoder for the selected codec */
+    uint32_t encoder;      /* vrx_encoder */
     uint64_t record_lost;  /* frames missing from the recording because the encoder or the disk could not keep up */
     uint64_t disk_free;    /* bytes free where the video folder is */
     float disk_left_s;     /* there is space for this many seconds of recording, < 0: unknown */

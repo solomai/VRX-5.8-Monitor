@@ -9,7 +9,6 @@ third_party/libvpl/
 third_party/nv-codec-headers/
 third_party/wifi-sdr/
 third_party/x264/
-third_party/x265/
 third_party/zlib/
 __pycache__/
 *.keystore

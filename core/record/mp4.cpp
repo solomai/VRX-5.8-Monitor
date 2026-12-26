@@ -63,8 +63,7 @@ public:
         if (!track) return false;
         AVCodecParameters *const p = track->codecpar;
         const Ratio shape = pixel_shape(s.width, s.height, wide);
-        p->codec_type = AVMEDIA_TYPE_VIDEO, p->codec_id = s.codec == VRX_CODEC_H265 ? AV_CODEC_ID_HEVC : AV_CODEC_ID_H264;
-        if (s.codec == VRX_CODEC_H265) p->codec_tag = MKTAG('h', 'v', 'c', '1');  // Apple apps do not open a file with hev1
+        p->codec_type = AVMEDIA_TYPE_VIDEO, p->codec_id = AV_CODEC_ID_H264;
         p->width = static_cast<int>(s.width), p->height = static_cast<int>(s.height);
         p->sample_aspect_ratio = track->sample_aspect_ratio = {shape.num, shape.den};
         p->color_space = AVCOL_SPC_SMPTE170M, p->color_range = AVCOL_RANGE_MPEG, p->color_trc = AVCOL_TRC_SMPTE170M;

@@ -438,10 +438,6 @@
         <translation>Salvestamine</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Koodek</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Kvaliteet</translation>
     </message>

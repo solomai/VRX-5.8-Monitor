@@ -71,7 +71,7 @@
 <text class="s" x="72" y="591">chip program firmware/</text>
 <rect class="b" x="262" y="526" width="190" height="72" rx="8"/>
 <text class="t" x="276" y="551">FFmpeg</text>
-<text class="s" x="276" y="572">x264, x265, NVENC,</text>
+<text class="s" x="276" y="572">x264, NVENC,</text>
 <text class="s" x="276" y="591">QSV, AMF, VAAPI</text>
 <path class="a" d="M153 464V524"/>
 <path class="a" d="M357 464V524"/></svg>

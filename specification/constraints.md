@@ -66,11 +66,10 @@ External facts that the [requirements](prd.md) and the [architecture](architectu
 
 Our own load: [measurements](architecture/README.md#cpu-load).
 
-## Codecs
+## Video encoding
 
 - **Bitrate, not constant quality** (D7). x264 at CRF 23 gives 1.5 Mb/s on a clean picture, 41 on a noisy one and 56 on “snow”.
-- **8 Mb/s by default.** A clean picture needs only 2 Mb/s (VMAF 99.8), while on a noisy one x264 gives 59, 64 and 70 at 2, 4 and 8 Mb/s, and NVENC 66, 73 and 80. H.265 is not always better on a noisy picture, so the levels are the same for both codecs.
-- **H.265** in software costs three times as much as H.264, and some players cannot open it. That is why H.264 is the default.
+- **8 Mb/s by default.** A clean picture needs only 2 Mb/s (VMAF 99.8), while on a noisy one x264 gives 59, 64 and 70 at 2, 4 and 8 Mb/s, and NVENC 66, 73 and 80.
 - **FAT32** does not accept files of 4 GB and larger: at 8 Mb/s that is a little over an hour (D8).
 
 ## Licenses
@@ -78,7 +77,7 @@ Our own load: [measurements](architecture/README.md#cpu-load).
 - **GPL-2.0-only** for the whole product: that is the license of `wifi-sdr` and `devourer`.
 - **Incompatible with it** are GPL-3.0 and, [according to the FSF](https://www.apache.org/licenses/GPL-compatibility.html), Apache-2.0. So we do not take Aviateur code, the Qt Graphs and Qt Virtual Keyboard modules, Material Symbols icons or prebuilt FFmpeg. We build our own FFmpeg without `--enable-version3`. In the APK only AndroidX and Kotlin are under Apache-2.0; the Qt template brings them in.
 - **The Realtek firmware** is distributed unmodified together with the text of its license.
-- **H.264 and H.265 patents:** FFmpeg [gives no guarantees](https://ffmpeg.org/legal.html).
+- **H.264 patents:** FFmpeg [gives no guarantees](https://ffmpeg.org/legal.html).
 
 ## HDZero
 

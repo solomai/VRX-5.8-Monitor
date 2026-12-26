@@ -439,10 +439,6 @@
         <translation>Nahrávanie</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Kodek</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Kvalita</translation>
     </message>

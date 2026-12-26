@@ -438,10 +438,6 @@
         <translation>Inspelning</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Kodek</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Kvalitet</translation>
     </message>

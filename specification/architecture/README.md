@@ -177,7 +177,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 
 - **The frame time** in the file is the capture time without scanning pauses: lost frames do not speed up the video, and signal loss stays as a pause. Pre-recording has no pauses.
 - **Proportions.** The pixels of 720×576 and 720×484 are not square: MP4 keeps its own resolution with the format in the header, PNG is stretched in width.
-- **The encoder** is chosen by trial: the first hardware one that encoded 5 test frames, otherwise x264 or x265. The order: NVENC, QSV, AMF on Windows; NVENC, VAAPI on Ubuntu; only `MediaCodec` on Android. An encoder that fails mid-recording is replaced by a software one in a new file; where there is none, recording stops after three failures.
+- **The encoder** is chosen by trial: the first hardware one that encoded 5 test frames, otherwise x264. The order: NVENC, QSV, AMF on Windows; NVENC, VAAPI on Ubuntu; only `MediaCodec` on Android. An encoder that fails mid-recording is replaced by a software one in a new file; where there is none, recording stops after three failures.
 - **There are no B-frames,** every encoder returns a packet at once. Otherwise the last frames would stay inside it after signal loss.
 - **The ring of encoded packets** is shared by recording and pre-recording. 15 s at 8 Mb/s take ~15 MB; uncompressed frames would take ~500.
 - **A key frame every second,** and every second is an MP4 fragment: a crash costs the last fragment (D4). After the stop FFmpeg writes the index, and the file becomes a regular MP4. A new file (D8) starts with a key frame without losses.
@@ -329,7 +329,7 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 - **Resizing the window** is the only case where the 99 % latency goes beyond the target: 51 ms.
 - **Ubuntu** installs and receives on a real 24.04 PC; latency was not measured there. In WSL, in a 400×300 window under load, there are losses without RealtimeKit and none with it.
 - **Windows installation:** the adapter goes from Wi-Fi to WinUSB and back without reconnection. On a clean Windows 11 (Windows Sandbox) uninstalling removes everything of ours and nothing else.
-- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the system request and the H.264 and H.265 encoders work, but there has been no reception yet: the adapter stayed in USB 2 because of a faulty converter.
+- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the system request and the H.264 encoder work, but there has been no reception yet: the adapter stayed in USB 2 because of a faulty converter.
 
 ### CPU load
 
@@ -341,7 +341,7 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 | Two antennas, all settings, 30 dB | 0.75 |
 | Same, 2 dB: “Weak signal” is working | 1.01 |
 | Recording on the graphics card (NVENC) | + up to 0.1 |
-| Recording on the CPU, H.264 / H.265 | + 0.6 / + 1.4 |
+| Recording on the CPU (x264) | + 0.6 |
 
 `demod` takes the most: 0.50 core. With 128-bit registers, as in ARM, the same PC spends 0.85 on it, so a phone may have no margin. The app with its window takes 0.8–1.0 core.
 

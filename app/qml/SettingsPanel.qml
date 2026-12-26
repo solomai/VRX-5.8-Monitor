@@ -75,7 +75,6 @@ Rectangle {
             SetRow { title: qsTr("Indicators"); help: qsTr("In full screen, on the black bars"); Toggle { checked: Store.indicators; onToggled: Store.indicators = checked } }
 
             Head { text: qsTr("Recording") }
-            SetRow { title: qsTr("Codec"); Segmented { implicitWidth: 150; options: ["H.264", "H.265"]; current: Store.codec; onChosen: i => Store.codec = i } }
             LinkRow { text: qsTr("Quality"); value: [qsTr("High"), qsTr("Medium"), qsTr("Low")][Store.quality]; onClicked: Store.page = "quality" }
             SetRow {
                 title: qsTr("Pre-recording, s")

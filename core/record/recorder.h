@@ -18,7 +18,6 @@
 namespace vrx {
 
 struct RecordSettings {
-    vrx_codec codec = VRX_CODEC_H264;
     uint32_t kbps = 8000;
     int before_s = 0;
     std::string video_dir, shot_dir;
@@ -26,7 +25,7 @@ struct RecordSettings {
 
 // What is substituted in tests
 struct RecordParts {
-    std::function<std::vector<vrx_encoder>(vrx_codec)> encoders = vrx::encoders;
+    std::function<std::vector<vrx_encoder>()> encoders = vrx::encoders;
     std::function<std::unique_ptr<Encoder>(vrx_encoder, const Encoder::Job &)> encoder = open_encoder;
     std::function<std::unique_ptr<Movie>(std::string &, const Stream &, bool)> movie = create_movie;
     std::function<std::optional<uint64_t>(const std::string &)> free_bytes;
@@ -101,7 +100,7 @@ private:
     bool want_packets() const { return settings_.before_s > 0 || recording(); }
     uint64_t end() const { return first_ + ring_.size(); }
     void fresh();  // the next frame is a key frame, earlier packets will not get into a new recording
-    void apply();  // codec and quality take effect only when there is no recording
+    void apply();  // quality takes effect only when there is no recording
     void finish(vrx_stop reason);
     void trim();
 
@@ -121,10 +120,9 @@ private:
     std::condition_variable encode_wake_, write_wake_;
     bool stop_ = false, encoded_ = false;
     RecordSettings settings_;
-    vrx_codec codec_ = VRX_CODEC_H264;  // in effect now
-    uint32_t kbps_ = 8000;
+    uint32_t kbps_ = 8000;              // in effect now
     bool ready_ = false;                // the settings are already there: encoders can be checked
-    std::optional<vrx_encoder> found_[2];  // for each codec
+    std::optional<vrx_encoder> found_;  // nullopt: not checked yet
     Look look_;
     double place_ = 0;
 

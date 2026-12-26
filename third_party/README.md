@@ -14,17 +14,13 @@
 
   Access to the adapter over USB: through WinUSB on Windows, through usbfs on Ubuntu and Android. devourer and wifi-sdr work through it. We build our own static copy, because we need the RAW_IO mode for Windows, which is available only since version 1.0.30, and libusb in Ubuntu 24.04 is older.
 
-- **[FFmpeg](https://github.com/FFmpeg/FFmpeg)** · LGPL-2.1-or-later, and in the Windows and Ubuntu build, together with x264 and x265, GPL-2.0-or-later · Windows, Ubuntu, Android
+- **[FFmpeg](https://github.com/FFmpeg/FFmpeg)** · LGPL-2.1-or-later, and in the Windows and Ubuntu build, together with x264, GPL-2.0-or-later · Windows, Ubuntu, Android
 
-  Video recording. On Windows and Ubuntu we build only the H.264 / H.265 encoders (software x264 and x265, hardware NVENC, QSV, AMF on Windows and NVENC, VAAPI on Ubuntu) and MP4 writing from FFmpeg. On Android the system itself encodes through MediaCodec, so only MP4 writing is taken from FFmpeg there. Prebuilt FFmpeg is not suitable because it is under GPL-3.0.
+  Video recording. On Windows and Ubuntu we build only the H.264 encoders (software x264, hardware NVENC, QSV, AMF on Windows and NVENC, VAAPI on Ubuntu) and MP4 writing from FFmpeg. On Android the system itself encodes through MediaCodec, so only MP4 writing is taken from FFmpeg there. Prebuilt FFmpeg is not suitable because it is under GPL-3.0.
 
 - **[x264](https://code.videolan.org/videolan/x264)** · GPL-2.0-or-later · Windows, Ubuntu
 
   A software H.264 encoder for recording. Works through FFmpeg when the PC has no hardware encoder.
-
-- **[x265](https://bitbucket.org/multicoreware/x265_git)** · GPL-2.0-or-later · Windows, Ubuntu
-
-  A software H.265 encoder for recording, likewise through FFmpeg and likewise as a fallback for the hardware one.
 
 - **[nv-codec-headers](https://github.com/FFmpeg/nv-codec-headers)** · MIT · Windows, Ubuntu
 

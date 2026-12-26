@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the encoders for recording: x264, x265, access to the hardware ones (NVENC, QSV, AMF, VAAPI) and of FFmpeg only
+# Builds the encoders for recording: x264, access to the hardware ones (NVENC, QSV, AMF, VAAPI) and of FFmpeg only
 # what calls them and writes MP4. Prebuilt FFmpeg does not fit: it is under GPL-3.0, which is incompatible with GPL-2.0-only.
 # Run by tools/dev.py: build.sh windows|ubuntu DESTINATION. The Windows build works both on Windows and on Ubuntu. The code
 # lies in third_party/ and is not changed here.
@@ -18,17 +18,17 @@ rm -rf "$work" "$out"
 mkdir -p "$work" "$out/include" "$out/lib"
 
 if [ "$target" = windows ]; then
-    cross=x86_64-w64-mingw32- cxxlib=-lc++ system=
+    cross=x86_64-w64-mingw32- system=
     export CC=${cross}clang AR=llvm-ar RANLIB=llvm-ranlib STRIP=llvm-strip RC=${cross}windres
     x264=(--host=x86_64-w64-mingw32)
     ffmpeg=(--target-os=mingw64 --arch=x86_64 --cc="$CC" --cxx="${cross}clang++" --ar=llvm-ar --nm=llvm-nm --ranlib=llvm-ranlib
         --strip=llvm-strip --windres="$RC" --enable-w32threads --enable-d3d11va --enable-libvpl --enable-amf)
-    hardware=h264_nvenc,hevc_nvenc,h264_qsv,hevc_qsv,h264_amf,hevc_amf
+    hardware=h264_nvenc,h264_qsv,h264_amf
 else
-    cxxlib=-lstdc++ system="-lm -lpthread -ldl"
+    system="-lm -lpthread -ldl"
     x264=(--enable-pic)
     ffmpeg=(--enable-pic --enable-pthreads --enable-vaapi)
-    hardware=h264_nvenc,hevc_nvenc,h264_vaapi,hevc_vaapi
+    hardware=h264_nvenc,h264_vaapi
 fi
 cmake=(cmake -G Ninja -Wno-dev -DCMAKE_TOOLCHAIN_FILE="$code/../cmake/$target.cmake" -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$out" -DCMAKE_INSTALL_LIBDIR=lib)
@@ -44,11 +44,6 @@ copy x264
 quiet ./configure "${x264[@]}" --prefix="$out" --enable-static --disable-cli --disable-opencl --disable-interlaced --bit-depth=8 --chroma-format=420
 quiet $make -j"$jobs"
 quiet $make install-lib-static
-
-step x265
-copy x265   # without .git: otherwise cmake looks for a release tag in the history, and we download a single commit
-quiet "${cmake[@]}" -S source -B "$work/x265.build" -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_LIBNUMA=OFF -DENABLE_PIC=ON
-quiet cmake --build "$work/x265.build" --target install
 
 step "access to hardware encoders"
 mkdir -p "$out/include/ffnvcodec"
@@ -73,11 +68,11 @@ step FFmpeg
 copy ffmpeg
 cp "$here/pkg-config.sh" "$work/pkg-config"   # a copy, because in a repository maintained on Windows files have no execute permission
 chmod +x "$work/pkg-config"
-export VRX_CODECS=$out VRX_CXX_LIB=$cxxlib VRX_SYSTEM_LIBS=$system
+export VRX_CODECS=$out VRX_SYSTEM_LIBS=$system
 if ! ./configure "${ffmpeg[@]}" --prefix="$out" --pkg-config="$work/pkg-config" --extra-cflags="-I$out/include" --extra-ldflags="-L$out/lib" \
     --enable-gpl --enable-static --disable-shared --disable-debug --disable-doc --disable-programs --disable-autodetect --disable-everything \
     --disable-network --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample \
-    --enable-libx264 --enable-libx265 --enable-ffnvcodec --enable-nvenc --enable-encoder="libx264,libx265,$hardware" --enable-muxer=mp4 \
+    --enable-libx264 --enable-ffnvcodec --enable-nvenc --enable-encoder="libx264,$hardware" --enable-muxer=mp4 \
     > "$work/log.txt" 2>&1; then
     tail -20 "$work/log.txt"; tail -30 ffbuild/config.log; exit 1
 fi
@@ -88,7 +83,6 @@ quiet $make install-libs install-headers
 mkdir -p "$out/licenses"
 cp "$code/ffmpeg/COPYING.GPLv2" "$out/licenses/FFmpeg.txt"
 cp "$code/x264/COPYING" "$out/licenses/x264.txt"
-cp "$code/x265/COPYING" "$out/licenses/x265.txt"
 if [ "$target" = windows ]; then cp "$code/libvpl/LICENSE" "$out/licenses/libvpl.txt"; fi
 cd "$out"
 rm -rf "$work" lib/pkgconfig lib/cmake share etc bin

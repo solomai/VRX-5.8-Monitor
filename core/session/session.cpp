@@ -225,7 +225,6 @@ void Session::execute(const Command &c) {
     case VRX_COMMAND_RECORD_IQ: record_iq(c.path); break;
     case VRX_COMMAND_RECORDING: {
         const Time now = Clock::now();
-        settings_.put("codec", std::string(c.recording.codec == VRX_CODEC_H265 ? "H.265" : "H.264"), now);
         settings_.put("quality", std::to_string(c.recording.kbps) + " kb/s", now);
         settings_.put("pre-record", std::to_string(c.recording.before_s) + " s", now);
         recorder_.set(c.recording);

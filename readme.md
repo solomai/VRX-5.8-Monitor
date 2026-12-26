@@ -1,8 +1,8 @@
-# VRX 5.8 Monitor
+# <img src="app/assets/logo/app.svg" width="48" align="absmiddle" alt="VRX 5.8 Monitor logo">&nbsp;&nbsp;VRX 5.8 Monitor
 
 A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Android, based on a USB adapter with the [RTL8812BU](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
 
-48 channels, channel map and spectrum, auto search for the strongest signal, H.264 / H.265 recording, PNG screenshots. Stack: C++20, Qt 6 Quick. License: GPL-2.0-only. Documentation: [requirements](specification/prd.md), [architecture](specification/architecture/README.md).
+48 channels, channel map and spectrum, auto search for the strongest signal, H.264 recording, PNG screenshots. Stack: C++20, Qt 6 Quick. License: GPL-2.0-only. Documentation: [requirements](specification/prd.md), [architecture](specification/architecture/README.md).
 
 ![VRX 5.8 Monitor main window](specification/assets/main-window.png)
 
@@ -166,6 +166,21 @@ Environment checks: `tests\env\windows\*.cmd`, `tests/env/ubuntu/*.sh`. They do 
 | `computer` | CPU, GPU and encoder speed | The development version: `dev.py build` |
 | `adapter` | Driver or access, USB 3 port, losses | VRX, the adapter |
 | `picture` | Reception, latency, losses | VRX, the adapter, a powered VTX |
+
+### Releases
+
+GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page; for now Windows and Ubuntu. Pushing a tag starts both the build and the publication:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+- **The tag** is `vX.Y.Z`, each number up to 999, otherwise the release stops. It marks the current local commit, so push that commit to `main` first.
+- **Without choosing the number:** Actions → Release → Run workflow → `patch`, `minor` or `major`, and the workflow creates the tag itself. `build-only` builds without a release.
+- **A failed build** publishes nothing. Re-run failed jobs, or fix the error and push the next tag.
+
+Details: [Release](specification/architecture/README.md#release).
 
 ## License and third-party code
 

@@ -132,8 +132,8 @@ void Recorder::start(const std::string &label) {
         if (take.next == end()) cut_++;  // the encoder may have been in the middle of a second
         lost_ = 0;
         disk_asked_ = true;
-        std::snprintf(text, sizeof text, "record: started, %s, %u kb/s, %s, %.1f s pre-recorded", codec_ == VRX_CODEC_H265 ? "H.265" : "H.264", kbps_,
-                      encoder_name(found_[codec_].value_or(VRX_ENCODER_NONE)), static_cast<double>(take.lead_s));
+        std::snprintf(text, sizeof text, "record: started, %u kb/s, %s, %.1f s pre-recorded", kbps_, encoder_name(found_.value_or(VRX_ENCODER_NONE)),
+                      static_cast<double>(take.lead_s));
         takes_.push_back(std::move(take));
     }
     log::line(text);
@@ -159,7 +159,7 @@ Recorder::Status Recorder::status() const {
     s.recording = recording();
     if (s.recording) s.seconds = takes_.back().lead_s + std::chrono::duration<float>(Clock::now() - takes_.back().pressed).count();
     for (uint64_t k = std::max(fresh_from_, first_); k < end() && settings_.before_s > 0 && !s.ready; k++) s.ready = ring_[k - first_]->key;
-    s.encoder = found_[settings_.codec].value_or(VRX_ENCODER_NONE);
+    s.encoder = found_.value_or(VRX_ENCODER_NONE);
     s.lost = lost_;
     if (disk_known_) {
         s.disk_free = disk_free_;
@@ -178,8 +178,8 @@ void Recorder::fresh() {
 }
 
 void Recorder::apply() {
-    if (recording() || (codec_ == settings_.codec && kbps_ == settings_.kbps)) return;
-    codec_ = settings_.codec, kbps_ = settings_.kbps;
+    if (recording() || kbps_ == settings_.kbps) return;
+    kbps_ = settings_.kbps;
     fresh();
 }
 
@@ -236,13 +236,13 @@ bool Recorder::open(const Encoder::Job &job, std::unique_ptr<Encoder> &encoder) 
     std::optional<vrx_encoder> known;
     {
         std::lock_guard lock(mutex_);
-        known = found_[job.codec];
+        known = found_;
         room_ = kOpening;
     }
     encoder.reset();
     vrx_encoder works = VRX_ENCODER_NONE;
     if (known && *known != VRX_ENCODER_NONE && (encoder = parts_.encoder(*known, job))) works = *known;
-    for (const vrx_encoder kind : works == VRX_ENCODER_NONE ? parts_.encoders(job.codec) : std::vector<vrx_encoder>{}) {
+    for (const vrx_encoder kind : works == VRX_ENCODER_NONE ? parts_.encoders() : std::vector<vrx_encoder>{}) {
         // A driver may accept the settings and not work, so the encoder has to actually encode a few frames
         auto test = parts_.encoder(kind, job);
         const Frame picture = trial(job);
@@ -251,8 +251,7 @@ bool Recorder::open(const Encoder::Job &job, std::unique_ptr<Encoder> &encoder) 
         for (int k = 0; k < 5 && good; k++) good = test->push(picture, colour_matrix(0, 0, 0), k * ticks(period(job.pal)), k == 0, packets);
         if (good) test->drain(packets);
         if (!good || packets.size() != 5 || !packets[0].key) {
-            log::add("encoder: %s %s, %s", encoder_name(kind), !test ? "does not open" : good ? "gives wrong packets" : "opens but does not encode",
-                     job.codec == VRX_CODEC_H265 ? "H.265" : "H.264");
+            log::add("encoder: %s %s", encoder_name(kind), !test ? "does not open" : good ? "gives wrong packets" : "opens but does not encode");
             continue;
         }
         test.reset();
@@ -262,7 +261,7 @@ bool Recorder::open(const Encoder::Job &job, std::unique_ptr<Encoder> &encoder) 
         }
     }
     std::lock_guard lock(mutex_);
-    found_[job.codec] = works;
+    found_ = works;
     return encoder != nullptr;
 }
 
@@ -296,25 +295,25 @@ void Recorder::encode() {
         {
             std::unique_lock lock(mutex_);
             const auto ready = [&] {
-                return stop_ || !frames_.empty() || (ready_ && !found_[codec_]) || (encoder && !want_packets());
+                return stop_ || !frames_.empty() || (ready_ && !found_) || (encoder && !want_packets());
             };
             if (encoder && encoder->holds()) encode_wake_.wait_for(lock, kIdle, ready);
             else encode_wake_.wait(lock, ready);
             now_cut = cut_;
             leave = stop_;
-            check = !leave && ready_ && !found_[codec_];
+            check = !leave && ready_ && !found_;
             close = leave || !want_packets();
             recorded = recording();
             if (recorded) pressed = takes_.back().pressed;
             colour = look_.colour;
-            wanted.codec = codec_, wanted.kbps = kbps_;
+            wanted.kbps = kbps_;
             if (close) frames_.clear();
             if (!check && !frames_.empty()) {
                 frame = std::move(frames_.front()), frames_.pop_front();
                 room_ = std::min(room_, frames_.size() + kFrames);  // what has gathered while opening still needs to be encoded
             }
             // No encoder: try again only for a new recording, not for every pre-record frame
-            if (frame && !recorded && found_[codec_] == VRX_ENCODER_NONE) continue;
+            if (frame && !recorded && found_ == VRX_ENCODER_NONE) continue;
         }
         if (check) {  // in the background, as soon as the settings are known: checking hardware encoders takes up to a second
             wanted.width = 720, wanted.height = 576, wanted.pal = true;
@@ -357,14 +356,14 @@ void Recorder::encode() {
         }
         if (!encoder->push(*frame, colour, time, cut != now_cut, packets)) {  // the driver restarted or does not give another session
             packets.clear(), encoder.reset();
-            const std::vector<vrx_encoder> all = parts_.encoders(job.codec);
+            const std::vector<vrx_encoder> all = parts_.encoders();
             vrx_encoder failed = VRX_ENCODER_NONE;
             bool software = false;
             {
                 std::lock_guard lock(mutex_);
-                failed = found_[job.codec].value_or(VRX_ENCODER_NONE);
+                failed = found_.value_or(VRX_ENCODER_NONE);
                 software = failed != VRX_ENCODER_SOFTWARE && std::ranges::count(all, VRX_ENCODER_SOFTWARE);  // Android does not have it
-                if (software) found_[job.codec] = VRX_ENCODER_SOFTWARE;
+                if (software) found_ = VRX_ENCODER_SOFTWARE;
                 if (++failures >= kTries) finish(VRX_STOP_FAILED);
             }
             // Without mutex_: the disk may hang, and the decode thread waits on mutex_

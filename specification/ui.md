@@ -142,7 +142,7 @@ The values are set in `app/qml/Theme.qml`.
 - **The key is the English text** in `qsTr()`. An unfinished translation stops the build.
 - **Plural forms** go through `%n`; do not assemble sentences from parts.
 - **Length:** leave 40 % spare room for labels; longer texts wrap and are not cut off.
-- **Not translated:** channels (R8), PAL / NTSC, H.264, USB 3, HDZero.
+- **Not translated:** channels (R8), PAL / NTSC, USB 3, HDZero.
 
 ## How to see a state without an adapter
 

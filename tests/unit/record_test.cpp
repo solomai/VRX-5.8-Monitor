@@ -85,7 +85,7 @@ struct Bench {
     std::vector<Recorder::Told> told;
 
     struct Coder : Encoder {
-        Coder(Bench &b, const Job &j, vrx_encoder k) : bench(b), kind(k), stream(std::make_shared<Stream>(Stream{j.codec, j.width, j.height, j.pal, {static_cast<uint8_t>(k)}})) {}
+        Coder(Bench &b, const Job &j, vrx_encoder k) : bench(b), kind(k), stream(std::make_shared<Stream>(Stream{j.width, j.height, j.pal, {static_cast<uint8_t>(k)}})) {}
         bool push(const Frame &frame, const ColourMatrix &, int64_t time, bool key, std::vector<Packet> &out) override {
             while (bench.coder_stuck) std::this_thread::sleep_for(1ms);
             for (const Time end = Clock::now() + std::chrono::milliseconds(bench.codes_ms); Clock::now() < end;) std::this_thread::yield();
@@ -136,7 +136,7 @@ struct Bench {
     };
 
     RecordParts make(int64_t most = 4'000'000'000) {
-        return {.encoders = [this](vrx_codec) { return only_nvenc ? std::vector{VRX_ENCODER_NVENC} : std::vector{VRX_ENCODER_NVENC, VRX_ENCODER_SOFTWARE}; },
+        return {.encoders = [this] { return only_nvenc ? std::vector{VRX_ENCODER_NVENC} : std::vector{VRX_ENCODER_NVENC, VRX_ENCODER_SOFTWARE}; },
                 .encoder = [this](vrx_encoder kind, const Encoder::Job &job) -> std::unique_ptr<Encoder> {
                     opened++;
                     std::this_thread::sleep_for(std::chrono::milliseconds(opens_ms));
@@ -171,8 +171,8 @@ struct Desk {
         }, bench.make(most));
         set(before_s);
     }
-    void set(int before_s, vrx_codec codec = VRX_CODEC_H264) {
-        recorder->set(RecordSettings{codec, 8000, before_s, at + "/video", at + "/photo"});
+    void set(int before_s) {
+        recorder->set(RecordSettings{8000, before_s, at + "/video", at + "/photo"});
         until([&] { return recorder->status().encoder != VRX_ENCODER_NONE; });
     }
     void frame(bool counted = true) {
@@ -620,7 +620,8 @@ TEST("D3: the encoder cannot keep up: the decode thread does not wait, recording
     d.skip(50);
     CHECK(Clock::now() - from < 100ms);
     d.bench.coder_stuck = false;
-    until([&] { return d.bench.coded >= 54; });
+    // Until all 100 frames are accounted for: with one still in the encoder, frames() runs one behind and "stop" cuts off the last frame
+    CHECK(until([&] { return static_cast<uint64_t>(d.bench.coded) + d.recorder->status().lost >= 100; }));
     CHECK(d.recorder->status().lost >= 44 && d.recorder->status().lost <= 46);
     d.frames(10);
     d.stop();
@@ -697,15 +698,15 @@ TEST("D2: the hardware encoder does not work or dies mid-recording: then softwar
 
     Desk none("none");
     none.bench.works = {};
-    none.recorder->set(RecordSettings{VRX_CODEC_H265, 8000, 0, none.at, none.at});
-    until([&] { return none.bench.opened >= 4; });
-    none.recorder->start("R8");
-    none.frame(false);
-    const auto told = none.wait_told(1);
-    CHECK(told.type == VRX_EVENT_VIDEO_FAILED && told.reason == VRX_STOP_FAILED);
-    CHECK(log.has("  record: started, H.264, 8000 kb/s, NVENC, 0.0 s pre-recorded\n"));
+    for (const size_t k : {1, 2}) {  // every new recording tries again
+        none.recorder->start("R8");
+        none.frame(false);
+        const auto told = none.wait_told(k);
+        CHECK(told.type == VRX_EVENT_VIDEO_FAILED && told.reason == VRX_STOP_FAILED);
+    }
+    CHECK(log.has("  record: started, 8000 kb/s, NVENC, 0.0 s pre-recorded\n"));
     CHECK(log.has("  encoder: NVENC has stopped working, going on in software\n"));
-    CHECK(log.has("  encoder: NVENC does not open, H.265\n") && log.has("  encoder: software does not open, H.265\n"));
+    CHECK(log.has("  encoder: NVENC does not open\n") && log.has("  encoder: software does not open\n"));
 }
 
 TEST("D2: no spare encoder, as on a phone: the same one starts again, and if it cannot, recording stops") {
@@ -731,12 +732,12 @@ TEST("D2: no spare encoder, as on a phone: the same one starts again, and if it 
     CHECK(log.count("has stopped working") == 2);  // once per failure, not for every frame
 }
 
-TEST("D7: quality and codec apply from the next recording") {
+TEST("D7: quality applies from the next recording") {
     Desk d("settings");
     d.recorder->start("R8");
     d.frames(20);
     const int opened = d.bench.opened;
-    d.recorder->set(RecordSettings{VRX_CODEC_H264, 2000, 0, d.at + "/other", d.at + "/photo"});
+    d.recorder->set(RecordSettings{2000, 0, d.at + "/other", d.at + "/photo"});
     d.frames(20);
     CHECK(d.bench.opened == opened && d.recorder->status().recording);
     d.stop();
@@ -770,7 +771,7 @@ TEST("D5: a screenshot during recording and without it, the last frame, names do
     std::this_thread::sleep_for(20ms);
     CHECK(d.bench.told.size() == 2);
     // A file instead of a folder
-    d.recorder->set(RecordSettings{VRX_CODEC_H264, 8000, 0, first, first});
+    d.recorder->set(RecordSettings{8000, 0, first, first});
     d.recorder->frame(picture(true, d.now));
     d.recorder->shot("R8");
     CHECK(d.wait_told(3).type == VRX_EVENT_SHOT_FAILED);
@@ -794,12 +795,11 @@ const char *name_of(vrx_encoder kind) {
 TEST("D1, D2, D4: real encoders: the MP4 is whole, frame for frame, a crash takes no more than 2 s") {
     const std::string at = folder("real");
     fs::create_directories(file(at));
-    for (const vrx_codec codec : {VRX_CODEC_H264, VRX_CODEC_H265})
-        for (const vrx_encoder kind : encoders(codec)) {
-            const bool pal = kind != VRX_ENCODER_SOFTWARE || codec == VRX_CODEC_H264;
-            const Encoder::Job job{codec, 4000, 720, pal ? 576u : 484u, pal};
+    for (const bool pal : {true, false})
+        for (const vrx_encoder kind : encoders()) {
+            const Encoder::Job job{4000, 720, pal ? 576u : 484u, pal};
             auto encoder = open_encoder(kind, job);
-            const char *const title = codec == VRX_CODEC_H265 ? "H.265" : "H.264";
+            const char *const title = pal ? "PAL" : "NTSC";
             if (!encoder) {
                 std::printf("      %s %s: not on this PC\n", title, name_of(kind));
                 CHECK(kind != VRX_ENCODER_SOFTWARE);
@@ -819,7 +819,7 @@ TEST("D1, D2, D4: real encoders: the MP4 is whole, frame for frame, a crash take
             for (const Packet &p : packets) bytes += p.data.size();
             std::printf("      %s %s: %.1f ms per frame, %.1f Mb/s, frames held: %zu\n", title, name_of(kind), ms, static_cast<double>(bytes) * 8 / (count / (pal ? 50.0 : 59.94)) / 1e6, late);
             CHECK(packets.size() == static_cast<size_t>(count) && packets[0].key && packets[170].key && late <= 1);
-            const std::string path = at + "/" + (codec == VRX_CODEC_H265 ? "h265_" : "h264_") + std::to_string(kind);
+            const std::string path = at + "/" + (pal ? "pal_" : "ntsc_") + std::to_string(kind);
             for (const bool crash : {false, true}) {
                 std::string name = path + (crash ? "_crash.mp4" : ".mp4");
                 auto movie = create_movie(name, *packets[0].stream, true);
@@ -831,7 +831,7 @@ TEST("D1, D2, D4: real encoders: the MP4 is whole, frame for frame, a crash take
                 const Mp4File f(name);
                 const Ratio shape = f.shape(), right = pixel_shape(720, job.height, true);
                 CHECK(int64_t{shape.num} * right.den == int64_t{shape.den} * right.num && shape.num > 0);
-                CHECK(f.codec() == (codec == VRX_CODEC_H265 ? "hvc1" : "avc1"));
+                CHECK(f.codec() == "avc1");
                 CHECK(std::llabs(f.made() - std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count()) < 60);
                 if (crash) {
                     // The last key frame 170 has just closed the previous second
@@ -855,7 +855,7 @@ TEST("D4: a file is only created new, nothing is written to an inaccessible fold
     const std::string at = folder("rights");
     fs::create_directories(file(at));
     std::ofstream(file(at + "/taken.mp4")) << "occupied";
-    const Stream stream{VRX_CODEC_H264, 720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
+    const Stream stream{720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
     CHECK(movie_at(at + "/taken.mp4", stream) == nullptr && fs::file_size(file(at + "/taken.mp4")) == 8);
     CHECK(movie_at(at + "/missing/a.mp4", stream) == nullptr);
 }
@@ -865,7 +865,7 @@ TEST("D6: any folder: not yet created, with spaces and Cyrillic, a drive root wi
         const std::string at = folder("any") + name;
         Bench bench;
         Recorder recorder([&](Recorder::Told told) { std::lock_guard lock(bench.mutex); bench.told.push_back(std::move(told)); }, bench.make());
-        recorder.set(RecordSettings{VRX_CODEC_H264, 8000, 0, at, at});
+        recorder.set(RecordSettings{8000, 0, at, at});
         recorder.frame(picture(true, Clock::now(), 7));
         recorder.shot("R8");
         CHECK(until([&] { std::lock_guard lock(bench.mutex); return bench.told.size() == 1; }));
@@ -930,7 +930,7 @@ struct Addresses {
 
 TEST("D6: a folder at a content:// address: videos and screenshots are whole, the file address is real, the descriptor is returned") {
     Addresses system;
-    const Stream stream{VRX_CODEC_H264, 720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
+    const Stream stream{720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
     std::string path = std::string(Addresses::kFolder) + "/VRX_1_R8.mp4";
     auto movie = create_movie(path, stream, false);
     CHECK(movie != nullptr && path == std::string(Addresses::kFolder) + "/document/1A2B%3ATaras%2FVRX_1_R8.mp4");
@@ -945,7 +945,7 @@ TEST("D6: a folder at a content:// address: videos and screenshots are whole, th
     // Two screenshots within one second: the system will not say that such a name already exists
     Bench bench;
     Recorder recorder([&](Recorder::Told told) { std::lock_guard lock(bench.mutex); bench.told.push_back(std::move(told)); }, bench.make());
-    recorder.set(RecordSettings{VRX_CODEC_H264, 8000, 0, Addresses::kFolder, Addresses::kFolder});
+    recorder.set(RecordSettings{8000, 0, Addresses::kFolder, Addresses::kFolder});
     recorder.frame(picture(true, Clock::now(), 7));
     for (int k = 0; k < 4; k++) recorder.shot("R8");
     CHECK(until([&] { std::lock_guard lock(bench.mutex); return bench.told.size() == 4; }));
@@ -969,7 +969,7 @@ TEST("D6: a content:// folder gives a stream, not a file: an MP4 cannot be finis
     TestLog log("address-log");
     Addresses system;
     system.pipe = true;
-    const Stream stream{VRX_CODEC_H264, 720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
+    const Stream stream{720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
     CHECK(movie_at(std::string(Addresses::kFolder) + "/VRX_1_R8.mp4", stream) == nullptr);
     CHECK(system.removed.size() == 1 && system.removed[0].ends_with("VRX_1_R8.mp4") && system.open.begin()->second == 1);
     CHECK(log.has("record: cannot create the file: ") && !log.has("Taras"));
@@ -981,10 +981,10 @@ TEST("log: why a file is not created and what FFmpeg said") {
     TestLog log("ffmpeg");
     const std::string at = folder("log");
     fs::create_directories(file(at));
-    const Stream stream{VRX_CODEC_H264, 720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
+    const Stream stream{720, 576, true, {0, 0, 0, 1, 0x67, 1, 2, 3, 0, 0, 0, 1, 0x68, 1, 2}};
     CHECK(movie_at(at + "/missing/a.mp4", stream) == nullptr);
     CHECK(log.has("  record: cannot create the file: No such file or directory (2)\n"));
-    CHECK(movie_at(at + "/b.mp4", Stream{VRX_CODEC_H264, 0, 0, true, stream.header}) == nullptr);
+    CHECK(movie_at(at + "/b.mp4", Stream{0, 0, true, stream.header}) == nullptr);
     CHECK(log.has("  ffmpeg: mp4: ") && !fs::exists(file(at + "/b.mp4")));
     if (log.text().find("ffmpeg: mp4: ") == std::string::npos) std::printf("%s", log.text().c_str());
     // Memory addresses FFmpeg adds to the name explain nothing

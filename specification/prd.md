@@ -118,7 +118,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | ID | Requirement | |
 |---|---|:-:|
 | D1 | Recording to MP4 with one button or key, at the signal's own resolution and frame rate | M |
-| D2 | H.264 (default) or H.265 codec. Hardware encoding if available, otherwise software. On Android the system does the encoding | M |
+| D2 | H.264 codec. Hardware encoding if available, otherwise software. On Android the system does the encoding | M |
 | D3 | Recording does not slow down viewing: if resources run short, the recording loses frames | M |
 | D4 | After an app crash no more than 2 s of the recording is lost | M |
 | D5 | PNG screenshot with one button or key, also while recording. Saves the frame at the moment of the press. Unavailable without a live picture | M |
@@ -179,8 +179,8 @@ The numbers are targets. Status: [measurements](architecture/README.md#measureme
 | On Windows and Ubuntu the adapter does not work as Wi-Fi while the app's access is in place | Consent (I3), restoring (I4) |
 | Windows Update may bring back the Realtek driver | Check at startup, “Install” button (A4) |
 | Auto search interrupts the picture: about 4 % of the time at a 30 s interval, over a third at 2 s | Countdown on the button, a note next to the short intervals. Only a second adapter could avoid the pauses |
-| Pre-recording encodes all the time, and software H.265 costs three times as much as H.264 | Pre-recording is off by default, the default codec is H.264 |
-| H.264 and H.265 patents may require licenses for distribution | Find out before the public release |
+| Pre-recording encodes all the time | Pre-recording is off by default |
+| H.264 patents may require licenses for distribution | Find out before the public release |
 | SmartScreen and Defender may block an unsigned installer | Certificate (I6) |
 | Dependence on a single chip and on `wifi-sdr`, which changes often | IQ source interface, pinned commit |
 | HDZero: closed codec, unknown position of the rights holder | [Further analysis](constraints.md#hdzero) before any decision |
@@ -191,7 +191,7 @@ Needed: VTXs with PAL and NTSC cameras, two identical VTXs, a 5 GHz Wi-Fi router
 
 - All M requirements are met on Windows 10, Windows 11, Ubuntu 24.04 and Android.
 - Q1–Q8 and Q11 are measured on the T3U Plus on at least two PCs with different USB controllers and on an Android smartphone. CI confirms Q9.
-- H.264 and H.265 recordings open after both a normal stop and a crash.
+- Recordings open after both a normal stop and a crash.
 - On every platform, files are saved both to the default folder and to a freely chosen one, also after an app restart (D6).
 - When the VTX is turned off during recording, the recording goes on, stops after 60 s, and the file opens (D10).
 - The map shows a powered VTX as video on one channel and a router under load as Wi-Fi. A VTX appears on it within ≤ 3 s and disappears within ≤ 6 s after being turned off. The spectrum shows the same signals.

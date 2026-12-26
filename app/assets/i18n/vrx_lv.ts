@@ -439,10 +439,6 @@
         <translation>Ierakstīšana</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Kodeks</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Kvalitāte</translation>
     </message>

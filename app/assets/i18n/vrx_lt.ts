@@ -439,10 +439,6 @@
         <translation>Įrašymas</translation>
     </message>
     <message>
-        <source>Codec</source>
-        <translation>Kodekas</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Kokybė</translation>
     </message>

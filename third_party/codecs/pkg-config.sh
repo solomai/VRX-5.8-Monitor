@@ -14,11 +14,10 @@ done
 set -- $package
 case $1 in
     x264) libs="-lx264 $VRX_SYSTEM_LIBS" ;;
-    x265) libs="-lx265 $VRX_CXX_LIB $VRX_SYSTEM_LIBS" ;;
     ffnvcodec)   # 11.1.5.3: NVIDIA driver from 470; configure asks for a newer one first
         case $* in *">= 12"*) exit 1 ;; esac
         libs= ;;
-    vpl) libs="-lvpl $VRX_CXX_LIB -lole32 -lgdi32 -luuid -ladvapi32" ;;
+    vpl) libs="-lvpl -lc++ -lole32 -lgdi32 -luuid -ladvapi32" ;;
     libva | libva-drm) libs="-lva_late -ldl" ;;
     *) exit 1 ;;
 esac

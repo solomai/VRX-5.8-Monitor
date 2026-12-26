@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Video encoder and MP4 file. Encoding is done by FFmpeg on PC (ffmpeg.cpp) and by the system itself on Android (mediacodec.cpp), the file is written by FFmpeg (mp4.cpp).
+// H.264 encoder and MP4 file. Encoding is done by FFmpeg on PC (ffmpeg.cpp) and by the system itself on Android (mediacodec.cpp), the file is written by FFmpeg (mp4.cpp).
 #pragma once
 #include <cstdint>
 #include <memory>
@@ -14,10 +14,9 @@ namespace vrx {
 constexpr int64_t kTicks = 90000;  // frame time, ticks per second
 
 struct Stream {  // what packets cannot be read without
-    vrx_codec codec = VRX_CODEC_H264;
     uint32_t width = 0, height = 0;
     bool pal = false;
-    std::vector<uint8_t> header;  // SPS, PPS, and VPS for H.265
+    std::vector<uint8_t> header;  // SPS, PPS
     bool operator==(const Stream &) const = default;
 };
 struct Packet {
@@ -30,7 +29,6 @@ struct Packet {
 class Encoder {
 public:
     struct Job {
-        vrx_codec codec = VRX_CODEC_H264;
         uint32_t kbps = 8000, width = 0, height = 0;
         bool pal = false;
         bool operator==(const Job &) const = default;
@@ -48,7 +46,7 @@ constexpr const char *encoder_name(vrx_encoder kind) {
     static_assert(sizeof kNames / sizeof *kNames == VRX_ENCODER_MEDIACODEC + 1);
     return kNames[kind];
 }
-std::vector<vrx_encoder> encoders(vrx_codec codec);  // in which order to try, software last
+std::vector<vrx_encoder> encoders();  // in which order to try, software last
 std::unique_ptr<Encoder> open_encoder(vrx_encoder kind, const Encoder::Job &job);  // nullptr: does not work on this PC
 
 class Movie {

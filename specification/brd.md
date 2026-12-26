@@ -31,7 +31,7 @@ Product: a 5.8 GHz video receiver (VRX) based on the RTL8812BU USB adapter (TP-L
 - Maximum efficiency of the whole system and minimum latency. If the app cannot keep up, old data is dropped and only current data is processed.
 - Video scales to the available window size.
 - Correction settings for the received video.
-- Video recording in H.264 or H.265.
+- Video recording in H.264.
 - Quick screenshot.
 - The default path for saving videos and screenshots is determined for each platform: Windows, Linux (Ubuntu), Android.
 - The user can choose another location if the platform technically allows it. If not, the corresponding UI elements are inactive, and the limitation is described in `readme.md` for that platform.
