@@ -4,7 +4,7 @@ Class = USBDevice
 ClassGuid = {88BAE032-5A81-49F0-BC3D-A4FF138216D6}
 Provider = %Provider%
 CatalogFile = vrx-winusb.cat
-DriverVer = 12/25/2026,1.0.0.2
+DriverVer = 12/26/2026,1.0.0.3
 PnpLockdown = 1
 
 [Manufacturer]
@@ -12,6 +12,7 @@ PnpLockdown = 1
 
 [Adapters.NTamd64]
 %Adapter% = Install, USB\VID_2357&PID_0138
+%Adapter% = Install, USB\VID_2357&PID_0116
 %Adapter% = Install, USB\VID_2357&PID_0115
 %Adapter% = Install, USB\VID_2357&PID_012D
 %Adapter% = Install, USB\VID_0BDA&PID_B812
