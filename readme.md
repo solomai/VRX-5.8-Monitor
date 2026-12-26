@@ -170,7 +170,7 @@ Environment checks: `tests\env\windows\*.cmd`, `tests/env/ubuntu/*.sh`. They do 
 
 ### Releases
 
-GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page; for now Windows and Ubuntu. Pushing a tag starts both the build and the publication:
+GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page; for now Windows and Ubuntu. Only the latest version is kept there. Pushing a tag starts both the build and the publication:
 
 ```sh
 git tag v0.1.0
