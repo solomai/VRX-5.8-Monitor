@@ -31,36 +31,37 @@ public:
         float carrier = 0, noise = 0;  // powers
     };
     // active: the signal is really weak. repair: remove specks when active is off: a narrow band has almost none anyway.
-    // out: frequency, MHz
+    // z: a multiple of kStep samples. out: frequency, MHz
     void process(const Iq &z, const Known &known, bool active, bool repair, std::vector<float> &out);
 
 private:
-    static constexpr size_t kStep = 4, kWindow = 2 * kStep;  // samples: path step and spectrum window
-    static constexpr size_t kBins = 24;              // from -6 MHz in steps of 0.5
+    static constexpr size_t kStep = 4;      // samples: path step. The spectrum window is two steps
+    static constexpr size_t kReach = 12;    // frequencies on each side of zero: 0, 0.5 … 5.5 MHz
+    static constexpr size_t kSide = 16;     // the same in whole registers
     static constexpr size_t kTaps = 33, kKeep = 2 * kDelay;
-    static constexpr size_t kRing = 1024;            // steps; longer than a line
-    using Bins = std::array<float, kBins>;
+    static constexpr size_t kRing = 1024;   // steps; longer than a line
+    static constexpr size_t kPart = 512;    // samples at a time: the intermediate data stays in the L1 cache
+    // Log-probability of each frequency: up from zero, then down from zero. Zero itself is in both sides
+    struct alignas(32) Levels {
+        std::array<int16_t, 2 * kSide> all{};
+        int at(int f) const { return all[static_cast<size_t>(f < 0 ? static_cast<int>(kSide) - f : f)]; }
+    };
 
     void spectrum(const Known &known, size_t first);
     void path();
     void shape(const Known &known);
+    void follow(size_t n, float floor, float *out);
 
     std::vector<float> i_, q_;  // kKeep previous samples, then the new ones
     bool followed_ = false;     // the path has been traced to the end of i_, q_
-    // Rotations of each frequency over 0…kStep samples and half a window from the previous step
-    std::array<Bins, kStep + 1> turn_re_, turn_im_;
-    Bins re_{}, im_{};
-    std::vector<Bins> above_;   // the same place in the previous lines
-    size_t at_ = 0;             // step number
-    Bins score_{};              // best path ending at each frequency
-    struct Step {
-        std::array<uint8_t, kBins> from;
-    };
-    std::vector<Step> steps_;   // where the path came from: kKeep / kStep previous steps, then the new ones
-    std::vector<float> track_;  // carrier frequency for samples i_, q_
-    std::vector<uint32_t> phase_;
-    std::vector<float> ri_, rq_, fi_, fq_, ci_, cq_, chroma_;
-    std::vector<float> video_;  // like out, with a margin of Sparkles::kEdge on both sides
+    // Rotations of each frequency over 0.5, 1.5, 2.5 and 3.5 samples: from the middle of the window
+    std::array<std::array<float, kSide>, kStep> cos_{}, sin_{};
+    std::vector<Levels> above_;  // the same place in the previous lines
+    size_t at_ = 0;              // step number
+    Levels score_;               // the best path that ends at each frequency
+    std::vector<Levels> scores_;  // the same before each step, 0 is the best: kKeep / kStep previous steps, then the new ones
+    std::vector<int8_t> track_;  // the best path: a frequency for each step
+    std::vector<float> video_;   // like out, with a margin of Sparkles::kEdge on both sides
     Sparkles sparkles_;
     std::array<float, kTaps> luma_taps_{}, colour_taps_{};
     float shaped_subcarrier_ = -1, shaped_band_ = 0;

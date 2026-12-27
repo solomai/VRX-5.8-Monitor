@@ -11,6 +11,8 @@
 #include <immintrin.h>
 #elif defined(__aarch64__)
 #include <arm_neon.h>
+#elif defined(__SSE4_1__)
+#include <immintrin.h>
 #endif
 
 namespace vrx::analog::simd {
@@ -22,16 +24,91 @@ constexpr size_t kLanes = 4;
 #endif
 using V = float __attribute__((vector_size(kLanes * 4)));
 using N = int32_t __attribute__((vector_size(kLanes * 4)));
+using S = int16_t __attribute__((vector_size(kLanes * 4)));  // twice as many
 
-inline V load(const float *from) {
-    V v;
+template <class T = V, class E>
+inline T load(const E *from) {
+    T v;
     std::memcpy(&v, from, sizeof v);
     return v;
 }
-inline void store(float *to, V v) { std::memcpy(to, &v, sizeof v); }
+template <class T, class E>
+inline void store(E *to, T v) {
+    std::memcpy(to, &v, sizeof v);
+}
 inline V all(float x) { return x - V{}; }
-inline V least(V a, V b) { return a < b ? a : b; }
-inline V most(V a, V b) { return a > b ? a : b; }
+inline S all16(int16_t x) { return x - S{}; }
+template <class T>
+inline T least(T a, T b) {
+    return a < b ? a : b;
+}
+template <class T>
+inline T most(T a, T b) {
+    return a > b ? a : b;
+}
+
+// Square root. Error up to 0.4 % on arm64, 0.04 % on x64
+inline V rough_root(V x) {
+    const V some = most(x, all(1e-30f));
+#if defined(__AVX2__)
+    return x * V(_mm256_rsqrt_ps(some));
+#elif defined(__aarch64__)
+    return x * V(vrsqrteq_f32(some));
+#elif defined(__SSE4_1__)
+    return x * V(_mm_rsqrt_ps(some));
+#else
+    V v = some;
+    for (size_t k = 0; k < kLanes; k++) v[k] = __builtin_sqrtf(some[k]);
+    return v;
+#endif
+}
+
+// Whole parts of a, then of b. They must fit 16 bits
+inline S narrow(V a, V b) {
+    const N x = __builtin_convertvector(a, N), y = __builtin_convertvector(b, N);
+#if defined(__AVX2__)
+    return S(_mm256_permute4x64_epi64(_mm256_packs_epi32(__m256i(x), __m256i(y)), 0xD8));
+#elif defined(__aarch64__)
+    return S(vuzp1q_s16(int16x8_t(x), int16x8_t(y)));
+#else
+    return __builtin_shufflevector(S(x), S(y), 0, 2, 4, 6, 8, 10, 12, 14);
+#endif
+}
+
+// The largest of the elements, in all of them
+inline S highest(S x) {
+#if defined(__AVX2__) || defined(__SSE4_1__)
+    x ^= all16(0x7FFF);  // there is an instruction for the smallest of 8, unsigned
+#if defined(__AVX2__)
+    const __m128i one = _mm_min_epu16(_mm256_castsi256_si128(__m256i(x)), _mm256_extracti128_si256(__m256i(x), 1));
+    return S(_mm256_broadcastw_epi16(_mm_minpos_epu16(one))) ^ all16(0x7FFF);
+#else
+    return S(_mm_shuffle_epi8(_mm_minpos_epu16(__m128i(x)), _mm_set1_epi16(0x0100))) ^ all16(0x7FFF);
+#endif
+#elif defined(__aarch64__)
+    return S(vdupq_n_s16(vmaxvq_s16(x)));
+#else
+    int16_t top = x[0];
+    for (size_t k = 1; k < 2 * kLanes; k++) top = top > x[k] ? top : x[k];
+    return all16(top);
+#endif
+}
+
+// The elements of a and b in a row, moved by one: without the first of a; without the last of b
+inline S next(S a, S b) {
+#if defined(__AVX2__)
+    return S(_mm256_alignr_epi8(_mm256_permute2x128_si256(__m256i(a), __m256i(b), 0x21), __m256i(a), 2));
+#else
+    return __builtin_shufflevector(a, b, 1, 2, 3, 4, 5, 6, 7, 8);
+#endif
+}
+inline S previous(S a, S b) {
+#if defined(__AVX2__)
+    return S(_mm256_alignr_epi8(__m256i(b), _mm256_permute2x128_si256(__m256i(a), __m256i(b), 0x21), 14));
+#else
+    return __builtin_shufflevector(a, b, 7, 8, 9, 10, 11, 12, 13, 14);
+#endif
+}
 
 // Element k: the sum of rows[k]
 inline V totals(const V (&rows)[kLanes]) {
@@ -49,7 +126,7 @@ inline V totals(const V (&rows)[kLanes]) {
 #endif
 }
 
-// Every second element of two vectors in a row, V or N: the first, the third and so on; the rest
+// Every second element of a and b in a row, V or N: the first, the third and so on; the rest
 template <class T>
 inline T evens(T a, T b) {
     if constexpr (sizeof(T) == 32) return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14);
