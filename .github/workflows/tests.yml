@@ -1,6 +1,5 @@
 # Tests: builds the development version and runs the unit tests on every push, unless only documents have changed.
 # The summary of a run shows the numbers of picture_test; what failed is also in the annotations.
-# To find tests that fail by chance, put [repeat] into the message of the last commit: all tests run 20 times, on 4 machines.
 name: Tests
 
 on:
@@ -17,15 +16,13 @@ concurrency:
 
 jobs:
   tests:
-    name: ${{ matrix.target }} ${{ matrix.machine }}
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        target: [windows, ubuntu]
-        machine: ${{ fromJSON(contains(github.event.head_commit.message, '[repeat]') && '[1, 2, 3, 4]' || '[1]') }}
         include:
-          - { target: windows, runner: windows-2025, python: python }
-          - { target: ubuntu, runner: ubuntu-24.04, python: python3 }
+          - { name: Windows, target: windows, runner: windows-2025, python: python }
+          - { name: Ubuntu, target: ubuntu, runner: ubuntu-24.04, python: python3 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
@@ -57,10 +54,6 @@ jobs:
         run: ${{ matrix.python }} tools/dev.py setup ${{ matrix.target }}
       - name: Tests
         run: ${{ matrix.python }} tools/dev.py test ${{ matrix.target }}
-      - name: Repeat
-        if: contains(github.event.head_commit.message, '[repeat]')
-        shell: bash
-        run: .tools/cmake/bin/ctest --test-dir .build/${{ matrix.target }}-dev/tests/unit --repeat until-fail:4 --output-on-failure
       - name: Numbers and failures
         if: ${{ !cancelled() }}
         shell: bash
@@ -71,7 +64,7 @@ jobs:
           {
             echo 'Picture quality: errors from the true picture, 0 is ideal'
             echo '```'
-            tr -d '\r' < "$LOGS/LastTest.log" | grep -E ', (no )?limit ' | awk '!seen[$0]++' || true
+            tr -d '\r' < "$LOGS/LastTest.log" | grep -E ', (no )?limit ' || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           tr -d '\r' < "$LOGS/LastTest.log" | grep -E '^ *FAIL(ED)? ' | sed 's/^ */::error::/' || true

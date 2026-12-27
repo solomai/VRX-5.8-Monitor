@@ -288,7 +288,6 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 
 - **Picture quality** is an error from the known picture of a generated scene, with an upper limit only: a better picture never fails. A known defect is printed without a limit, so that the test does not call it normal.
 - **`tests/mutants.py`** breaks the decoder in 30 places, which the tests must notice, and changes it for the better in 7, which they must accept. Run it after changing `core/analog` or its tests.
-- **Failures by chance:** `[repeat]` in the message of the last commit makes GitHub run all the tests 20 times.
 
 **Environment checks** (`tests/env`, `.cmd` or `.sh`) tell whether the PC and the adapter are ready, and change nothing.
 
