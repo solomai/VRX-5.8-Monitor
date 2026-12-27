@@ -25,6 +25,43 @@ inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog
 
 }  // namespace
 
+void Leak::listen(const uint64_t *words, size_t count) {
+    if (heard_ >= kFirst && ++skipped_ % kEvery) return;
+    struct Sums {
+        V i{}, q{}, ii{}, qq{}, iq{}, power{}, ip{}, qp{};
+        void add(V x, V y) {
+            x *= kUnpacked, y *= kUnpacked;
+            const V xx = x * x, yy = y * y, p = xx + yy;
+            i += x, q += y, ii += xx, qq += yy, iq += x * y, power += p, ip += x * p, qp += y * p;
+        }
+    };
+    std::array<Sums, 2> sums;
+    count -= count % kLanes;
+    if (count == 0) return;
+    for (size_t k = 0; k < count; k += kLanes) {
+        const Received r = unpack(words + k);
+        sums[0].add(r.ai, r.aq), sums[1].add(r.bi, r.bq);
+    }
+    heard_ = std::min(heard_ + 1, kMost);
+    for (size_t side = 0; side < 2; side++) {
+        const auto mean = [&](V v) {
+            double sum = 0;
+            for (size_t k = 0; k < kLanes; k++) sum += static_cast<double>(v[k]);
+            return sum / static_cast<double>(count);
+        };
+        const Sums &s = sums[side];
+        const double i = mean(s.i), q = mean(s.q), p = mean(s.power);
+        const std::array<double, 5> now = {mean(s.ii) - i * i, mean(s.qq) - q * q, mean(s.iq) - i * q, mean(s.ip) - i * p, mean(s.qp) - q * p};
+        // Of every bank separately: when the carrier fades, its circle becomes smaller, but the center stays
+        auto &[spread, centre] = sides_[side];
+        for (size_t k = 0; k < now.size(); k++) spread[k] += (now[k] - spread[k]) / heard_;
+        const auto &[ii, qq, iq, ip, qp] = spread;
+        const double size = ii * qq - iq * iq;
+        if (size <= 1e-3 * ii * qq) continue;  // not a circle but a short arc or nothing: the center is not visible
+        centre = C(static_cast<float>((ip * qq - qp * iq) / (2 * size)), static_cast<float>((qp * ii - ip * iq) / (2 * size)));
+    }
+}
+
 ChannelFilter::ChannelFilter(double sample_rate) : halve_(sample_rate > 30e6) {
     const auto h = low_pass(kTaps, kHalfBandMhz * 1e6 / sample_rate, 3.5);
     std::copy(h.begin(), h.end(), taps_.begin());
@@ -53,13 +90,13 @@ void ChannelFilter::mix(const uint64_t *words, size_t count, const Share &a, con
         // The signal is multiplied by the conjugate of the weight and by the reference oscillation. The weights change in steps
         // of kTurn samples: in a block these are 16 steps or more
         const std::complex<float> p(phase);
-        const auto weight = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnpacked; };
-        const std::complex<float> fa = weight(a), fb = weight(b);
+        const auto weight = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p; };
+        const std::complex<float> wa = weight(a), wb = weight(b), leak = wa * leak_a_ + wb * leak_b_, fa = wa * kUnpacked, fb = wb * kUnpacked;
         const V ar = all(fa.real()), ax = all(fa.imag()), br = all(fb.real()), bx = all(fb.imag());
         const size_t end = std::min(kTurn, count - at);
         for (size_t k = 0; k < end; k += kLanes) {
             const Received r = unpack(words + at + k);
-            V re = ar * r.ai - ax * r.aq, im = ar * r.aq + ax * r.ai;
+            V re = ar * r.ai - ax * r.aq - leak.real(), im = ar * r.aq + ax * r.ai - leak.imag();
             if constexpr (kBoth) re += br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;
             const V c = load(&cos_[k]), s = load(&sin_[k]);
             store(i + at + k, re * c - im * s);
@@ -90,7 +127,8 @@ const Combiner::Weights &ChannelFilter::listen(const uint64_t *words, size_t n) 
     for (size_t at = 0; at < count; at += kTurn, phase *= next_) {
         const V re = all(static_cast<float>(phase.real()) * kUnpacked), im = all(static_cast<float>(phase.imag()) * kUnpacked);
         for (size_t k = 0, end = std::min(kTurn, count - at); k < end; k += kLanes) {
-            const Received r = unpack(words + at + k);
+            Received r = unpack(words + at + k);
+            r.ai -= leak_a_.real() / kUnpacked, r.aq -= leak_a_.imag() / kUnpacked, r.bi -= leak_b_.real() / kUnpacked, r.bq -= leak_b_.imag() / kUnpacked;
             const V cos = load(&cos_[k]), sin = load(&sin_[k]), c = re * cos - im * sin, s = re * sin + im * cos;
             store(&in[0][at + k], r.ai * c - r.aq * s), store(&in[1][at + k], r.ai * s + r.aq * c);
             store(&in[2][at + k], r.bi * c - r.bq * s), store(&in[3][at + k], r.bi * s + r.bq * c);
@@ -174,6 +212,8 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
     // Cheap transmitters deviate from the channel by 1–2 MHz. The middle of the video is moved to the middle of the filter gradually.
     centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);
     const double step = -(shift_mhz_ + centre_mhz_) * 1e6 / sample_rate_;
+    leak_.listen(words, count);
+    filter_.remove(leak_);
     filter_.process(words, count, mode.antenna, turns_, step, z_);
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();

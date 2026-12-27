@@ -30,6 +30,27 @@ struct Iq {
     void resize(size_t n) { i.resize(n), q.resize(n); }
 };
 
+// What the receivers add themselves: a leak of their own oscillator in the middle of the band. It is constant at any gain, and
+// beating with the carrier it covers the whole picture with a fine pattern. An FM carrier goes around a circle and noise around
+// a point: the leak is the center of both. A plain mean would take a carrier that stands in the middle of the band for the leak.
+class Leak {
+public:
+    using C = std::complex<float>;
+    void listen(const uint64_t *words, size_t count);  // whole banks, so that every circle is complete
+    C a() const { return sides_[0].centre; }           // ADC units
+    C b() const { return sides_[1].centre; }
+
+private:
+    struct Side {
+        std::array<double, 5> spread{};  // of I, of Q, of both together; of I and of Q together with the power
+        C centre;
+    };
+    // The leak does not change, so after the first banks every eighth one is enough. Averaged over 0.4 s at 40 MS/s
+    static constexpr int kFirst = 40, kEvery = 8, kMost = 250;
+    int heard_ = 0, skipped_ = 0;
+    std::array<Side, 2> sides_;
+};
+
 // Weights for the best sum of two receivers: the principal eigenvector of their covariance. The signal itself finds the
 // phase and weight.
 class Combiner {
@@ -57,6 +78,7 @@ public:
     explicit ChannelFilter(double sample_rate);
     // turns_*: phase and step of the reference oscillation, in turns
     void process(const uint64_t *words, size_t count, vrx_antenna antenna, double turns, double turns_step, Iq &out);
+    void remove(const Leak &leak) { leak_a_ = leak.a(), leak_b_ = leak.b(); }  // from the samples that follow
     void cut();
 
 private:
@@ -80,6 +102,7 @@ private:
     double step_ = 0;
     std::array<float, kTurn> cos_, sin_;
     std::complex<double> next_ = 1;
+    std::complex<float> leak_a_, leak_b_;
     Combiner combiner_;
     Rail i_, q_;  // kKeep previous samples, then the new ones
     Rail even_, odd_;
@@ -106,6 +129,7 @@ private:
     void measure();
     const double sample_rate_, shift_mhz_;
     double centre_mhz_ = 0, turns_ = 0;
+    Leak leak_;
     ChannelFilter filter_;
     Iq z_;
     CarrierFollower follower_;

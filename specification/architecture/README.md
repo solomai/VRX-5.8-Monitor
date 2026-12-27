@@ -79,6 +79,7 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 
 | Stage | How it works |
 |---|---|
+| Leak | Each receiver adds a constant of its own, a leak of its oscillator: it was only 16–21 dB below the carrier in one of them, at any gain. Beating with the carrier it covers the picture with a fine pattern and costs range. The carrier goes around a circle, and the leak is the center of that circle: this is right even for a transmitter in the middle of the band, where a mean would take the signal itself for the leak |
 | Channel | Frequency shift, ±9 MHz filter, 40 → 20 MS/s. The center of the video is brought to the center of the filter: cheap VTXs are off by 1–2 MHz |
 | Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix. It is measured behind the channel filter on the last 64 of every 512 samples, so a transmitter beside does not matter; the receivers are added before the filter, which then runs once instead of twice |
 | Demodulator | Phase difference of neighboring samples. Below 12 dB, if “Weak signal” is on, the Viterbi algorithm tracks the carrier frequency, followed by a narrow band. Back from 13 dB |
