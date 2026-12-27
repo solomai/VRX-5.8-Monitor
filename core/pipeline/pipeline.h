@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// From an IQ bank to frame lines: queue, demod thread, queue, decode thread, VideoFeed.
+// From an IQ bank to frame lines: queue, demod thread, VideoFeed. When it has too much work, a second queue and the decode thread help.
 #pragma once
 #include <functional>
 #include <memory>
@@ -54,6 +54,7 @@ private:
         void follow(const Bank &gone) { info.lost += gone.info.lost + 1; }
     };
     struct Block;  // video after demodulation
+    struct Output;
 
     void demod();
     void decode();
@@ -64,6 +65,9 @@ private:
     std::atomic<bool> stop_{false};
     AgedQueue<Bank> banks_;
     std::unique_ptr<AgedQueue<Block>> blocks_;
+    std::unique_ptr<Output> output_;
+    std::atomic<uint64_t> decoded_{0};    // the last block the decode thread has finished
+    std::atomic<float> decode_load_{0};   // what part of a bank's time decoding takes
     std::atomic<uint32_t> picture_changes_{0};
 
     mutable std::mutex mutex_;  // picture_, stats_

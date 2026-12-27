@@ -27,7 +27,7 @@ bool wait(Done done, Clock::duration most = 10s) {
 struct Reader {
     std::vector<uint8_t> pixels;
     std::vector<Time> captured;
-    vrx_rows rows{sizeof rows, 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof rows};
     uint64_t seen = 0;
     bool read(const VideoFeed &feed) {
         vrx_rows_result result = feed.read(seen, pixels.data(), rows.width * 4, rows, &captured);
@@ -117,20 +117,46 @@ TEST("recording gets the same frame as the screen, to the last line") {
 }
 
 TEST("Q2: after a stop of the decoder old data is dropped, not shown late") {
+    for (const bool heavy : {false, true}) {  // heavy: too much work for one thread, so it is the queue of the second one that grows old
+        VideoFeed feed;
+        std::atomic<bool> stuck{false}, released{false};
+        const auto work = [&] {
+            for (const Time end = Clock::now() + 1500us; heavy && Clock::now() < end;) std::this_thread::yield();
+        };
+        Pipeline pipeline(feed, work, {.frame = [&](const FramePtr &) {
+            stuck = true;
+            while (!released) std::this_thread::sleep_for(1ms);
+        }});
+        SimSource source({.pal = 1, .snr_db = 30});
+        source.start([&](const uint64_t *w, size_t n, const BankInfo &i) { pipeline.push(w, n, i); }, [] {});
+        CHECK(wait([&] { return stuck.load(); }));
+        const auto lost = [&] {
+            const PipelineStats s = pipeline.stats();
+            return s.demod_lost + s.decode_lost;
+        };
+        const uint64_t before = lost();
+        std::this_thread::sleep_for(300ms);
+        released = true;
+        CHECK(wait([&] { return lost() > before; }, 3s));
+        source.stop();
+    }
+}
+
+TEST("one thread or two, as the load changes: only one of them decodes at a time") {
     VideoFeed feed;
-    std::atomic<bool> stuck{false}, released{false};
-    Pipeline pipeline(feed, nullptr, {.frame = [&](const FramePtr &) {
-        stuck = true;
-        while (!released) std::this_thread::sleep_for(1ms);
-    }});
+    std::atomic<bool> inside{false};
+    std::atomic<int> calls{0}, together{0};
+    Pipeline pipeline(feed, [&] {
+        together += inside.exchange(true);
+        const bool heavy = calls++ / 10 % 2;
+        for (const Time end = Clock::now() + (heavy ? 1500us : 50us); Clock::now() < end;) std::this_thread::yield();
+        inside = false;
+    }, {});
     SimSource source({.pal = 1, .snr_db = 30});
     source.start([&](const uint64_t *w, size_t n, const BankInfo &i) { pipeline.push(w, n, i); }, [] {});
-    CHECK(wait([&] { return stuck.load(); }));
-    const uint64_t before = pipeline.stats().decode_lost;
-    std::this_thread::sleep_for(300ms);
-    released = true;
-    CHECK(wait([&] { return pipeline.stats().decode_lost > before; }, 3s));
+    CHECK(wait([&] { return calls >= 300; }));
     source.stop();
+    CHECK(together == 0);
 }
 
 TEST("the CPU constantly lags behind: the weak signal mode turns off, although it is chosen") {

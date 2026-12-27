@@ -49,7 +49,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 |---|---|---|---|
 | `usb` | highest | `wifi-sdr` transfers: 256, on a phone 768 | nothing: only copies the bank and never waits |
 | `demod` | high | 20 ms | the oldest banks |
-| `decode` | high | 26 ms | the oldest blocks |
+| `decode` | high, sleeps while `demod` keeps up | 26 ms | the oldest blocks |
 | `scan` | high, only during a scan | 1 step | a step it did not take in time |
 | `render` (Qt) | high while there is video | no queue | intermediate updates: draws the latest state |
 | `gui` (Qt) | normal | no queue | same |
@@ -58,6 +58,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 | `writer` | below normal | a packet ring, from 5 s | the oldest seconds if the disk hangs for long |
 
 - **Age is counted from the capture of the bank,** not from its arrival: after a host pause banks arrive together, and only this way can the old ones be told apart. So 20 and 26 ms do not add up, and Q2 (30 ms) is met. The clock is monotonic; changes to the OS clock do not affect it.
+- **`demod` decodes by itself** while demodulation and decoding together take less than 0.6 of a bank's time and no other bank waits. This saves a wake-up for every bank and keeps the data in the cache of one core: a fifth less CPU time, and the lines are ready sooner. Otherwise the block goes to `decode`, and the two work at the same time.
 - **A constant lack of CPU** lowers the limits to 4 and 8 ms and turns the “Weak signal” mode off for 60 s: a picture with specks is better than a picture with holes.
 - **A gap** travels on as the number of lost samples, so the decoder knows where in the frame it is (T3).
 - **Two loss counters** (T4): gaps in `BankMeta::seq` belong to USB, data dropped from queues belongs to the CPU.
@@ -166,7 +167,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 
 ## Video to the screen
 
-- **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. There are no locks and no queues, so nothing can fall behind.
+- **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. When a field ends, the new lines are at both ends of the frame, and only these two bands go to the graphics card. There are no locks and no queues, so nothing can fall behind.
 - **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
