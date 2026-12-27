@@ -130,7 +130,7 @@ private:
     std::thread thread_;
 };
 
-constexpr AdapterSource::Times kQuick{.look = 5ms, .poll = 10ms, .back = 200ms, .settle = 80ms, .silent = 60ms};
+constexpr AdapterSource::Times kQuick{.look = 5ms, .poll = 10ms, .back = 200ms, .settle = 80ms, .silent = 60ms, .pause = 600ms};
 
 struct Rig {
     std::shared_ptr<World> world = std::make_shared<World>();
@@ -408,6 +408,62 @@ TEST("the stream hung: 'restarting' and back, the adapter is not opened again") 
     CHECK(r.reaches(VRX_LINK_RUNNING));
     std::this_thread::sleep_for(50ms);
     CHECK(r.count(&World::opens) == 1 && r.source->status().restarts == 1);
+}
+
+TEST("scanning: a pause between steps is not a restart, a hung stream is") {
+    Rig r;
+    CHECK(r.reaches(VRX_LINK_RUNNING));
+    RadioSettings round;
+    round.steps = {{5350e6, 30}, {5370e6, 30}}, round.step_s = 0.014, round.plan = 1;
+    r.source->tune(round);
+    const auto applied = [&](int steps) {
+        for (int ms = 0; ms < 3000 && r.world->steps != steps; ms++) std::this_thread::sleep_for(1ms);
+        return r.world->steps == steps;
+    };
+    CHECK(applied(2));
+    const Time began = Clock::now();
+    r.world->with([&] { r.world->silent = true; });
+    CHECK(r.reaches(VRX_LINK_RESTARTING));
+    CHECK(Clock::now() - began > 400ms);  // well over the limit for viewing
+    r.world->with([&] { r.world->silent = false; });
+    CHECK(r.reaches(VRX_LINK_RUNNING));
+    r.source->tune({});  // back to viewing: the short limit again
+    CHECK(applied(0));
+    const Time viewing = Clock::now();
+    r.world->with([&] { r.world->silent = true; });
+    CHECK(r.reaches(VRX_LINK_RESTARTING));
+    CHECK(Clock::now() - viewing < 550ms);
+}
+
+TEST("log: pauses while scanning, in one line with the gains") {
+    TestLog log("pauses");
+    AdapterSource::Times times = kQuick;  // a busy PC also holds the substitute stream for dozens of ms
+    times.silent = 250ms, times.pause = 3s, times.sum = 700ms;
+    Rig r({}, times);
+    CHECK(r.reaches(VRX_LINK_RUNNING));
+    RadioSettings round;
+    round.steps = {{5350e6, 30}, {5370e6, 12}, {5390e6, 12}, {5410e6, 30}}, round.step_s = 0.014, round.plan = 1;
+    r.source->tune(round);
+    const auto pause = [&] {
+        r.world->with([&] { r.world->silent = true; });
+        std::this_thread::sleep_for(400ms);
+        r.world->with([&] { r.world->silent = false; });
+        std::this_thread::sleep_for(50ms);
+    };
+    std::this_thread::sleep_for(300ms);
+    CHECK(!log.has("pause"));  // a steady scan has nothing to tell
+    pause();
+    round.plan = 2;
+    r.source->tune(round);
+    r.source->tune({});  // the scan is over: the line does not wait for its time
+    CHECK(log.gets("scan: 1 pause, the longest 0."));
+    CHECK(log.gets(" s, gain 12-30 dB, parts in a round 3, new rounds "));
+    round.plan = 3;
+    r.source->tune(round);
+    std::this_thread::sleep_for(50ms);
+    for (int k = 0; k < 2; k++) pause();
+    CHECK(log.gets("scan: 2 pauses, the longest 0."));  // still scanning
+    CHECK(!log.has("restarting"));
 }
 
 TEST("log: why the stream started again and why it stopped") {

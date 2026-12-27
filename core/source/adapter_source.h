@@ -23,7 +23,9 @@ public:
         std::chrono::milliseconds back{14000};   // how long it takes to come back after USB 2 → 3: usually 1–2 s, over 4 on some phones
         std::chrono::milliseconds settle{2000};  // just connected: the OS is still installing the driver
         std::chrono::milliseconds silent{150};   // no banks: the stream is restarted
+        std::chrono::milliseconds pause{3000};   // the same while scanning: every retune stops the stream, pauses up to 2 s were seen
         std::chrono::milliseconds list{2000};    // how often to refresh the adapter list during reception
+        std::chrono::milliseconds sum{10000};    // pauses while scanning get one log line per this time
     };
     AdapterSource(std::unique_ptr<Radio> radio, const RadioSettings &settings, Times times);
     AdapterSource(std::unique_ptr<Radio> radio, const RadioSettings &settings) : AdapterSource(std::move(radio), settings, Times{}) {}
