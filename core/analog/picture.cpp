@@ -69,18 +69,39 @@ void Picture::field_end() {
     last_ = -1;
 }
 
-void Picture::smooth(Yuv &line, const Row *above, float noise, float colour_noise) {
+// above: the line above in this field. before: this line in the previous frame
+void Picture::smooth(Yuv &line, const Row *above, const Row *before, float noise, float colour_noise) {
     const float inverse = 1 / (9 * noise * noise), colour_inverse = 1 / (9 * colour_noise * colour_noise + 1);
     const Yuv in = line;
-    Yuv up = in;
-    if (above) {
-        const auto back = [](const auto &from, float *to, size_t n) {
+    const auto floats = [](const Line &from, Yuv &to) {
+        const auto all_of = [](const auto &x, float *out, size_t n) {
             for (size_t k = 0; k < n; k += kWhole) {
-                const S x = load<S>(&from[k]);
-                store(to + k, widen_low(x) / float{kUnit}), store(to + k + kLanes, widen_high(x) / float{kUnit});
+                const S v = load<S>(&x[k]);
+                store(out + k, widen_low(v) / float{kUnit}), store(out + k + kLanes, widen_high(v) / float{kUnit});
             }
         };
-        back(above->now.y, up.y.data(), kWidth), back(above->now.u, up.u.data(), kColourRoom), back(above->now.v, up.v.data(), kColourRoom);
+        all_of(from.y, to.y.data(), kWidth), all_of(from.u, to.u.data(), kColourRoom), all_of(from.v, to.v.data(), kColourRoom);
+    };
+    Yuv up = in, old = in;
+    if (above) floats(above->now, up);
+    // Where nothing has changed since the previous frame, it counts as much as all the neighbors together. The change is averaged
+    // with its sign: over nine points noise cancels out and even faint motion does not, three points keep thin things
+    alignas(32) std::array<float, kWidth> same{};
+    alignas(32) std::array<float, kColourRoom> same_colour{};
+    if (before) {
+        floats(before->now, old);
+        const auto near_zero = [](V sum, float points, float limit) { return most(all(0), 1 - sum * sum * (1 / (points * points * limit * limit))); };
+        alignas(32) std::array<float, kWidth + 2 * kLanes> change{};
+        for (size_t k = 0; k < kWidth; k += kLanes) store(&change[k + 4], load(&in.y[k]) - load(&old.y[k]));
+        for (size_t k = 0; k < kWidth; k += kLanes) {
+            const auto at = [&](size_t offset) { return load(&change[k + offset]); };
+            const V three = at(3) + at(4) + at(5), nine = three + at(0) + at(1) + at(2) + at(6) + at(7) + at(8), n = near_zero(nine, 9, noise);
+            store(&same[k], n * n * near_zero(three, 3, 1.7f * noise));
+        }
+        for (size_t k = 0; k < kColours; k += kLanes) {
+            const V u = load(&in.u[k]) - load(&old.u[k]), v = load(&in.v[k]) - load(&old.v[k]);
+            store(&same_colour[k], evens(load(&same[2 * k]), load(&same[2 * k + kLanes])) * near_zero(u, 1, 1.5f * colour_noise + 1) * near_zero(v, 1, 1.5f * colour_noise + 1));
+        }
     }
     // The weight between two points of the line is the same for both, so it is computed once: near[d][k] is between k and k + step
     const auto weights = [](const float *x, size_t from, size_t to, size_t step, float share, float limit, float *near) {
@@ -102,20 +123,23 @@ void Picture::smooth(Yuv &line, const Row *above, float noise, float colour_nois
             sum += w * x, weight += w;
         };
         take(k, 1), take(k - 1, 0.7f), take(k + 1, 0.7f);
-        store(&line.y[k], sum / weight);
+        const V s = load(&same[k]) * weight;
+        store(&line.y[k], (sum + s * load(&old.y[k])) / (weight + s));
     }
     // Color has a narrow band anyway, it needs more distant neighbors
-    const auto colour = [&](const auto &x, const auto &over, auto &out) {
+    const auto colour = [&](const auto &x, const auto &over, const auto &was, auto &out) {
         constexpr size_t kFrom = kFirst / 2, kTo = kLast / 2;
         weights(x.data(), kFrom, kTo, 2, 1, colour_inverse, near[0].data());
         weights(x.data(), kFrom, kTo, 4, 1, colour_inverse, near[1].data());
         for (size_t k = kFrom; k < kTo; k += kLanes) {
             const V v = load(&x[k]), o = load(&over[k]), d = 3 * alike(o - v, colour_inverse);
             const V a = load(&near[0][k - 2]), b = load(&near[0][k]), e = load(&near[1][k - 4]), f = load(&near[1][k]);
-            store(&out[k], (v + a * load(&x[k - 2]) + b * load(&x[k + 2]) + d * o + e * load(&x[k - 4]) + f * load(&x[k + 4])) / (1 + a + b + d + e + f));
+            const V sum = v + a * load(&x[k - 2]) + b * load(&x[k + 2]) + d * o + e * load(&x[k - 4]) + f * load(&x[k + 4]);
+            const V weight = 1 + a + b + d + e + f, s = load(&same_colour[k]) * weight;
+            store(&out[k], (sum + s * load(&was[k])) / (weight + s));
         }
     };
-    colour(in.u, up.u, line.u), colour(in.v, up.v, line.v);
+    colour(in.u, up.u, old.u, line.u), colour(in.v, up.v, old.v, line.v);
 }
 
 // The line into its place in the frame, and how much its luma has changed there. The change keeps its sign until neighboring
@@ -240,8 +264,8 @@ void Picture::row(int number, Yuv &line, float noise, float colour_noise, bool i
     const auto at = static_cast<size_t>(number);
     const bool follows = last_ >= 0 && number == last_ + 2;
     if (options_.noise_filter && options_.comb && noise > 0.7f) {
-        smooth(line, follows ? &rows_[at - 2] : nullptr, noise, colour_noise);
-        noise *= 0.6f;  // so much is left
+        smooth(line, follows ? &rows_[at - 2] : nullptr, rows_[at].filled ? &rows_[at] : nullptr, noise, colour_noise);
+        noise *= 0.45f;  // so much is left where nothing moves
     }
 
     for (size_t k = 40 + at * 5 % 16; k < kWidth - 40; k += 16) {

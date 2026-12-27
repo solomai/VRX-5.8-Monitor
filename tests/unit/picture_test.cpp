@@ -66,6 +66,38 @@ TEST("noise filter: less noise, letters and faint detail stay") {
     within("faint detail of a clean picture, levels", clean.frame.error(faint, 20, 560, 2), 2);
 }
 
+TEST("noise filter: the previous frame takes noise away, not motion") {
+    constexpr float kNoise = 5;
+    const vrx_picture on{.comb = 1, .noise_filter = 1};
+    // Colors and a faint fence: error of the rows of the last of 12 fields. Seen in the mean of all the rows, almost without noise
+    const auto fence = [](double x) { return Ire{std::fmod(x, 72) < 36 ? 56.f : 46.f}; };
+    const auto last = [&](double speed, uint64_t seed) {
+        Screen s(on, seed);
+        for (int f = 0; f < 12; f++) s.field([&](int, double x) { return fence(x + speed * f); }, kNoise, kNoise);
+        return s.frame;
+    };
+    const auto trace = [&](double speed, uint64_t seed) {
+        const Frame f = last(speed, seed);
+        Error e;
+        for (int x = 24; x < 696; x++) {
+            double mean = 0;
+            for (int row = 21; row < 551; row += 2) mean += f.at(row, x) / 265.;
+            e.add(mean - kLevels * static_cast<double>(fence(x + speed * 11).y));
+        }
+        return e.rms();
+    };
+    within("still: a fraction of the noise left", last(0, 1).error([&](int, double x) { return fence(x); }, 21, 551, 2) / (kNoise * kLevels), 0.58);
+    within("moving fast: a trace, levels", trace(17, 2), 3);
+    within("moving slowly: a trace, levels", trace(1.5, 3), 3);
+    // Only the color changes
+    Screen turn(on, 4);
+    for (int f = 0; f < 12; f++) turn.field([&](int, double) { return Ire{50, 0, f < 10 ? -20.f : 20.f}; }, kNoise, kNoise);
+    double red = 0;
+    for (int row = 21; row < 551; row += 2)
+        for (int x = 24; x < 696; x++) red += turn.frame.at(row, x, 0) / (265. * 672);
+    within("another color: the old one is still seen, levels", std::fabs(red - kLevels * (50 + 20 / 0.877)), 2);
+}
+
 TEST("smooth lines: full sharpness where still, no combing where moving") {
     const vrx_picture on{.smooth_lines = 1};
     // Eight fields of a moving scene. The error of the in-between lines of the last one, levels
@@ -274,7 +306,7 @@ TEST("from IQ to the frame: every setting removes its own defect") {
     };
     const auto fade = [](int field, int half) { return field >= 5 && half >= 44 + 40 * (field - 4) && half < 60 + 40 * (field - 4); };
     within("comb: false color, levels", false_colour(still.receive({.comb = 1}, 8, 35)), 5);
-    within("noise_filter: noise at 14 dB, levels", flat(still.receive({.comb = 1, .noise_filter = 1}, 8, 14)), 4.5);
+    within("noise_filter: noise at 14 dB, levels", flat(still.receive({.comb = 1, .noise_filter = 1}, 8, 14)), 2.6);
     within("sparkles: specks at 0 dB, per 1000 points", specks(still.receive({.sparkles = 1}, 8, 0)), 17);
     within("weak_signal: noise at -2 dB, levels", flat(still.receive({.weak_signal = 1}, 8, -2)), 40);
     within("hold_torn: short fades, levels", flat(still.receive({.hold_torn = 1}, 8, 30, {.faded = fade})), 15);

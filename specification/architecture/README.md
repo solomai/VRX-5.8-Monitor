@@ -88,6 +88,7 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
 | Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
 | Picture | Levels, noise reduction, lost lines, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| Noise reduction | Similar neighbors in the line and the line above are averaged. Where nothing has changed since the previous frame, it counts as much as all of them together: this takes another third of the noise away. The change is averaged with its sign over nine points, so even faint motion leaves no trace |
 | In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen |
 | Lost lines | Drawn in the same way as soon as the next good line comes: up to 24 in a row, the one in the middle first. The lines that did come do not wait for this |
 

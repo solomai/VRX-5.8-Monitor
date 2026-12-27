@@ -40,7 +40,7 @@ private:
         Moved moved;  // luma change since the previous frame, kAll: there was none
         bool filled = false;
     };
-    static void smooth(Yuv &line, const Row *above, float noise, float colour_noise);
+    static void smooth(Yuv &line, const Row *above, const Row *before, float noise, float colour_noise);
     static void keep(const Yuv &line, Row &row);
     static void between(const Line &above, const Line &still, const Line &below, const Moved &moved, float noise, Line &out);
     void restore(int above, int below, const Moved &moved, float noise);
