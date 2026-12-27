@@ -178,7 +178,7 @@ bool LineTracker::measure(const Samples &samples, bool plain) {
         const float *const y = x + (h ? static_cast<int64_t>(half_line) : 0);
         broad_[h] = std::clamp((blank_ - mean(y + us(5.2), y + us(26.5))) * scale, -0.5f, 1.2f);
     }
-    return true;
+    return samples.has(at_ - kReach, at_ + period_ + kReach);  // the correction may have moved the line to the edge of the buffer
 }
 
 bool FieldTracker::near_sync(int64_t half) const {

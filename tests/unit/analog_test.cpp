@@ -210,6 +210,26 @@ TEST("a 20 MS/s stream") {
     CHECK(bars(chain.screen, 12));
 }
 
+TEST("a line corrected right after a gap: the decoder does not read outside the buffer") {
+    const std::vector<float> video = plain_camera(1);
+    constexpr double kReads = kPad * 1280.0 / 864 + 7;  // before the line, and as much after it
+    int outside = 0, lost = 0;
+    for (const int skipped : {0, 100})  // after a gap the position is uncertain, and one line may move it far
+        for (int lead = 41; lead < 90; lead += 3)
+            for (int tail = 41; tail < 90; tail += 3)
+                for (int off = -24; off <= 24; off += 4) {
+                    Samples samples;  // the line is expected at lead, but starts off samples later
+                    samples.push(video.data() + 30 * 1280 - lead - off, static_cast<size_t>(lead + 1280 + tail));
+                    LineTracker tracker;
+                    tracker.start({&kPal, lead - 1280.0 * skipped, -43 * 0.056f - 1.6f, -1.6f, 100});
+                    for (int k = 0; k < skipped; k++) tracker.next();
+                    if (tracker.measure(samples, true)) outside += !samples.has(tracker.at() - kReads, tracker.at() + tracker.period() + kReads);
+                    else lost += std::abs(off) <= 4;
+                }
+    CHECK(outside == 0);
+    CHECK(lost == 0);  // an ordinary correction does not cost a line
+}
+
 TEST("losses: lines stay in place, the picture is whole") {
     SimSignal signal(true);
     Chain chain(kAll);

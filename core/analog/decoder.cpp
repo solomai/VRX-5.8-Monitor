@@ -20,6 +20,7 @@ constexpr int kFadedLines = 24, kFadedRest = 8;
 constexpr int kSettleLines = 120;      // the line period is refined for this many lines. Until then the color phase moves, although it is steady in the signal
 constexpr int64_t kSearchEvery = 40000;  // 2 ms
 constexpr double kMargin = 2 * kVideoMhz;
+static_assert(kMargin > LineTracker::kReach);
 
 }  // namespace
 
@@ -150,6 +151,7 @@ bool Decoder::faded() {
 }
 
 void Decoder::grid(GridLine &line) {
+    static_assert(kPad * kPal.line_us * kVideoMhz / kPal.samples + kTaps / 2 < LineTracker::kReach);
     const double step = tracker_.period() / standard_->samples;
     const double first = tracker_.at() - kPad * step - (kTaps / 2 - 1);
     const auto whole = static_cast<int64_t>(std::floor(first));

@@ -55,6 +55,9 @@ private:
 
 class LineTracker {
 public:
+    // Samples around a line that the decoder reads: grid margins and the interpolation filter, with a reserve for an inaccurate period
+    static constexpr double kReach = 36;
+
     void start(const LineSearch::Found &found);
     // Measure the current line and correct the phase. false: it is not in the buffer or is incomplete.
     // plain: the line is not in vertical sync, the levels are visible after it
