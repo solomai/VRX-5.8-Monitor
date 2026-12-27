@@ -50,7 +50,7 @@ vrx_rows_result VideoFeed::read(uint64_t &seen, uint8_t *dst, uint32_t stride, v
         return VRX_ROWS_RESIZED;
     }
     if (newest <= seen) return VRX_ROWS_NONE;
-    rows.y0 = height, rows.y1 = 0;
+    rows.y0 = height, rows.y1 = 0, rows.old0 = rows.old1 = 0;
     if (captured) captured->clear();
     Clock::rep latest = 0;
     std::array<uint64_t, kWords> line;
@@ -65,6 +65,7 @@ vrx_rows_result VideoFeed::read(uint64_t &seen, uint8_t *dst, uint32_t stride, v
         if (rows_[y].load(memory_order_relaxed) != before) continue;
         std::memcpy(dst + size_t{y} * stride, line.data(), size_t{width} * 4);
         rows.y0 = std::min(rows.y0, y);
+        if (rows.y1 && y - rows.y1 > rows.old1 - rows.old0) rows.old0 = rows.y1, rows.old1 = y;
         rows.y1 = y + 1;
         latest = std::max(latest, time);
         if (captured && time) captured->push_back(Time(Clock::duration(time)));

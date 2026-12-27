@@ -15,7 +15,7 @@ namespace {
 struct Reader {
     uint64_t seen = 0;
     std::vector<uint8_t> pixels;
-    vrx_rows rows{sizeof(vrx_rows), 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof(vrx_rows)};
     vrx_rows_result read(const VideoFeed &f) {
         auto r = f.read(seen, pixels.data(), rows.width * 4, rows);
         if (r == VRX_ROWS_RESIZED) {
@@ -53,6 +53,21 @@ TEST("the reader gets only new lines") {
     CHECK(r.read(f) == VRX_ROWS_NEW);
     CHECK(r.rows.y0 == 32 && r.rows.y1 == 96);
     CHECK(r.pixel(5, 32) == 2 && r.pixel(5, 95) == 3 && r.pixel(5, 31) == 1);
+}
+
+TEST("the end of one field and the start of the next: the lines between them are not new") {
+    VideoFeed f;
+    Reader r;
+    write(f, 720, 576, 0, 576, 1);
+    r.read(f);
+    CHECK(r.rows.old0 == r.rows.old1);
+    write(f, 720, 576, 540, 576, 2);
+    write(f, 720, 576, 0, 20, 3);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    CHECK(r.rows.y0 == 0 && r.rows.y1 == 576 && r.rows.old0 == 20 && r.rows.old1 == 540);
+    CHECK(r.pixel(5, 19) == 3 && r.pixel(5, 20) == 1 && r.pixel(5, 539) == 1 && r.pixel(5, 540) == 2);
+    write(f, 720, 576, 20, 60, 4);
+    CHECK(r.read(f) == VRX_ROWS_NEW && r.rows.y0 == 20 && r.rows.y1 == 60 && r.rows.old0 == r.rows.old1);
 }
 
 TEST("a change from PAL to NTSC clears the frame and reports the new size") {

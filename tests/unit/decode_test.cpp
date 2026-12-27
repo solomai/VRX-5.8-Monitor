@@ -23,7 +23,7 @@ struct Result {
     PipelineStats stats;
     SourceStatus source;
     std::vector<uint8_t> pixels;
-    vrx_rows rows{sizeof(vrx_rows), 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof(vrx_rows)};
 
     std::array<int, 3> at(double x, double y) const {  // a 9×9 average around a frame point
         std::array<int, 3> sum{};
