@@ -272,7 +272,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 
 ## Testing
 
-**Unit tests** (`tests/unit`, `dev.py test`) need no hardware. They run on the developer's PC and before a release.
+**Unit tests** (`tests/unit`, `dev.py test`) need no hardware. They run on the developer's PC, on every push (`.github/workflows/tests.yml`, unless only documents have changed) and before a release.
 
 | Test | What it checks |
 |---|---|
@@ -281,9 +281,14 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | `adapter_source_test` | A fake `Radio`: connection, USB 2 → 3, rights, hangs, sleep, losses, two adapters (A1–A3, A5, C5, N3, U5) |
 | `adapter_test` | The `wifi-sdr` build with our substitutions, the adapter list, Android access |
 | `analog_test`, `decode_test` | Colors, standard, frequency offset, losses, noise, fading |
+| `picture_test` | Picture quality: what every filter and setting leaves of its own defect (V9, V10) |
 | `scan_test` | One VTX is one channel, Wi-Fi is not video, aging |
 | `record_test` | Pre-recording, pauses, splitting, a slow disk, a crash, proportions, `content://` folders |
 | `log_test`, `setup_test`, `core_test` | The log without personal data; `vrx-setup` for Ubuntu on a substitute file system; the ABI |
+
+- **Picture quality** is an error from the known picture of a generated scene, with an upper limit only: a better picture never fails. A known defect is printed without a limit, so that the test does not call it normal.
+- **`tests/mutants.py`** breaks the decoder in 30 places, which the tests must notice, and changes it for the better in 7, which they must accept. Run it after changing `core/analog` or its tests.
+- **Failures by chance:** `[repeat]` in the message of the last commit makes GitHub run all the tests 20 times.
 
 **Environment checks** (`tests/env`, `.cmd` or `.sh`) tell whether the PC and the adapter are ready, and change nothing.
 
@@ -311,7 +316,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | A chosen folder works on a real phone. Confirmed on an emulator with Android 15 | A phone with an SD card or a USB drive, also Android 9–10 | Fixes in `Folders.java` or a limitation in `readme.md` |
 | Recording through AMF and VAAPI | A PC with an AMD graphics card, a real Ubuntu | The CPU does the encoding |
 
-Behind the requirements: **Q9**. CI builds the core only for the release platforms, without macOS and arm64 PCs, and only before a release.
+Behind the requirements: **Q9**. CI builds the core only for the release platforms, without macOS and arm64 PCs.
 
 ## Measurements
 

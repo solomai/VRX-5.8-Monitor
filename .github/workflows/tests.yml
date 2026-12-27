@@ -1,0 +1,78 @@
+# Tests: builds the development version and runs the unit tests on every push, unless only documents have changed.
+# The summary of a run shows the numbers of picture_test; what failed is also in the annotations.
+# To find tests that fail by chance, put [repeat] into the message of the last commit: all tests run 20 times, on 4 machines.
+name: Tests
+
+on:
+  push:
+    branches: ["**"]   # a tag starts the Release workflow, it runs the same tests
+    paths-ignore: ["**.md", "specification/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true   # a newer push makes the previous run useless
+
+jobs:
+  tests:
+    name: ${{ matrix.target }} ${{ matrix.machine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows, ubuntu]
+        machine: ${{ fromJSON(contains(github.event.head_commit.message, '[repeat]') && '[1, 2, 3, 4]' || '[1]') }}
+        include:
+          - { target: windows, runner: windows-2025, python: python }
+          - { target: ubuntu, runner: ubuntu-24.04, python: python3 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ubuntu packages
+        if: runner.os == 'Linux'
+        run: |   # as in release.yml
+          sudo apt-get update -q
+          sudo apt-get install -yq g++ make nasm libgl-dev libxkbcommon-dev \
+            libglib2.0-0t64 libdbus-1-3 libegl1 libfontconfig1
+      - name: Cache of tools and third-party code   # dev.py setup checks what is in it. Releases are built without it
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ matrix.target }}-${{ hashFiles('tools/pins.json', 'tools/dev.py', 'third_party/codecs/**') }}
+          path: |
+            .tools
+            !.tools/cache
+            third_party/ffmpeg
+            third_party/libusb
+            third_party/libva
+            third_party/libvpl
+            third_party/nv-codec-headers
+            third_party/wifi-sdr
+            third_party/x264
+            third_party/zlib
+      - name: Tools and third-party code
+        run: ${{ matrix.python }} tools/dev.py setup ${{ matrix.target }}
+      - name: Tests
+        run: ${{ matrix.python }} tools/dev.py test ${{ matrix.target }}
+      - name: Repeat
+        if: contains(github.event.head_commit.message, '[repeat]')
+        shell: bash
+        run: .tools/cmake/bin/ctest --test-dir .build/${{ matrix.target }}-dev/tests/unit --repeat until-fail:4 --output-on-failure
+      - name: Numbers and failures
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          LOGS: .build/${{ matrix.target }}-dev/tests/unit/Testing/Temporary
+        run: |
+          [ -f "$LOGS/LastTest.log" ] || exit 0   # it did not come to the tests
+          {
+            echo 'Picture quality: errors from the true picture, 0 is ideal'
+            echo '```'
+            tr -d '\r' < "$LOGS/LastTest.log" | grep -E ', (no )?limit ' | awk '!seen[$0]++' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          tr -d '\r' < "$LOGS/LastTest.log" | grep -E '^ *FAIL(ED)? ' | sed 's/^ */::error::/' || true
+          [ ! -f "$LOGS/LastTestsFailed.log" ] || sed 's/^[0-9]*:/::error::did not pass: /' "$LOGS/LastTestsFailed.log"
