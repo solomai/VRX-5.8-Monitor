@@ -571,8 +571,16 @@
         <translation>Приховувати збої</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Збитий рядок береться з попереднього кадру</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Збитий рядок відновлюється із сусідніх</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Без зламу в русі</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Картинка показується цілою, на 10 мс пізніше</translation>
     </message>
     <message>
         <source>Automatic levels</source>

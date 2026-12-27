@@ -571,8 +571,16 @@
         <translation>Ukrywaj zakłócenia</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Uszkodzona linia jest brana z poprzedniej klatki</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Uszkodzona linia jest odtwarzana z sąsiednich</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Bez załamania w ruchu</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Obraz jest pokazywany w całości, 10 ms później</translation>
     </message>
     <message>
         <source>Automatic levels</source>

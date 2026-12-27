@@ -570,8 +570,16 @@
         <translation>Störungen verbergen</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Eine gestörte Zeile wird aus dem vorigen Bild übernommen</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Eine gestörte Zeile wird aus den Nachbarzeilen wiederhergestellt</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Kein Bruch bei Bewegung</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Das Bild erscheint als Ganzes, 10 ms später</translation>
     </message>
     <message>
         <source>Automatic levels</source>

@@ -27,9 +27,10 @@ Item {
     property bool carrier: true
     property bool holdTorn: true
     property bool autoLevels: true
+    property bool wholeFields: true
     property int receivers: 0         // 0 both, 1, 2
     readonly property var decoder: ({ antenna: [2, 0, 1][receivers], comb: comb, smoothLines: smoothLines, denoise: denoise,
-                                      sparkle: sparkle, carrier: carrier, holdTorn: holdTorn, autoLevels: autoLevels,
+                                      sparkle: sparkle, carrier: carrier, holdTorn: holdTorn, autoLevels: autoLevels, wholeFields: wholeFields,
                                       wide: wide, brightness: brightness, contrast: contrast, saturation: saturation })
     onDecoderChanged: Core.setPicture(decoder)
 
@@ -88,6 +89,7 @@ Item {
         property alias carrier: store.carrier
         property alias holdTorn: store.holdTorn
         property alias autoLevels: store.autoLevels
+        property alias wholeFields: store.wholeFields
         property alias wide: store.wide
         property alias brightness: store.brightness
         property alias contrast: store.contrast
@@ -234,7 +236,7 @@ Item {
     }
     function resetPicture() { brightness = 0; contrast = 0; saturation = 0 }
     function resetDecoder() {
-        comb = true; smoothLines = true; denoise = true; sparkle = true; carrier = true; holdTorn = true; autoLevels = true
+        comb = true; smoothLines = true; denoise = true; sparkle = true; carrier = true; holdTorn = true; autoLevels = true; wholeFields = true
         receivers = 0; manualGain = false; rate = 0
     }
 }

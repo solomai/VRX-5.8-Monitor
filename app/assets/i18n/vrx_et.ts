@@ -570,8 +570,16 @@
         <translation>Peida häired</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Rikutud rida võetakse eelmisest kaadrist</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Rikutud rida taastatakse naaberridadest</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Liikumisel ei murdu</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Pilt kuvatakse tervikuna, 10 ms hiljem</translation>
     </message>
     <message>
         <source>Automatic levels</source>

@@ -135,7 +135,8 @@ Rectangle {
             Opt { key: "denoise"; title: qsTr("Noise reduction"); help: Store.comb ? qsTr("Less grain and fewer color blotches") : qsTr("Needs clean text and color"); dim: !Store.comb }
             Opt { key: "sparkle"; title: qsTr("Remove specks"); help: qsTr("Paints over white and black specks of a weak signal") }
             Opt { key: "carrier"; title: qsTr("Weak signal"); help: qsTr("Pulls outlines out of the noise, loads the processor") }
-            Opt { key: "holdTorn"; title: qsTr("Hide glitches"); help: qsTr("A broken line is taken from the previous frame") }
+            Opt { key: "holdTorn"; title: qsTr("Hide glitches"); help: qsTr("A broken line is restored from the lines around it") }
+            Opt { key: "wholeFields"; title: qsTr("No break in motion"); help: qsTr("The picture is shown whole, 10 ms later") }
             Opt { key: "autoLevels"; title: qsTr("Automatic levels"); help: qsTr("More contrast from a dull camera") }
             Item { implicitHeight: 12 }
             SetRow {

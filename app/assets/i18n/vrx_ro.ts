@@ -571,8 +571,16 @@
         <translation>Ascunderea defectelor</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>O linie deteriorată este preluată din cadrul anterior</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>O linie deteriorată este refăcută din cele vecine</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Fără ruptură în mișcare</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Imaginea este afișată întreagă, cu 10 ms mai târziu</translation>
     </message>
     <message>
         <source>Automatic levels</source>

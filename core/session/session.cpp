@@ -325,6 +325,7 @@ void Session::note_picture(const vrx_picture &p) {
     settings_.toggle("weak signal", p.weak_signal != 0, now);
     settings_.toggle("hold torn", p.hold_torn != 0, now);
     settings_.toggle("auto levels", p.auto_levels != 0, now);
+    settings_.toggle("whole fields", p.whole_fields != 0, now);
     settings_.put("shape", std::string(p.wide ? "16:9" : "4:3"), now);
     settings_.put("brightness", number("%.2f", static_cast<double>(p.brightness)), now);
     settings_.put("contrast", number("%.2f", static_cast<double>(p.contrast)), now);

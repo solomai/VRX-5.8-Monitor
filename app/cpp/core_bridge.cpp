@@ -283,6 +283,7 @@ void CoreBridge::setPicture(const QVariantMap &d) {
                 .noise_filter = d.value("denoise").toBool(),
                 .weak_signal = d.value("carrier").toBool(),
                 .sparkles = d.value("sparkle").toBool(),
+                .whole_fields = d.value("wholeFields").toBool(),
                 .wide = d.value("wide").toBool(),
                 .brightness = d.value("brightness").toFloat(),
                 .contrast = d.value("contrast").toFloat(),

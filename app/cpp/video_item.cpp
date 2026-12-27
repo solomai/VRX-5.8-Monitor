@@ -97,6 +97,7 @@ private:
             pixels_ = QByteArray(qsizetype(rows_.width) * rows_.height * 4, '\0');
             make_texture(QSize(int(rows_.width), int(rows_.height)));
             result = read();
+            if (result != VRX_ROWS_NEW) return forget();  // a field is being written right now: nothing to put into the new texture yet
         }
         if (result != VRX_ROWS_NEW) return;
         // Lines with nothing new are not sent only when there are many of them: two uploads cost more than a few lines

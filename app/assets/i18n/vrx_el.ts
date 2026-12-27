@@ -570,8 +570,16 @@
         <translation>Απόκρυψη σφαλμάτων</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Μια κατεστραμμένη γραμμή λαμβάνεται από το προηγούμενο καρέ</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Μια κατεστραμμένη γραμμή αποκαθίσταται από τις γειτονικές</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Χωρίς σπάσιμο στην κίνηση</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Η εικόνα εμφανίζεται ολόκληρη, 10 ms αργότερα</translation>
     </message>
     <message>
         <source>Automatic levels</source>

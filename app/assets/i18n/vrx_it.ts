@@ -570,8 +570,16 @@
         <translation>Nascondi i disturbi</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Una riga rovinata viene presa dal fotogramma precedente</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Una riga rovinata viene ricostruita da quelle vicine</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Nessuna spezzatura in movimento</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>L’immagine viene mostrata intera, 10 ms più tardi</translation>
     </message>
     <message>
         <source>Automatic levels</source>

@@ -78,6 +78,7 @@ Labels describe the result, not the algorithm.
 | Remove specks | `sparkles` |
 | Weak signal | `weak_signal`, the most expensive for the CPU |
 | Hide glitches | `hold_torn` |
+| No break in motion | `whole_fields`, 10 ms of latency |
 | Automatic levels | `auto_levels` |
 
 Gain, receivers and stream rate are in the same place.

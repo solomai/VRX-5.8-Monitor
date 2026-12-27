@@ -572,8 +572,16 @@
         <translation>Skrij motnje</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Poškodovana vrstica se vzame iz prejšnje sličice</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Poškodovana vrstica se obnovi iz sosednjih</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Brez preloma med gibanjem</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Slika se prikaže cela, 10 ms pozneje</translation>
     </message>
     <message>
         <source>Automatic levels</source>

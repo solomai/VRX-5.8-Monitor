@@ -569,8 +569,16 @@
         <translation>Hibák elrejtése</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>A sérült sor az előző képkockából származik</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>A sérült sor a szomszédosakból áll helyre</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Nincs törés mozgás közben</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>A kép egészben jelenik meg, 10 ms-mal később</translation>
     </message>
     <message>
         <source>Automatic levels</source>

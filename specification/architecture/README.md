@@ -173,6 +173,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 ## Video to the screen
 
 - **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. When a field ends, the new lines are at both ends of the frame, and only these two bands go to the graphics card. There are no locks and no queues, so nothing can fall behind.
+- **Whole fields** (V12): the lines wait in `decode` for the end of their field and are written at once. If `render` meets such a write halfway, it shows nothing new: the core calls it again in less than a millisecond.
 - **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
@@ -334,7 +335,8 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 
 | Metric | Measured | Target |
 |---|---|---|
-| Latency, 40 MS/s | Median 1.4–1.5 ms, 99 % up to 6.6 ms, also under CPU load with the panel open | Q1: 10 and 30 ms |
+| Latency in parts, 40 MS/s | Median 1.4–1.5 ms, 99 % up to 6.6 ms, also under CPU load with the panel open | Q1: 10 and 30 ms |
+| Latency by whole fields | Median 10.4 ms, 99 % 19.5 ms; an eighth less CPU time, because the screen is drawn 50 times a second and not 480 | Q1: 15 and 30 ms |
 | Data age under load, simulator | Up to 1.9 ms | Q2: 30 ms |
 | Continuous operation | 10 min without restarts, 0.11 % of banks lost. Not measured for longer | Q3: 60 min |
 | Channel change | 0.15–0.19 s | Q5: 0.5 s |

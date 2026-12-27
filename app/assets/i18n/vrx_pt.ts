@@ -570,8 +570,16 @@
         <translation>Ocultar falhas</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Uma linha danificada é copiada do fotograma anterior</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Uma linha danificada é restaurada a partir das vizinhas</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Sem quebras em movimento</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>A imagem é mostrada inteira, 10 ms mais tarde</translation>
     </message>
     <message>
         <source>Automatic levels</source>

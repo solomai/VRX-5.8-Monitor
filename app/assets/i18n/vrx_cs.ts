@@ -571,8 +571,16 @@
         <translation>Skrýt poruchy</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Poškozený řádek se převezme z předchozího snímku</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Poškozený řádek se obnoví ze sousedních</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Bez trhání při pohybu</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Obraz se zobrazuje celý, o 10 ms později</translation>
     </message>
     <message>
         <source>Automatic levels</source>
