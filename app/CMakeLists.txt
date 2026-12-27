@@ -35,8 +35,9 @@ qt_add_resources(vrx assets PREFIX / BASE assets FILES ${logo} assets/fonts/Inte
 file(GLOB dictionaries CONFIGURE_DEPENDS assets/i18n/vrx_*.ts)
 qt_add_translations(vrx TS_FILES ${dictionaries} RESOURCE_PREFIX /i18n SOURCE_TARGETS vrx
     LUPDATE_OPTIONS -locations none LRELEASE_OPTIONS -fail-on-unfinished IMMEDIATE_CALL)   # an untranslated string stops the build
-# By default Qt builds only "100 es" for ES, which lacks gl_VertexID, and on a phone the video would stay black
-qt_add_shaders(vrx shaders PREFIX / GLSL "300 es,150" FILES shaders/video.vert shaders/video.frag)
+# By default Qt builds only "100 es" for ES, which lacks gl_VertexID, and on a phone the video would stay black.
+# 140, not 150: Raspberry Pi 5 has only OpenGL 3.1
+qt_add_shaders(vrx shaders PREFIX / GLSL "300 es,140" FILES shaders/video.vert shaders/video.frag)
 target_link_libraries(vrx PRIVATE vrxcore Qt6::GuiPrivate Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
 
 if(WIN32)
