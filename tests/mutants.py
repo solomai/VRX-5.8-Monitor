@@ -126,13 +126,13 @@ BROKEN = [
     ("screen: the whole frame every time", FEED, "if (before <= 2 * seen || before % 2) continue;", "if (before % 2) continue;"),
     ("screen: age of the oldest line", FEED, "latest = std::max(latest, time);", "latest = latest ? std::min(latest, time) : time;"),
     ("screen: a line lower", FEED, "put(y, rows + size_t{y - y0} * width * 4);", "put(std::min(y + 1, height - 1), rows + size_t{y - y0} * width * 4);"),
-    ("recording: color from one line of two", LOOK, "const float keep = y % 2 ? 1.f : 0.f;", "const float keep = 0.f * y;"),
-    ("recording: color a pixel to the right", LOOK, "keep * sum_b[x] + b[x] - luma;", "keep * sum_b[x] + (x ? b[x - 1] - (0.299f * r[x - 1] + 0.587f * g[x - 1] + 0.114f * b[x - 1]) : 0);"),
-    ("recording: U and V swapped", LOOK, "(x)] = u, out.v[at + static_cast<ptrdiff_t>(x)] = v;", "(x)] = v, out.v[at + static_cast<ptrdiff_t>(x)] = u;"),
-    ("recording: luma not rounded", LOOK, "to[x] = byte(16 + kY * luma);", "to[x] = static_cast<uint8_t>(16 + kY * luma);"),
-    ("recording: mirrored", LOOK, "to[x] = byte(16 + kY * luma);", "to[width - 1 - x] = byte(16 + kY * luma);"),
-    ("recording: lines of a pair swapped", LOOK, "(y + out.cut) * width * 4, width", "((y ^ 1) + out.cut) * width * 4, width"),
-    ("recording: the last 8 pixels not converted", LOOK, "        for (size_t x = 0; x < width; x++) {\n            const float luma", "        for (size_t x = 0; x < width - 8; x++) {\n            const float luma"),
+    ("recording: color from one line of two", LOOK, "            for (uint32_t line = y; line < y + 2; line++) {\n", "            for (uint32_t line = y; line < y + 2; line++) {\n                four = {};\n"),
+    ("recording: color a pixel to the right", LOOK, "S(evens(a, b) + odds(a, b)); };", "S(odds(a, b) + next(evens(a, b), evens(a, b))); };"),
+    ("recording: U and V swapped", LOOK, "to_bytes(u, v)", "to_bytes(v, u)"),
+    ("recording: luma not rounded", LOOK, "base * 128 + 64", "base * 128"),
+    ("recording: neighboring pieces swapped", LOOK, "to_bytes(bright[0], bright[1])", "to_bytes(bright[1], bright[0])"),
+    ("recording: lines of a pair swapped", LOOK, "((line + out.cut) * width", "(((line ^ 1) + out.cut) * width"),
+    ("recording: the last pixels not converted", LOOK, "for (size_t x = 0; x < width; x += kGroup) {", "for (size_t x = 0; x + kGroup <= width; x += kGroup) {"),
     ("screenshot: the nearest pixel", LOOK, "        const auto t = static_cast<float>(centre - whole);", "        const auto t = std::round(static_cast<float>(centre - whole));"),
     ("screenshot: half a pixel off", LOOK, "(static_cast<double>(x) + 0.5) * step - 0.5,", "static_cast<double>(x) * step,"),
 ]
@@ -151,7 +151,7 @@ BETTER = [
     ("weak signal: a softer picture, fewer specks", WEAK, "0.13f, 1.1f, 2.2f)", "0.13f, 0.9f, 1.8f)"),
     ("pipeline: lines announced every 4 ms", PIPELINE, "kStrip{2}", "kStrip{4}"),
     ("pipeline: old data dropped sooner", PIPELINE, "kDecodeAge{26}", "kDecodeAge{15}"),
-    ("recording: color points on the left pixel", LOOK, "kB / 4 * (sum_b[2 * x] + sum_b[2 * x + 1])", "kB / 2 * sum_b[2 * x]"),
+    ("recording: color points on the left pixel", LOOK, "S(evens(a, b) + odds(a, b)); };", "S(evens(a, b) << 1); };"),
 ]
 
 

@@ -194,6 +194,15 @@ inline S zip_high(S a, S b) {
     return __builtin_shufflevector(a, b, 4, 12, 5, 13, 6, 14, 7, 15);
 #endif
 }
+// a, then b as bytes. They must be from 0 to 255
+using Bytes = uint8_t __attribute__((vector_size(kLanes * 4)));
+inline Bytes to_bytes(S a, S b) {
+#if defined(__AVX2__)
+    return Bytes(_mm256_permute4x64_epi64(_mm256_packus_epi16(__m256i(a), __m256i(b)), 0xD8));
+#else
+    return __builtin_shufflevector(Bytes(a), Bytes(b), 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
+#endif
+}
 // Whole numbers back into V: the lower half of a, the upper one
 inline V widen_low(S a) {
 #if defined(__AVX2__)
@@ -220,7 +229,9 @@ inline T evens(T a, T b) {
 }
 template <class T>
 inline T odds(T a, T b) {
-    if constexpr (sizeof(T) == 32) return __builtin_shufflevector(a, b, 1, 3, 5, 7, 9, 11, 13, 15);
+    if constexpr (std::is_same_v<T, S> && kLanes == 8) return __builtin_shufflevector(a, b, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31);
+    else if constexpr (std::is_same_v<T, S>) return __builtin_shufflevector(a, b, 1, 3, 5, 7, 9, 11, 13, 15);
+    else if constexpr (sizeof(T) == 32) return __builtin_shufflevector(a, b, 1, 3, 5, 7, 9, 11, 13, 15);
     else return __builtin_shufflevector(a, b, 1, 3, 5, 7);
 }
 
