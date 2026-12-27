@@ -5,15 +5,14 @@
 #include <cmath>
 
 #include "analog/math.h"
+#include "analog/simd.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
-
-constexpr int kBandTaps = 21, kLowTaps = 17;
 
 // Sample out[k] corresponds to in[k]
 void fir(const float *in, const std::vector<float> &taps, float *out, int n) {
-    std::fill(out, out + n, 0.f);
     convolve(in - taps.size() / 2, taps.data(), taps.size(), 1, out, static_cast<size_t>(n));
 }
 
@@ -26,21 +25,23 @@ void Colour::start(const Standard &s) {
     for (int j = 0; j < kBandTaps; j++)
         band_taps_[static_cast<size_t>(j)] *= static_cast<float>(2 * std::cos(kTurn * cycle * (j - kBandTaps / 2)));
     low_taps_ = low_pass(kLowTaps, 1.1 / kGridMhz, 2.5);
-    for (size_t k = 0; k < cos_.size(); k++) {
-        cos_[k] = static_cast<float>(std::cos(kTurn * cycle * static_cast<double>(k)));
-        sin_[k] = static_cast<float>(std::sin(kTurn * cycle * static_cast<double>(k)));
+    const auto cosine = [cycle](size_t k) { return std::cos(kTurn * cycle * static_cast<double>(k)); };
+    const auto sine = [cycle](size_t k) { return std::sin(kTurn * cycle * static_cast<double>(k)); };
+    for (size_t k = 0; k < 2 * cos_[0].size(); k++) {
+        const size_t at = static_cast<size_t>(s.active - kEdge) + k;
+        cos_[k % 2][k / 2] = static_cast<float>(cosine(at)), sin_[k % 2][k / 2] = static_cast<float>(sine(at));
     }
     // Burst = a·cos + b·sin + level. Plain correlation is off by 2°, because the window holds a non-integer number of periods,
     // so the coefficients come from least squares.
     burst_from_ = static_cast<size_t>(std::lround(s.burst_us * kGridMhz)) + 4;  // middle of the burst
     double mc = 0, ms = 0, cc = 0, cs = 0, ss = 0;
-    for (size_t k = 0; k < kBurst; k++) mc += cos_[burst_from_ + k] / double{kBurst}, ms += sin_[burst_from_ + k] / double{kBurst};
+    for (size_t k = 0; k < kBurst; k++) mc += cosine(burst_from_ + k) / double{kBurst}, ms += sine(burst_from_ + k) / double{kBurst};
     for (size_t k = 0; k < kBurst; k++) {
-        const double c = cos_[burst_from_ + k] - mc, q = sin_[burst_from_ + k] - ms;
+        const double c = cosine(burst_from_ + k) - mc, q = sine(burst_from_ + k) - ms;
         cc += c * c, cs += c * q, ss += q * q;
     }
     for (size_t k = 0; k < kBurst; k++) {
-        const double c = cos_[burst_from_ + k] - mc, q = sin_[burst_from_ + k] - ms, d = cc * ss - cs * cs;
+        const double c = cosine(burst_from_ + k) - mc, q = sine(burst_from_ + k) - ms, d = cc * ss - cs * cs;
         burst_re_[k] = static_cast<float>((ss * c - cs * q) / d), burst_im_[k] = static_cast<float>((cs * c - cc * q) / d);
     }
     turns_ = std::fmod(cycle * s.samples, 1.0);
@@ -128,48 +129,57 @@ void Colour::split(const GridLine &line, const GridLine *above, const GridLine *
         last_number_ = -10;
         return;
     }
-    constexpr int kEdge = kLowTaps / 2, kSpan = kWidth + 2 * kEdge;
-    std::array<float, kSpan> chroma;
+    constexpr size_t kSpan = kWidth + 2 * kEdge;
+    static_assert(kSpan % (2 * kLanes) == 0);
+    alignas(32) std::array<float, kSpan> chroma;
     const float *const b = line.band.data() + kPad + standard_->active - kEdge;
-    std::copy_n(b, kSpan, chroma.begin());
-
     if (comb && (above || below)) {
         // In the adjacent line color has the opposite sign and luma the same. The neighbor that is more similar gets more weight.
         const float *const up = (above ? above : below)->band.data() + kPad + standard_->active - kEdge;
         const float *const down = (below ? below : above)->band.data() + kPad + standard_->active - kEdge;
-        std::array<float, kSpan + 8> du{}, dd{};
-        for (int k = 0; k < kSpan; k++) {
-            const auto at = static_cast<size_t>(k + 4);
-            du[at] = std::min(std::fabs(b[k] + up[k]), std::fabs(b[k] - up[k]));
-            dd[at] = std::min(std::fabs(b[k] + down[k]), std::fabs(b[k] - down[k]));
+        constexpr size_t kAround = 9;
+        alignas(32) std::array<float, kSpan + kAround - 1> du{}, dd{};
+        for (size_t k = 0; k < kSpan; k += kLanes) {
+            const V here = load(b + k), u = load(up + k), d = load(down + k);
+            store(&du[k + kAround / 2], least(size_of(here + u), size_of(here - u)));
+            store(&dd[k + kAround / 2], least(size_of(here + d), size_of(here - d)));
         }
-        for (int k = 0; k < kSpan; k++) {
-            float u = 1, d = 1;  // IRE: on flat areas both neighbors are equally good
-            for (int j = 0; j < 9; j++) u += du[static_cast<size_t>(k + j)], d += dd[static_cast<size_t>(k + j)];
-            const float neighbour = (d * d * up[k] + u * u * down[k]) / (u * u + d * d);
-            chroma[static_cast<size_t>(k)] = 0.5f * (b[k] - neighbour);
+        for (size_t k = 0; k < kSpan; k += kLanes) {
+            V u = all(1), d = all(1);  // IRE: on flat areas both neighbors are equally good
+            for (size_t j = 0; j < kAround; j++) u += load(&du[k + j]), d += load(&dd[k + j]);
+            u *= u, d *= d;
+            const V neighbour = (d * load(up + k) + u * load(down + k)) / (u + d);
+            store(&chroma[k], 0.5f * (load(b + k) - neighbour));
         }
+    } else {
+        std::copy_n(b, kSpan, chroma.begin());
     }
-    for (int k = 0; k < kWidth; k++) out.y[static_cast<size_t>(k)] = x[k] - chroma[static_cast<size_t>(k + kEdge)];
+    for (size_t k = 0; k < kWidth; k += kLanes) store(&out.y[k], load(x + k) - load(&chroma[k + kEdge]));
 
     // Synchronous detector: (V - jU) rotated to the phase of the line
-    std::array<float, kSpan> re, im;
-    const float *const c = cos_.data() + standard_->active - kEdge, *const s = sin_.data() + standard_->active - kEdge;
-    for (size_t k = 0; k < kSpan; k++) re[k] = chroma[k] * c[k], im[k] = -chroma[k] * s[k];
-    std::array<float, kWidth> i, q;
-    fir(re.data() + kEdge, low_taps_, i.data(), kWidth);
-    fir(im.data() + kEdge, low_taps_, q.data(), kWidth);
+    alignas(32) std::array<Half, 2> re, im;
+    for (size_t k = 0; k < re[0].size(); k += kLanes) {
+        const V low = load(&chroma[2 * k]), high = load(&chroma[2 * k + kLanes]), even = evens(low, high), odd = odds(low, high);
+        store(&re[0][k], even * load(&cos_[0][k])), store(&im[0][k], -even * load(&sin_[0][k]));
+        store(&re[1][k], odd * load(&cos_[1][k])), store(&im[1][k], -odd * load(&sin_[1][k]));
+    }
+    std::array<float, kColours> i, q;
+    const auto narrow_band = [&](const std::array<Half, 2> &in, float *filtered) {
+        convolve(in[0].data(), low_taps_.data(), kLowTaps / 2 + 1, 2, filtered, kColours);
+        convolve(in[1].data(), low_taps_.data() + 1, kLowTaps / 2, 2, filtered, kColours, true);
+    };
+    narrow_band(re, i.data()), narrow_band(im, q.data());
     const float gain = 2 * std::clamp(standard_->burst_ire / std::max(size_, 1e-3f), 0.4f, 3.f);
     // The burst is averaged four times longer than the color filter passes; adjacent lines reduce the noise
     noise_ = 0.5f * gain * std::sqrt(spread_) * (comb ? 1.2f : 1.4f);
     const float pr = line.phase.real() * gain, pi = line.phase.imag() * gain, sign = line.v_sign;
-    for (size_t k = 0; k < kWidth; k++) {
+    for (size_t k = 0; k < kColours; k++) {
         out.v[k] = (i[k] * pr + q[k] * pi) * sign;
         out.u[k] = i[k] * pi - q[k] * pr;
     }
     if (standard_->pal) {  // the phase error in adjacent lines is opposite: the average removes it
         const bool follows = last_number_ == line.number - 1;
-        for (size_t k = 0; k < kWidth; k++) {
+        for (size_t k = 0; k < kColours; k++) {
             const float u = out.u[k], v = out.v[k];
             out.u[k] = follows ? 0.5f * (u + last_.u[k]) : u, out.v[k] = follows ? 0.5f * (v + last_.v[k]) : v;
             last_.u[k] = u, last_.v[k] = v;

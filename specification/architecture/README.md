@@ -84,8 +84,8 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 | Specks | Only in the normal mode: Viterbi makes almost no extra turns |
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
-| Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines |
-| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX |
+| Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
+| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.

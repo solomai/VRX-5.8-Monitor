@@ -6,8 +6,10 @@
 #include <limits>
 
 #include "analog/front_end.h"
+#include "analog/simd.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
 
 constexpr float kHole = 1e9f;  // no sample
@@ -26,10 +28,24 @@ void Samples::forget(int64_t before) {
 }
 
 void LineSearch::push(const float *x, size_t n) {
-    for (size_t k = 0; k < n; k++) {
-        sum_ += x[k];
+    size_t k = 0;
+    const auto one = [&] {
+        sum_ += x[k++];
         if (++part_ == kStep) data_.push_back(sum_ / kStep), sum_ = 0, part_ = 0;
+    };
+    while (part_ && k < n) one();
+    size_t made = data_.size();
+    constexpr size_t kGroup = kStep * kLanes;
+    data_.resize(made + (n - k) / kGroup * kLanes);
+    for (; k + kGroup <= n; k += kGroup, made += kLanes) {
+        V steps[kLanes];
+        for (size_t s = 0; s < kLanes; s++) {
+            steps[s] = load(x + k + s * kStep);
+            if constexpr (kLanes < kStep) steps[s] += load(x + k + s * kStep + kLanes);
+        }
+        store(&data_[made], totals(steps) / static_cast<float>(kStep));
     }
+    while (k < n) one();
     if (data_.size() > 2 * kKeep) {
         const size_t gone = data_.size() - kKeep;
         data_.erase(data_.begin(), data_.begin() + static_cast<std::ptrdiff_t>(gone));

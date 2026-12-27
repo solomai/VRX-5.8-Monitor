@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 
 #if defined(__AVX2__)
 #include <immintrin.h>
@@ -138,10 +139,83 @@ inline V totals(const V (&rows)[kLanes]) {
 #endif
 }
 
+// 16-bit fixed point: |a - b|; a + b that stops at the limits; a · b with b in units of 2⁻¹⁵, rounded
+inline S distance(S a, S b) {
+#if defined(__AVX2__)
+    return S(_mm256_abs_epi16(__m256i(a - b)));
+#elif defined(__aarch64__)
+    return S(vabdq_s16(a, b));
+#else
+    return a > b ? a - b : b - a;
+#endif
+}
+inline S add_within(S a, S b) {
+#if defined(__AVX2__)
+    return S(_mm256_adds_epi16(__m256i(a), __m256i(b)));
+#elif defined(__aarch64__)
+    return S(vqaddq_s16(a, b));
+#elif defined(__SSE4_1__)
+    return S(_mm_adds_epi16(__m128i(a), __m128i(b)));
+#else
+    for (size_t k = 0; k < 2 * kLanes; k++) {
+        const int sum = a[k] + b[k];
+        a[k] = static_cast<int16_t>(sum < -32768 ? -32768 : sum > 32767 ? 32767 : sum);
+    }
+    return a;
+#endif
+}
+inline S part_of(S a, S b) {
+#if defined(__AVX2__)
+    return S(_mm256_mulhrs_epi16(__m256i(a), __m256i(b)));
+#elif defined(__aarch64__)
+    return S(vqrdmulhq_s16(a, b));
+#elif defined(__SSE4_1__)
+    return S(_mm_mulhrs_epi16(__m128i(a), __m128i(b)));
+#else
+    for (size_t k = 0; k < 2 * kLanes; k++) a[k] = static_cast<int16_t>((a[k] * b[k] + (1 << 14)) >> 15);
+    return a;
+#endif
+}
+
+// The elements of a and b in turn: from the lower half of both, from the upper one
+inline S zip_low(S a, S b) {
+#if defined(__AVX2__)
+    const __m256i x = _mm256_unpacklo_epi16(__m256i(a), __m256i(b)), y = _mm256_unpackhi_epi16(__m256i(a), __m256i(b));
+    return S(_mm256_permute2x128_si256(x, y, 0x20));
+#else
+    return __builtin_shufflevector(a, b, 0, 8, 1, 9, 2, 10, 3, 11);
+#endif
+}
+inline S zip_high(S a, S b) {
+#if defined(__AVX2__)
+    const __m256i x = _mm256_unpacklo_epi16(__m256i(a), __m256i(b)), y = _mm256_unpackhi_epi16(__m256i(a), __m256i(b));
+    return S(_mm256_permute2x128_si256(x, y, 0x31));
+#else
+    return __builtin_shufflevector(a, b, 4, 12, 5, 13, 6, 14, 7, 15);
+#endif
+}
+// Whole numbers back into V: the lower half of a, the upper one
+inline V widen_low(S a) {
+#if defined(__AVX2__)
+    return V(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_castsi256_si128(__m256i(a)))));
+#else
+    return __builtin_convertvector(__builtin_convertvector(__builtin_shufflevector(a, a, 0, 1, 2, 3), N), V);
+#endif
+}
+inline V widen_high(S a) {
+#if defined(__AVX2__)
+    return V(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(__m256i(a), 1))));
+#else
+    return __builtin_convertvector(__builtin_convertvector(__builtin_shufflevector(a, a, 4, 5, 6, 7), N), V);
+#endif
+}
+
 // Every second element of a and b in a row, V or N: the first, the third and so on; the rest
 template <class T>
 inline T evens(T a, T b) {
-    if constexpr (sizeof(T) == 32) return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14);
+    if constexpr (std::is_same_v<T, S> && kLanes == 8) return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
+    else if constexpr (std::is_same_v<T, S>) return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14);
+    else if constexpr (sizeof(T) == 32) return __builtin_shufflevector(a, b, 0, 2, 4, 6, 8, 10, 12, 14);
     else return __builtin_shufflevector(a, b, 0, 2, 4, 6);
 }
 template <class T>

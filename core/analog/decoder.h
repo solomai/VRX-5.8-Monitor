@@ -49,7 +49,10 @@ private:
     const std::function<void(const Rows &)> sink_;
     Hints &hints_;
     vrx_picture options_{};
-    std::vector<float> kernel_;  // kPhases × kTaps
+    struct alignas(64) Taps {
+        std::array<float, kTaps> h;
+    };
+    std::vector<Taps> kernel_;  // for each of kPhases
     Samples samples_;
     LineSearch search_;
     int64_t searched_ = 0;
@@ -59,7 +62,7 @@ private:
     Colour colour_;
     Picture picture_;
     std::array<GridLine, kLines> lines_;
-    Yuv yuv_;
+    Yuv yuv_{};
     float noise_ = 0;
     int poor_ = 0;  // lines in a row without reliable sync
     std::vector<int64_t> gone_;  // starts of the parts without a carrier

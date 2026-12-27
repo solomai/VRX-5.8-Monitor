@@ -29,7 +29,8 @@ struct Screen {
         for (int row = fields % 2; row < 576; row += 2) {
             for (size_t k = 0; k < kWidth; k++) {
                 const Ire p = scene(row, static_cast<double>(k));
-                line->y[k] = p.y + luma * noise(), line->u[k] = p.u + colour * noise(), line->v[k] = p.v + colour * noise();
+                line->y[k] = p.y + luma * noise();
+                if (k % 2 == 0) line->u[k / 2] = p.u + colour * noise(), line->v[k / 2] = p.v + colour * noise();
             }
             picture.row(row, *line, luma, colour, true);
         }
@@ -51,7 +52,7 @@ TEST("noise filter: less noise, letters and faint detail stay") {
     within("noise left on a flat field", left([](int, double) { return Ire{50}; }, 1), 0.62);
     within("noise and blur on letters", left([](int row, double x) { return Ire{letter(row, x) ? 90.f : 30.f}; }, 2), 0.64);
 
-    const auto stripes = [](double x) { return std::fmod(x, 180) < 90 ? 25.f : -5.f; };
+    const auto stripes = [](double x) { return 10 + 15 * static_cast<float>(std::tanh(10 * std::sin(kTurns * x / 180))); };  // no sharper than the color band lets through
     Screen colour(on, 3);
     colour.field([&](int, double x) { return Ire{50, 0, stripes(x)}; }, 1, kNoise);
     Error red;
@@ -81,6 +82,17 @@ TEST("smooth lines: full sharpness where still, no combing where moving") {
     // A known defect, so there is no limit: it would call the defect normal. The line of the previous field stays on screen
     std::printf("  thin fast line, known to leave a trace, no limit     %7.3f\n",
                 between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 90) < 5 ? 80.f : 20.f}; }, 5));
+}
+
+TEST("far outside the scale: white stays white, black stays black") {  // a weak signal with shallow sync looks like this
+    Screen s({.smooth_lines = 1, .noise_filter = 1}, 1);
+    const Scene scene = [](int, double x) { return Ire{std::fmod(x, 90) < 45 ? 5000.f : -5000.f}; };
+    for (int f = 0; f < 3; f++) s.field(scene, 1);
+    int wrong = 0;
+    for (int row = 20; row < 560; row++)
+        for (int x = 45; x < 675; x++)
+            if (x % 45 > 6 && x % 45 < 39) wrong += s.frame.at(row, x) != (x % 90 < 45 ? 255 : 0);
+    CHECK(wrong == 0);
 }
 
 TEST("auto levels: a dim camera gets brighter, a normal and a dark scene stay") {
@@ -143,21 +155,22 @@ TEST("color: no false color on fine detail, true hue, sharp edges") {
         Error e;
         const double near = (s->subcarrier_mhz - 0.3) / kGridMhz;  // vertical stripes almost as fine as the subcarrier
         lines(*s, 1, 0, [&](int x) { return Ire{50 + 15 * static_cast<float>(std::cos(kTurns * near * x))}; }, [&](const Yuv &o) {
-            for (size_t k = 60; k < 660; k++) e.add(std::hypot(o.u[k], o.v[k]));
+            for (size_t k = 30; k < 330; k++) e.add(std::hypot(o.u[k], o.v[k]));
         });
         within(s->pal ? "PAL: false color, IRE" : "NTSC: false color, IRE", e.rms(), s->pal ? 0.45 : 0.6);
     }
     Error hue;
     lines(kPal, 2, 15. / 360, [](int) { return Ire{50, 20, 15}; }, [&](const Yuv &o) {
         double u = 0, v = 0;
-        for (size_t k = 60; k < 660; k++) u += static_cast<double>(o.u[k]), v += static_cast<double>(o.v[k]);
+        for (size_t k = 30; k < 330; k++) u += static_cast<double>(o.u[k]), v += static_cast<double>(o.v[k]);
         hue.add((std::atan2(v, u) - std::atan2(15, 20)) / kTurns * 360);
     });
     within("PAL: hue when the phase is 15° off, degrees", hue.rms(), 3);
 
     std::array<double, kWidth> mean{};
     lines(kPal, 3, 0, [](int x) { return Ire{50, x < 360 ? -20.f : 20.f}; }, [&](const Yuv &o) {
-        for (size_t k = 0; k < kWidth; k++) mean[k] += static_cast<double>(o.u[k]);
+        for (size_t c = 1; c + 2 < kColours; c++)  // as it is shown
+            mean[2 * c] += static_cast<double>(o.u[c]), mean[2 * c + 1] += static_cast<double>(9 * (o.u[c] + o.u[c + 1]) - o.u[c - 1] - o.u[c + 2]) / 16;
     });
     const auto reaches = [&](double share) {  // where the edge passes this share of its height
         const double level = mean[200] + share * (mean[520] - mean[200]);
