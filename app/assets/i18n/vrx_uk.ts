@@ -471,16 +471,8 @@
         <translation>Відео</translation>
     </message>
     <message>
-        <source>Videos / VRX</source>
-        <translation>Відео / VRX</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Скріншоти</translation>
-    </message>
-    <message>
-        <source>Pictures / VRX</source>
-        <translation>Фото / VRX</translation>
     </message>
     <message>
         <source>Reception</source>

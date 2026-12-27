@@ -470,16 +470,8 @@
         <translation>Video</translation>
     </message>
     <message>
-        <source>Videos / VRX</source>
-        <translation>Videor / VRX</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Skärmbilder</translation>
-    </message>
-    <message>
-        <source>Pictures / VRX</source>
-        <translation>Bilder / VRX</translation>
     </message>
     <message>
         <source>Reception</source>

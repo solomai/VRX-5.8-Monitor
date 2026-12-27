@@ -469,16 +469,8 @@
         <translation>Videó</translation>
     </message>
     <message>
-        <source>Videos / VRX</source>
-        <translation>Videók / VRX</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Képernyőképek</translation>
-    </message>
-    <message>
-        <source>Pictures / VRX</source>
-        <translation>Képek / VRX</translation>
     </message>
     <message>
         <source>Reception</source>

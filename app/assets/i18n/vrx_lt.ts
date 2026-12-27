@@ -471,16 +471,8 @@
         <translation>Vaizdo įrašai</translation>
     </message>
     <message>
-        <source>Videos / VRX</source>
-        <translation>Vaizdo įrašai / VRX</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Ekrano kopijos</translation>
-    </message>
-    <message>
-        <source>Pictures / VRX</source>
-        <translation>Paveikslėliai / VRX</translation>
     </message>
     <message>
         <source>Reception</source>

@@ -471,16 +471,8 @@
         <translation>Video</translation>
     </message>
     <message>
-        <source>Videos / VRX</source>
-        <translation>Video / VRX</translation>
-    </message>
-    <message>
         <source>Screenshots</source>
         <translation>Ekrānuzņēmumi</translation>
-    </message>
-    <message>
-        <source>Pictures / VRX</source>
-        <translation>Attēli / VRX</translation>
     </message>
     <message>
         <source>Reception</source>

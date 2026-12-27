@@ -12,8 +12,7 @@ Rectangle {
         const parts = path.split("/").filter(p => p)
         return parts.slice(-2).join(" / ")
     }
-    // Windows default folders and Ubuntu file managers show names in the user's language, while on Android they are always English
-    function place(own, usual, title) { return own ? short(Host.folderName(own)) : Host.dialogs ? title : short(usual) }
+    function place(folder) { return short(Host.folderName(folder)) }   // the name on the disk: it does not depend on the app language
     MouseArea { anchors.fill: parent }
 
     Item {
@@ -81,8 +80,8 @@ Rectangle {
                 Segmented { even: false; pad: 16; options: [qsTr("Off")].concat(Store.leads.slice(1)); current: Store.leads.indexOf(Store.prerec); onChosen: i => Store.prerec = Store.leads[i] }
             }
             Label { visible: Store.prerec > 0; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: Theme.small; color: Theme.muted; text: qsTr("Recording will start %1 s before you press the button").arg(Store.prerec) }
-            LinkRow { enabled: Host.folders; text: qsTr("Video"); value: panel.place(Store.videoDir, Host.videos, qsTr("Videos / VRX")); onClicked: folders.pick(true) }
-            LinkRow { enabled: Host.folders; text: qsTr("Screenshots"); value: panel.place(Store.shotDir, Host.shots, qsTr("Pictures / VRX")); onClicked: folders.pick(false) }
+            LinkRow { enabled: Host.folders; text: qsTr("Video"); value: panel.place(Store.recorder.video); onClicked: folders.pick(true) }
+            LinkRow { enabled: Host.folders; text: qsTr("Screenshots"); value: panel.place(Store.recorder.shots); onClicked: folders.pick(false) }
 
             Head { text: qsTr("Reception") }
             SetRow { title: qsTr("Auto search every, s") }
