@@ -345,17 +345,17 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 
 ### CPU load
 
-`vrx-cli` with the simulator, 40 MS/s, the process limited to four logical cores. No losses (Q6).
+`vrx-cli` with the simulator, 40 MS/s, the process limited to four logical cores. No losses (Q6). The simulator itself takes 0.25 of these.
 
 | Reception | Cores |
 |---|:-:|
-| One antenna, decoder settings off, 30 dB | 0.54 |
-| Two antennas, all settings, 30 dB | 0.75 |
-| Same, 2 dB: “Weak signal” is working | 1.01 |
+| One antenna, decoder settings off, 30 dB | 0.38 |
+| Two antennas, all settings, 30 dB | 0.47 |
+| Same, 2 dB: “Weak signal” is working | 0.62 |
 | Recording on the graphics card (NVENC) | + up to 0.1 |
 | Recording on the CPU (x264) | + 0.6 |
 
-`demod` takes the most: 0.50 core. With 128-bit registers, as in ARM, the same PC spends 0.85 on it, so a phone may have no margin. The app with its window takes 0.8–1.0 core.
+Demodulation in the “Weak signal” mode takes the most: 0.21 core. With 128-bit registers, as in ARM, the same PC spends 0.43 on it and 0.12 on decoding, so a phone should have a margin. The app with its window takes 0.65 core at 30 dB, 0.17 of it for drawing.
 
 ### Weak signal
 
