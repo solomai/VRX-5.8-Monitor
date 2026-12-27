@@ -291,7 +291,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | `log_test`, `setup_test`, `core_test` | The log without personal data; `vrx-setup` for Ubuntu on a substitute file system; the ABI |
 
 - **Quality** is an error from the known truth of a generated scene, with an upper limit only: a better result never fails. A known defect is printed without a limit, so that the test does not call it normal.
-- **`tests/mutants.py`** breaks the core in almost a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.
+- **`tests/mutants.py`** breaks the core in a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.
 - **`tests/speed.py`** compares how much CPU each stage takes now and in `main`. By hand only: a time limit in a test would fail at random.
 - **`tests/sanitize.py`** runs the tests with the compiler's checks of memory and data races. By hand, on Ubuntu or in WSL.
 
