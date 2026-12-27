@@ -218,10 +218,10 @@ TEST("the channel filter and the line search do not depend on how the stream is 
         const double step = 0.0137;
         ChannelFilter whole(rate), split(rate);
         Iq all, part;
-        whole.process(words.data(), words.size(), true, 0.3, step, all);
+        whole.process(words.data(), words.size(), VRX_ANTENNA_B, 0.3, step, all);
         std::vector<float> i, q;
         for (size_t at = 0, n = 2; at < words.size(); at += n, n = std::min(words.size() - at, (n * 3 % 5000 + 2) & ~size_t{1})) {
-            split.process(words.data() + at, n, true, 0.3 + step * static_cast<double>(at), step, part);
+            split.process(words.data() + at, n, VRX_ANTENNA_B, 0.3 + step * static_cast<double>(at), step, part);
             i.insert(i.end(), part.i.begin(), part.i.end()), q.insert(q.end(), part.q.begin(), part.q.end());
         }
         CHECK(all.size() == words.size() / (rate > 30e6 ? 2 : 1) && i.size() == all.size() && q.size() == all.size());

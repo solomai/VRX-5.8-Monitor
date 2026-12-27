@@ -6,7 +6,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <type_traits>
 #include <vector>
+
+#include "analog/simd.h"
 
 namespace vrx::analog {
 
@@ -36,17 +39,29 @@ inline void turn_to(uint32_t phase, float &c, float &s) {
     s = minus ? -y : y;
 }
 
-// out[m] += Σ taps[j] · in[m + j]
-inline void convolve(const float *in, const float *taps, size_t count, size_t taps_step, float *out, size_t n) {
-    size_t j = 0;
-    for (; j + 4 <= count; j += 4) {
-        const float a = taps[j * taps_step], b = taps[(j + 1) * taps_step], c = taps[(j + 2) * taps_step], d = taps[(j + 3) * taps_step];
-        const float *const x = in + j;
-        for (size_t m = 0; m < n; m++) out[m] += a * x[m] + b * x[m + 1] + c * x[m + 2] + d * x[m + 3];
-    }
-    for (; j < count; j++) {
-        const float a = taps[j * taps_step];
-        for (size_t m = 0; m < n; m++) out[m] += a * in[m + j];
+// out[m] = Σ taps[j · taps_step] · in[m + j], or added to what is already in out
+inline void convolve(const float *in, const float *taps, size_t count, size_t taps_step, float *out, size_t n, bool add = false) {
+    using namespace simd;
+    size_t m = 0;
+    // The sums of one part stay in registers: eight of them fit, together with the coefficient
+    const auto part = [&]<size_t kSums>(std::integral_constant<size_t, kSums>) {
+        for (; m + kSums * kLanes <= n; m += kSums * kLanes) {
+            V sums[kSums] = {};
+            if (add)
+                for (size_t r = 0; r < kSums; r++) sums[r] = load(out + m + r * kLanes);
+            for (size_t j = 0; j < count; j++) {
+                const V tap = all(taps[j * taps_step]);
+                for (size_t r = 0; r < kSums; r++) sums[r] += tap * load(in + m + j + r * kLanes);
+            }
+            for (size_t r = 0; r < kSums; r++) store(out + m + r * kLanes, sums[r]);
+        }
+    };
+    part(std::integral_constant<size_t, 8>{});
+    part(std::integral_constant<size_t, 1>{});
+    for (; m < n; m++) {
+        float sum = add ? out[m] : 0;
+        for (size_t j = 0; j < count; j++) sum += taps[j * taps_step] * in[m + j];
+        out[m] = sum;
     }
 }
 

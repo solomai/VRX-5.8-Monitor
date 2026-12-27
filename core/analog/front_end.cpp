@@ -6,146 +6,188 @@
 #include <cstring>
 
 #include "analog/math.h"
+#include "analog/simd.h"
 #include "source/bank.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
 
 // Half of the channel band. Peak white (+4 MHz) together with the color subcarrier (4.43 MHz) still passes.
 constexpr double kHalfBandMhz = 9;
-constexpr size_t kBlock = 512;  // at a time, to stay in cache
+// The weights of the receivers come from the last samples of every block, for which each receiver goes through the filter
+// separately. That is enough: they are averaged over many blocks, and on a usable signal the loss is below 0.05 dB
+constexpr size_t kListen = 64;
 // Below this there is no picture anymore: carrier to noise. The narrow band of the weak signal mode sees deeper.
 constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
 
-inline float component(uint64_t w, int shift) {  // 12 bits, signed
-    return static_cast<float>(static_cast<int32_t>(static_cast<uint32_t>(w >> shift) << 20) >> 20);
+// Receivers in the words, bank.h. Every value is 2²⁰ times larger: this way it costs one operation less
+constexpr float kUnit = 1.f / (1 << 20);
+struct Received {
+    V ai, aq, bi, bq;
+};
+inline Received unpack(const uint64_t *words) {
+    using W = uint64_t __attribute__((vector_size(sizeof(V))));
+    W w[2];
+    std::memcpy(w, words, sizeof w);
+    const auto low = [](W x, W y) { return evens(reinterpret_cast<N>(x), reinterpret_cast<N>(y)); };  // halves of the words
+    const N a = low(w[0], w[1]), b = low(w[0] >> 24, w[1] >> 24);
+    const auto real = [](N x) { return __builtin_convertvector(x << 20, V); };
+    const auto imaginary = [](N x) { return __builtin_convertvector(x >> 12 << 20, V); };
+    return {real(a), imaginary(a), real(b), imaginary(b)};
 }
 
-// Frequency shift: the reference oscillation in parts, to get by with multiplications
-void rotate(float *i, float *q, size_t count, double turns, double step) {
-    constexpr size_t kBlock = 64;
-    std::array<float, kBlock> c, s;
-    for (size_t k = 0; k < kBlock; k++) {
-        c[k] = static_cast<float>(std::cos(kTurn * step * static_cast<double>(k)));
-        s[k] = static_cast<float>(std::sin(kTurn * step * static_cast<double>(k)));
-    }
-    for (size_t at = 0; at < count; at += kBlock) {
-        const double a = kTurn * std::fmod(turns + step * static_cast<double>(at), 1.0);
-        const auto c0 = static_cast<float>(std::cos(a)), s0 = static_cast<float>(std::sin(a));
-        const size_t n = std::min(kBlock, count - at);
-        float *const x = i + at, *const y = q + at;
-        for (size_t k = 0; k < n; k++) {
-            const float cr = c0 * c[k] - s0 * s[k], ci = c0 * s[k] + s0 * c[k];
-            const float re = x[k] * cr - y[k] * ci;
-            y[k] = x[k] * ci + y[k] * cr;
-            x[k] = re;
-        }
-    }
-}
+inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog::kTurn * std::fmod(turns, 1.0)); }
 
 }  // namespace
 
 ChannelFilter::ChannelFilter(double sample_rate) : halve_(sample_rate > 30e6) {
     const auto h = low_pass(kTaps, kHalfBandMhz * 1e6 / sample_rate, 3.5);
     std::copy(h.begin(), h.end(), taps_.begin());
-    in_.resize(kKeep);
+    cos_.fill(1), sin_.fill(0);
     cut();
 }
 
 void ChannelFilter::cut() {
-    std::fill(in_.i.begin(), in_.i.end(), 0.f);
-    std::fill(in_.q.begin(), in_.q.end(), 0.f);
+    i_.fill(0), q_.fill(0);
+    combiner_.cut();
 }
 
-void ChannelFilter::filter(const std::vector<float> &in, size_t count, std::vector<float> &out) {
-    const size_t n = halve_ ? count / 2 : count;
-    out.assign(n, 0.f);
-    if (halve_) {
-        const size_t half = (kKeep + count) / 2;
-        even_.resize(half + 1), odd_.resize(half + 1);
-        for (size_t m = 0; m < half; m++) even_[m] = in[2 * m], odd_[m] = in[2 * m + 1];
-        for (size_t at = 0; at < n; at += kBlock) {
-            const size_t part = std::min(kBlock, n - at);
-            convolve(even_.data() + at, taps_.data(), kTaps / 2 + 1, 2, out.data() + at, part);
-            convolve(odd_.data() + at, taps_.data() + 1, kTaps / 2, 2, out.data() + at, part);
+void ChannelFilter::tune(double turns_step) {
+    if (turns_step == step_) return;
+    step_ = turns_step;
+    const std::complex<double> one = phasor(step_);
+    std::complex<double> phase = 1;
+    for (size_t k = 0; k < kTurn; k++, phase *= one) cos_[k] = static_cast<float>(phase.real()), sin_[k] = static_cast<float>(phase.imag());
+    next_ = phase;
+}
+
+// Whole groups of kLanes, so words, i and q need room up to a multiple of it. phase: of the reference oscillation, moves on
+template <bool kBoth>
+void ChannelFilter::mix(const uint64_t *words, size_t count, const Share &a, const Share &b, std::complex<double> &phase, float *i, float *q) const {
+    for (size_t at = 0; at < count; at += kTurn, phase *= next_) {
+        // The signal is multiplied by the conjugate of the weight and by the reference oscillation
+        const std::complex<float> p(phase);
+        const auto from = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnit; };
+        const auto along = [&](const Share &s) { return std::conj(s.step) * p * kUnit; };
+        const auto ramp = [](float x, float step) {
+            V v = all(x);
+            for (size_t k = 0; k < kLanes; k++) v[k] += step * static_cast<float>(k);
+            return v;
+        };
+        const std::complex<float> fa = from(a), sa = along(a), fb = from(b), sb = along(b);
+        V ar = ramp(fa.real(), sa.real()), ax = ramp(fa.imag(), sa.imag()), br = ramp(fb.real(), sb.real()), bx = ramp(fb.imag(), sb.imag());
+        const V sar = all(sa.real() * kLanes), sax = all(sa.imag() * kLanes), sbr = all(sb.real() * kLanes), sbx = all(sb.imag() * kLanes);
+        const size_t end = std::min(kTurn, count - at);
+        for (size_t k = 0; k < end; k += kLanes) {
+            const Received r = unpack(words + at + k);
+            V re = ar * r.ai - ax * r.aq, im = ar * r.aq + ax * r.ai;
+            if constexpr (kBoth) {
+                re += br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;
+                ar += sar, ax += sax, br += sbr, bx += sbx;
+            }
+            const V c = load(&cos_[k]), s = load(&sin_[k]);
+            store(i + at + k, re * c - im * s);
+            store(q + at + k, re * s + im * c);
         }
-    } else {
-        for (size_t at = 0; at < n; at += kBlock)
-            convolve(in.data() + at, taps_.data(), kTaps, 1, out.data() + at, std::min(kBlock, n - at));
     }
 }
 
-void ChannelFilter::process(const uint64_t *words, size_t count, bool path_b, double turns, double turns_step, Iq &out) {
-    in_.resize(kKeep + count);
-    float *const i = in_.i.data() + kKeep, *const q = in_.q.data() + kKeep;
-    if (path_b)
-        for (size_t k = 0; k < count; k++) i[k] = component(words[k], 24), q[k] = component(words[k], 36);
-    else
-        for (size_t k = 0; k < count; k++) i[k] = component(words[k], 0), q[k] = component(words[k], 12);
-    if (turns_step != 0) rotate(i, q, count, turns, turns_step);
-    filter(in_.i, count, out.i);
-    filter(in_.q, count, out.q);
-    std::copy(in_.i.end() - kKeep, in_.i.end(), in_.i.begin());
-    std::copy(in_.q.end() - kKeep, in_.q.end(), in_.q.begin());
+// in: kKeep previous samples, then the new ones
+void ChannelFilter::filter(const float *in, float *out, size_t n) {
+    if (!halve_) return convolve(in, taps_.data(), kTaps, 1, out, n);
+    const size_t half = kKeep / 2 + n;
+    for (size_t m = 0; m < half; m += kLanes) {
+        const V a = load(in + 2 * m), b = load(in + 2 * m + kLanes);
+        store(&even_[m], evens(a, b)), store(&odd_[m], odds(a, b));
+    }
+    convolve(even_.data(), taps_.data(), kTaps / 2 + 1, 2, out, n);
+    convolve(odd_.data(), taps_.data() + 1, kTaps / 2, 2, out, n, true);
 }
 
-void Combiner::process(Iq &a, const Iq &b) {
-    constexpr size_t kStep = 512;       // 25.6 µs
-    constexpr float kFollow = 0.2f;     // ~130 µs: fading on a moving drone is slower
-    const size_t n = a.size();
-    for (size_t at = 0; at < n; at += kStep) {
-        const size_t part = std::min(kStep, n - at);
-        float *const ai = a.i.data() + at, *const aq = a.q.data() + at;
-        const float *const bi = b.i.data() + at, *const bq = b.q.data() + at;
-        float pa = 0, pb = 0, re = 0, im = 0;
-        for (size_t k = 0; k < part; k++) {
-            pa += ai[k] * ai[k] + aq[k] * aq[k];
-            pb += bi[k] * bi[k] + bq[k] * bq[k];
-            re += ai[k] * bi[k] + aq[k] * bq[k];
-            im += aq[k] * bi[k] - ai[k] * bq[k];
-        }
-        const float scale = 1.f / static_cast<float>(part), follow = known_ ? kFollow : 1;
-        power_a_ += follow * (pa * scale - power_a_);
-        power_b_ += follow * (pb * scale - power_b_);
-        cross_ += follow * (C(re, im) * scale - cross_);
+// words, all: the block. There is something before its last samples for the filter to start from
+const Combiner::Weights &ChannelFilter::listen(const uint64_t *words, size_t all) {
+    const size_t count = kListen * (halve_ ? 2 : 1) + kKeep;
+    if (all < count) return combiner_.now();
+    words += all - count;
+    std::array<std::array<float, kListen>, 4> rails;
+    std::array<float, 2 * kListen + kKeep + kSpare> i, q;
+    // Each receiver separately: one of them with a weight of 0 in the same words costs nothing extra
+    std::complex<double> phase = 1;
+    mix<true>(words, count, {1}, {0}, phase, i.data(), q.data());
+    filter(i.data(), rails[0].data(), kListen), filter(q.data(), rails[1].data(), kListen);
+    phase = 1;
+    mix<true>(words, count, {0}, {1}, phase, i.data(), q.data());
+    filter(i.data(), rails[2].data(), kListen), filter(q.data(), rails[3].data(), kListen);
+    return combiner_.listen(rails[0].data(), rails[1].data(), rails[2].data(), rails[3].data(), kListen);
+}
 
-        // Principal eigenvector of the matrix [power_a, cross; cross*, power_b]
-        const float half = (power_a_ - power_b_) / 2, root = std::sqrt(half * half + std::norm(cross_));
-        C wa = half >= 0 ? C(half + root, 0) : cross_, wb = half >= 0 ? std::conj(cross_) : C(root - half, 0);
-        const float length = std::sqrt(std::norm(wa) + std::norm(wb));
-        if (length > 0) wa /= length, wb /= length;
-        else wa = 1, wb = 0;
-        // The common phase of the vector is arbitrary: take the one closest to the previous one, so the sum does not jump
-        if (known_) {
-            const C turn = wa * std::conj(weight_a_) + wb * std::conj(weight_b_);
-            const float size = std::abs(turn);
-            if (size > 1e-6f) wa *= std::conj(turn) / size, wb *= std::conj(turn) / size;
+void ChannelFilter::process(const uint64_t *words, size_t count, vrx_antenna antenna, double turns, double turns_step, Iq &out) {
+    tune(turns_step);
+    std::complex<double> phase = phasor(turns);
+    const size_t ratio = halve_ ? 2 : 1;
+    out.resize(count / ratio);
+    for (size_t at = 0; at < count; at += kBlock * ratio) {
+        const size_t n = std::min(kBlock * ratio, count - at);
+        const uint64_t *w = words + at;
+        std::array<uint64_t, 2 * kBlock + kLanes> padded;
+        if (n % kLanes) std::copy_n(w, n, padded.begin()), w = padded.data();
+        float *const i = i_.data() + kKeep, *const q = q_.data() + kKeep;
+        if (antenna == VRX_ANTENNA_COMBINED) {
+            const auto [a, b] = combiner_.now();
+            const bool known = combiner_.known();
+            const auto &to = listen(w, n);
+            const float scale = 1.f / static_cast<float>(n);
+            if (known) mix<true>(w, n, {a, (to.a - a) * scale}, {b, (to.b - b) * scale}, phase, i, q);
+            else mix<true>(w, n, {to.a}, {to.b}, phase, i, q);
+        } else if (antenna == VRX_ANTENNA_B) {
+            mix<true>(w, n, {0}, {1}, phase, i, q);
         } else {
-            weight_a_ = wa, weight_b_ = wb;
+            mix<false>(w, n, {1}, {0}, phase, i, q);
         }
-        const C da = (wa - weight_a_) * scale, db = (wb - weight_b_) * scale;
-        const float ar = weight_a_.real(), ax = weight_a_.imag(), br = weight_b_.real(), bx = weight_b_.imag();
-        const float dar = da.real(), dax = da.imag(), dbr = db.real(), dbx = db.imag();
-        for (size_t k = 0; k < part; k++) {
-            const auto t = static_cast<float>(static_cast<int32_t>(k));
-            const float r1 = ar + dar * t, x1 = ax + dax * t, r2 = br + dbr * t, x2 = bx + dbx * t;
-            const float i = r1 * ai[k] + x1 * aq[k] + r2 * bi[k] + x2 * bq[k];  // multiplication by the conjugate weight
-            aq[k] = r1 * aq[k] - x1 * ai[k] + r2 * bq[k] - x2 * bi[k];
-            ai[k] = i;
-        }
-        weight_a_ = wa, weight_b_ = wb;
-        known_ = true;
+        filter(i_.data(), out.i.data() + at / ratio, n / ratio);
+        filter(q_.data(), out.q.data() + at / ratio, n / ratio);
+        std::copy_n(i_.begin() + n, kKeep, i_.begin());
+        std::copy_n(q_.begin() + n, kKeep, q_.begin());
     }
+}
+
+const Combiner::Weights &Combiner::listen(const float *ai, const float *aq, const float *bi, const float *bq, size_t count) {
+    constexpr float kFollow = 0.25f;  // ~100 µs: fading on a moving drone is slower
+    float pa = 0, pb = 0, re = 0, im = 0;
+    for (size_t k = 0; k < count; k++) {
+        pa += ai[k] * ai[k] + aq[k] * aq[k];
+        pb += bi[k] * bi[k] + bq[k] * bq[k];
+        re += ai[k] * bi[k] + aq[k] * bq[k];
+        im += aq[k] * bi[k] - ai[k] * bq[k];
+    }
+    const float scale = 1.f / static_cast<float>(count), follow = known_ ? kFollow : 1;
+    power_a_ += follow * (pa * scale - power_a_);
+    power_b_ += follow * (pb * scale - power_b_);
+    cross_ += follow * (C(re, im) * scale - cross_);
+
+    // Principal eigenvector of the matrix [power_a, cross; cross*, power_b]
+    const float half = (power_a_ - power_b_) / 2, root = std::sqrt(half * half + std::norm(cross_));
+    C wa = half >= 0 ? C(half + root, 0) : cross_, wb = half >= 0 ? std::conj(cross_) : C(root - half, 0);
+    const float length = std::sqrt(std::norm(wa) + std::norm(wb));
+    if (length > 0) wa /= length, wb /= length;
+    else wa = 1, wb = 0;
+    // The common phase of the vector is arbitrary: take the one closest to the previous one, so the sum does not jump
+    if (known_) {
+        const C turn = wa * std::conj(weights_.a) + wb * std::conj(weights_.b);
+        const float size = std::abs(turn);
+        if (size > 1e-6f) wa *= std::conj(turn) / size, wb *= std::conj(turn) / size;
+    }
+    weights_ = {wa, wb};
+    known_ = true;
+    return weights_;
 }
 
 FrontEnd::FrontEnd(double sample_rate, double shift_hz)
-    : sample_rate_(sample_rate), shift_mhz_(shift_hz * 1e-6), filter_a_(sample_rate),
-      filter_b_(sample_rate) {}
+    : sample_rate_(sample_rate), shift_mhz_(shift_hz * 1e-6), filter_(sample_rate) {}
 
 void FrontEnd::cut() {
-    filter_a_.cut();
-    filter_b_.cut();
-    combiner_.cut();
+    filter_.cut();
     follower_.cut();
 }
 
@@ -153,12 +195,7 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
     // Cheap transmitters deviate from the channel by 1–2 MHz. The middle of the video is moved to the middle of the filter gradually.
     centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);
     const double step = -(shift_mhz_ + centre_mhz_) * 1e6 / sample_rate_;
-    const bool both = mode.antenna == VRX_ANTENNA_COMBINED;
-    filter_a_.process(words, count, mode.antenna == VRX_ANTENNA_B, turns_, step, z_);
-    if (both) {
-        filter_b_.process(words, count, true, turns_, step, other_);
-        combiner_.process(z_, other_);
-    }
+    filter_.process(words, count, mode.antenna, turns_, step, z_);
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();
     weak_ = mode.weak_signal && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details

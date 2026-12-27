@@ -74,12 +74,12 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 
 ## Decoder
 
-All video is computed in float at 20 MS/s.
+All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the compiler does not vectorize well by itself: 8 numbers at once on x64, 4 on arm64.
 
 | Stage | How it works |
 |---|---|
 | Channel | Frequency shift, ±9 MHz filter, 40 → 20 MS/s. The center of the video is brought to the center of the filter: cheap VTXs are off by 1–2 MHz |
-| Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix |
+| Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix. It is measured behind the channel filter on the last 64 of every 512 samples, so a transmitter beside does not matter; the receivers are added before the filter, which then runs once instead of twice |
 | Demodulator | Phase difference of neighboring samples. Below 12 dB, if “Weak signal” is on, the Viterbi algorithm tracks the carrier frequency, followed by a narrow band. Back from 13 dB |
 | Specks | Only in the normal mode: Viterbi makes almost no extra turns |
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
