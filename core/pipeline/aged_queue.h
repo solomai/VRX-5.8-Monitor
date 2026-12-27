@@ -117,9 +117,9 @@ public:
         ready_.notify_all();
         room_.notify_all();
     }
-    bool empty() const {
+    size_t size() const {
         std::lock_guard lock(mutex_);
-        return queue_.empty();
+        return queue_.size();
     }
     uint64_t lost() const { return lost_; }
     bool behind() const { return behind_; }  // the reader constantly falls behind

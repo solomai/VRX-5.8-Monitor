@@ -21,8 +21,10 @@ constexpr milliseconds kIdle{20};
 // A strip of lines worth reporting: drawing more often makes no sense. The tail of a strip does not wait longer than kTail.
 constexpr milliseconds kStrip{2}, kTail{5};
 constexpr size_t kLosslessQueue = 16;
-// One thread demodulates and decodes while both fit into this part of a bank's time, otherwise the second one helps
+// One thread demodulates and decodes while both fit into this part of a bank's time and few banks wait, otherwise the second
+// one helps. Banks come in twos and threes when the system wakes threads by a coarse timer.
 constexpr float kAlone = 0.6f, kFollow = 0.05f;
+constexpr size_t kFew = 4;
 
 }  // namespace
 
@@ -177,7 +179,7 @@ void Pipeline::demod() {
         bank = {};
         load += kFollow * (static_cast<float>(vrx::milliseconds(Clock::now() - began) / block.ms) - load);
         // A second thread for every bank would mean one more wake-up and the data moving to another core
-        if (!options_.lossless && load + decode_load_ < kAlone && ours() && banks_.empty()) {
+        if (!options_.lossless && load + decode_load_ < kAlone && ours() && banks_.size() < kFew) {
             output_->step(&block);
             continue;
         }

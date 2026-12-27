@@ -58,7 +58,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 | `writer` | below normal | a packet ring, from 5 s | the oldest seconds if the disk hangs for long |
 
 - **Age is counted from the capture of the bank,** not from its arrival: after a host pause banks arrive together, and only this way can the old ones be told apart. So 20 and 26 ms do not add up, and Q2 (30 ms) is met. The clock is monotonic; changes to the OS clock do not affect it.
-- **`demod` decodes by itself** while demodulation and decoding together take less than 0.6 of a bank's time and no other bank waits. This saves a wake-up for every bank and keeps the data in the cache of one core: a fifth less CPU time, and the lines are ready sooner. Otherwise the block goes to `decode`, and the two work at the same time.
+- **`demod` decodes by itself** while demodulation and decoding together take less than 0.6 of a bank's time and fewer than four banks wait. This saves a wake-up for every bank and keeps the data in the cache of one core: a fifth less CPU time, and the lines are ready sooner. Otherwise the block goes to `decode`, and the two work at the same time.
 - **A constant lack of CPU** lowers the limits to 4 and 8 ms and turns the “Weak signal” mode off for 60 s: a picture with specks is better than a picture with holes.
 - **A gap** travels on as the number of lost samples, so the decoder knows where in the frame it is (T3).
 - **Two loss counters** (T4): gaps in `BankMeta::seq` belong to USB, data dropped from queues belongs to the CPU.

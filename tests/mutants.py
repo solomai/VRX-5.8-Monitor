@@ -121,7 +121,7 @@ BROKEN = [
     ("pipeline: the last lines not announced", PIPELINE, "untold && (!block || now - told >= kStrip)", "untold && block && now - told >= kStrip"),
     ("pipeline: old data lives for half a second", PIPELINE, "kDecodeAge{26}, kDecodeStanding{8};", "kDecodeAge{500}, kDecodeStanding{500};"),
     ("pipeline: old banks live for half a second", PIPELINE, "kDemodAge{20}, kDemodStanding{4};", "kDemodAge{500}, kDemodStanding{500};"),
-    ("pipeline: both threads decode at once", PIPELINE, "< kAlone && ours() && banks_.empty()", "< kAlone && banks_.empty()"),
+    ("pipeline: both threads decode at once", PIPELINE, "< kAlone && ours() && banks_.size() < kFew", "< kAlone && banks_.size() < kFew"),
     ("pipeline: the weak signal mode always off", PIPELINE, "&& picture.weak_signal != 0;", "&& false;"),
     ("pipeline: the weak signal mode despite the CPU", PIPELINE, "spare.enough(began, banks_.behind()) &&", ""),
     ("pipeline: recording without the last lines", PIPELINE, "if (pipeline.options_.frame) keeper", "if (pipeline.options_.frame && r.y1 < r.height) keeper"),
@@ -157,7 +157,7 @@ BETTER = [
     ("weak signal: a softer picture, fewer specks", WEAK, "0.13f, 1.1f, 2.2f)", "0.13f, 0.9f, 1.8f)"),
     ("pipeline: lines announced every 4 ms", PIPELINE, "kStrip{2}", "kStrip{4}"),
     ("pipeline: always two threads", PIPELINE, "kAlone = 0.6f", "kAlone = 0.f"),
-    ("pipeline: always one thread", PIPELINE, "load + decode_load_ < kAlone && ours() && banks_.empty()", "ours()"),
+    ("pipeline: always one thread", PIPELINE, "load + decode_load_ < kAlone && ours() && banks_.size() < kFew", "ours()"),
     ("pipeline: old data dropped sooner", PIPELINE, "kDecodeAge{26}", "kDecodeAge{15}"),
     ("recording: color points on the left pixel", LOOK, "S(evens(a, b) + odds(a, b)); };", "S(evens(a, b) << 1); };"),
 ]
