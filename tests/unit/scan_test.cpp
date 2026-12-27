@@ -8,6 +8,7 @@
 #include <numbers>
 #include <numeric>
 #include <optional>
+#include <random>
 #include <thread>
 
 #include "check.h"
@@ -91,14 +92,16 @@ double mhz(const char *name) { return channels_mhz(channel(name)); }
 
 TEST("the spectrum: every frequency lands in its own bin, the power is the same as in time") {
     PowerSpectrum transform;
-    std::vector<float> i(kSlice), q(kSlice);
-    std::array<float, kFft> power{};
+    std::vector<uint64_t> words(kSlice);
+    std::array<PowerSpectrum::Power, 2> both{};
     for (size_t bin = 0; bin < kFft; bin++) {
         for (size_t k = 0; k < kSlice; k++) {
             const double a = 2 * std::numbers::pi * (static_cast<double>(bin) - kFft / 2) * static_cast<double>(k % kFft) / kFft;
-            i[k] = static_cast<float>(std::cos(a)), q[k] = static_cast<float>(std::sin(a));
+            const auto re = static_cast<float>(2000 * std::cos(a)), im = static_cast<float>(2000 * std::sin(a));
+            words[k] = bin % 2 ? pack_word(re, im, 0, 0) : pack_word(0, 0, re, im);
         }
-        transform.add(i.data(), q.data(), power);
+        transform.measure(words.data(), {}, 2, both);
+        const auto &power = both[bin % 2 ? 0 : 1];
         double sum = 0, far = 0;
         for (size_t k = 0; k < kFft; k++) {
             sum += power[k];
@@ -106,7 +109,24 @@ TEST("the spectrum: every frequency lands in its own bin, the power is the same 
             if (away > 8) far = std::max<double>(far, power[k]);
         }
         CHECK(static_cast<size_t>(std::max_element(power.begin(), power.end()) - power.begin()) == bin);
-        CHECK(std::fabs(sum * 2048 * 2048 - 1) < 0.001 && far < sum * 1e-5);
+        CHECK(std::fabs(sum * 2048 * 2048 / (2000 * 2000) - 1) < 0.001 && far < sum * 1e-5);
+    }
+}
+
+TEST("the spectrum: a carrier is at its frequency on the graph") {
+    std::vector<uint64_t> words(2 * kBankSamples);
+    std::mt19937 random(1);
+    std::normal_distribution<float> noise(0, 10);
+    for (const double mhz : {-17.0, -6.4, 0.7, 9.0, 16.2}) {
+        for (size_t k = 0; k < words.size(); k++) {
+            const double a = 2 * std::numbers::pi * std::fmod(mhz / 40 * static_cast<double>(k), 1.0);
+            words[k] = pack_word(300 * static_cast<float>(std::cos(a)) + noise(random), 300 * static_cast<float>(std::sin(a)) + noise(random), 0, 0);
+        }
+        Spectrogram gram;
+        std::array<float, 2> floor{};
+        gram.measure(words.data(), words.size(), 1, floor);
+        const auto top = std::max_element(gram.steady.begin(), gram.steady.end()) - gram.steady.begin();
+        CHECK(std::fabs(cell_mhz(static_cast<double>(top)) - mhz) <= kGridMhz);
     }
 }
 

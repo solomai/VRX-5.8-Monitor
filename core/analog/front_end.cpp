@@ -3,10 +3,10 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 #include "analog/math.h"
 #include "analog/simd.h"
+#include "analog/unpack.h"
 #include "source/bank.h"
 
 namespace vrx::analog {
@@ -20,22 +20,6 @@ constexpr double kHalfBandMhz = 9;
 constexpr size_t kListen = 64;
 // Below this there is no picture anymore: carrier to noise. The narrow band of the weak signal mode sees deeper.
 constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
-
-// Receivers in the words, bank.h. Every value is 2²⁰ times larger: this way it costs one operation less
-constexpr float kUnit = 1.f / (1 << 20);
-struct Received {
-    V ai, aq, bi, bq;
-};
-inline Received unpack(const uint64_t *words) {
-    using W = uint64_t __attribute__((vector_size(sizeof(V))));
-    W w[2];
-    std::memcpy(w, words, sizeof w);
-    const auto low = [](W x, W y) { return evens(reinterpret_cast<N>(x), reinterpret_cast<N>(y)); };  // halves of the words
-    const N a = low(w[0], w[1]), b = low(w[0] >> 24, w[1] >> 24);
-    const auto real = [](N x) { return __builtin_convertvector(x << 20, V); };
-    const auto imaginary = [](N x) { return __builtin_convertvector(x >> 12 << 20, V); };
-    return {real(a), imaginary(a), real(b), imaginary(b)};
-}
 
 inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog::kTurn * std::fmod(turns, 1.0)); }
 
@@ -68,8 +52,8 @@ void ChannelFilter::mix(const uint64_t *words, size_t count, const Share &a, con
     for (size_t at = 0; at < count; at += kTurn, phase *= next_) {
         // The signal is multiplied by the conjugate of the weight and by the reference oscillation
         const std::complex<float> p(phase);
-        const auto from = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnit; };
-        const auto along = [&](const Share &s) { return std::conj(s.step) * p * kUnit; };
+        const auto from = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnpacked; };
+        const auto along = [&](const Share &s) { return std::conj(s.step) * p * kUnpacked; };
         const auto ramp = [](float x, float step) {
             V v = all(x);
             for (size_t k = 0; k < kLanes; k++) v[k] += step * static_cast<float>(k);

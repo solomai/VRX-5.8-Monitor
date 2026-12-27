@@ -6,29 +6,36 @@
 #include <cstdint>
 #include <vector>
 
+#include "analog/simd.h"
 #include "scan/plan.h"
 
 namespace vrx::scan {
 
-inline constexpr size_t kFft = 256, kLanes = 8;               // eight transforms in a row: one slice
-inline constexpr size_t kSlice = kFft * kLanes;               // 51 µs, shorter than a Wi-Fi frame
+inline constexpr size_t kFft = 256, kInRow = 8;               // eight transforms in a row: one slice
+inline constexpr size_t kSlice = kFft * kInRow;               // 51 µs, shorter than a Wi-Fi frame
 inline constexpr size_t kCells = 160;                         // 40 MHz in steps of 0.25
 inline constexpr double cell_mhz(double cell) { return (cell - static_cast<double>(kCells) / 2) * kGridMhz; }  // from the middle of the step
 
 using Cells = std::array<float, kCells>;
 
-// Sum of the powers of eight transforms of 256 samples. ADC full scale: 1.
+// Mean power of eight transforms of 256 samples. ADC full scale: 1.
 class PowerSpectrum {
 public:
+    using Power = std::array<float, kFft>;
+    using Offset = std::array<float, 4>;  // I and Q of receiver A, then of B
     PowerSpectrum();
-    void add(const float *i, const float *q, std::array<float, kFft> &power);  // kSlice samples
+    // kSlice words. offset: the constant part, is subtracted. paths: 1: only receiver A
+    void measure(const uint64_t *words, const Offset &offset, int paths, std::array<Power, 2> &power);
 
 private:
-    struct alignas(32) Lane {
-        float v[kLanes];
+    using Row = std::array<analog::simd::V, kFft>;  // several transforms side by side
+    struct Side {
+        Row re, im;
     };
-    std::array<float, kFft> window_, cos_, sin_;
-    std::array<Lane, kFft> re_, im_, re2_, im2_;
+    void transform(Side &x, Power &power);
+    Power window_, cos_, sin_;
+    std::array<Side, 2> in_;
+    Side spare_;
 };
 
 struct Spectrogram {
