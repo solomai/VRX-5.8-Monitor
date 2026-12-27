@@ -52,6 +52,7 @@ struct Path {
     int banks = 40;
     float known_mhz = 0;  // how far from the channel the decoder says the transmitter is
     double beside = 0;    // strength of another transmitter, 18 MHz above. The receivers hear it in opposite phases
+    std::array<double, 4> leak = {};  // what the receivers add themselves: I and Q of A, then of B
     std::function<std::array<Receiver, 2>(double us)> ears = [](double) { return std::array{Receiver{900, 0}, Receiver{700, 0.16}}; };
 
     std::vector<float> demodulate(const Wave &wave) const {
@@ -74,8 +75,7 @@ struct Path {
                     v[2 * r] = static_cast<float>(heard[r].strength * std::cos(a) + beside * std::cos(other));
                     v[2 * r + 1] = static_cast<float>(heard[r].strength * std::sin(a) + beside * std::sin(other));
                 }
-                if (noise > 0)
-                    for (float &x : v) x += static_cast<float>(noise) * random();
+                for (size_t r = 0; r < 4; r++) v[r] += static_cast<float>(leak[r] + (noise > 0 ? noise * static_cast<double>(random()) : 0));
                 word = pack_word(v[0], v[1], v[2], v[3]);
             }
             front.process(words.data(), words.size(), {antenna, false, false}, hints, video);
@@ -90,19 +90,33 @@ double video_wave(double us) { return 0.5 + 2.5 * std::sin(kTurns * 0.21 * us) +
 }  // namespace
 
 TEST("the demodulator: the frequency comes out as it was sent") {
-    const auto error = [](const Path &p) { return worst_error(p.demodulate(video_wave), video_wave); };
+    const auto error = [](const Path &p, size_t settled = 4000) { return worst_error(p.demodulate(video_wave), video_wave, settled); };
     within("40 MS/s: worst error, MHz", error({}), 0.009);
     within("40 MS/s, 5.3 MHz from the center, receiver B", error({.shift_mhz = 5.3, .antenna = VRX_ANTENNA_B}), 0.010);
     within("20 MS/s", error({.rate = 20e6}), 0.009);
     within("20 MS/s, 0.7 MHz from the center", error({.rate = 20e6, .shift_mhz = 0.7}), 0.009);
     within("two receivers", error({.antenna = VRX_ANTENNA_COMBINED}), 0.009);
-    // Ten times the power of ours. Were the receivers added to hear it best, ours would almost cancel out
+    // Ten times the power of ours. Were the receivers added to hear it best, ours would almost cancel out. Beside it the leak of
+    // the receivers is known exactly only after 2 ms. In the center this wave has a constant part of its own, so it is not there
     const auto weaker = [](double) { return std::array{Receiver{300, 0}, Receiver{280, 0.16}}; };
-    within("two receivers, a strong transmitter beside", error({.antenna = VRX_ANTENNA_COMBINED, .beside = 900, .ears = weaker}), 0.02);
+    within("two receivers, a strong transmitter beside", error({.shift_mhz = 0.7, .antenna = VRX_ANTENNA_COMBINED, .beside = 900, .ears = weaker}, 10 * kBankSamples / 2), 0.02);
 
     // Color on white of a transmitter 3 MHz off the channel is at the very edge of the channel filter, unless that has moved too
     const Wave off = [](double us) { return 3 + 3.5 * std::sin(kTurns * 0.21 * us) + 0.5 * std::sin(kTurns * 4.43 * us); };
     within("a transmitter 3 MHz off the channel", worst_error(Path{.banks = 200, .known_mhz = 3}.demodulate(off), off, 170 * kBankSamples / 2), 0.16);
+}
+
+TEST("the leak of the receiver's own oscillator does not get into the video") {
+    // As measured on a real adapter: the same at any gain, in A only 17 dB below the carrier
+    const std::array<double, 4> leak = {23, 31, 20, 5};
+    const auto weaker = [](double) { return std::array{Receiver{280, 0}, Receiver{400, 0.16}}; };
+    const auto error = [&](const Path &p, const Wave &w) { return worst_error(p.demodulate(w), w); };
+    within("receiver A, 2 MHz from the center: worst error, MHz", error({.shift_mhz = 2, .leak = leak, .ears = weaker}, video_wave), 0.06);
+    within("two receivers", error({.rate = 20e6, .shift_mhz = 2, .antenna = VRX_ANTENNA_COMBINED, .leak = leak, .ears = weaker}, video_wave), 0.04);
+    // Gray exactly in the middle of the band stands still there, just as the leak does. It must not be taken for it
+    const Wave gray = [](double us) { const double off = (std::fmod(us, 64) - 4) / 1.5; return -1.85 * std::exp(-off * off); };
+    within("gray in the middle of the band, no leak", error({}, gray), 0.02);
+    within("gray in the middle of the band", error({.leak = leak, .ears = weaker}, gray), 0.06);
 }
 
 TEST("two receivers in flight: each fades in turn, the phase between them changes") {

@@ -570,8 +570,16 @@
         <translation>Masquer les défauts</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Une ligne abîmée est reprise de l’image précédente</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Une ligne abîmée est reconstituée à partir des voisines</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Pas de cassure en mouvement</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>L’image s’affiche entière, 10 ms plus tard</translation>
     </message>
     <message>
         <source>Automatic levels</source>

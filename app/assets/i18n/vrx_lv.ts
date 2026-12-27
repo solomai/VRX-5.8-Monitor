@@ -571,8 +571,16 @@
         <translation>Slēpt traucējumus</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Bojāta rinda tiek ņemta no iepriekšējā kadra</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Bojāta rinda tiek atjaunota no blakus esošajām</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Bez lūzuma kustībā</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Attēls tiek rādīts vesels, 10 ms vēlāk</translation>
     </message>
     <message>
         <source>Automatic levels</source>

@@ -571,8 +571,16 @@
         <translation>Sakrij smetnje</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Oštećeni redak uzima se iz prethodne sličice</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Oštećeni redak obnavlja se iz susjednih</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Bez loma u pokretu</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Slika se prikazuje cijela, 10 ms kasnije</translation>
     </message>
     <message>
         <source>Automatic levels</source>

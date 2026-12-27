@@ -65,8 +65,13 @@ private:
     Yuv yuv_{};
     float noise_ = 0;
     int poor_ = 0;  // lines in a row without reliable sync
-    std::vector<int64_t> gone_;  // starts of the parts without a carrier
+    struct Hole {
+        int64_t at;
+        bool broken;
+    };
+    std::vector<Hole> holes_;    // pieces without a good carrier
     int faded_ = 0;              // spent from the reserve on hidden lines
+    int dark_ = 0;               // lines in a row without a good carrier
     bool in_field_ = false;
     int64_t settled_ = 0;  // the line from which sync is accurate
     uint64_t fields_ = 0;

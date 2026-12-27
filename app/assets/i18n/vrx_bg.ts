@@ -570,8 +570,16 @@
         <translation>Скриване на смущения</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Повреден ред се взема от предишния кадър</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Повреден ред се възстановява от съседните</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Без накъсване при движение</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Картината се показва цяла, с 10 ms по-късно</translation>
     </message>
     <message>
         <source>Automatic levels</source>

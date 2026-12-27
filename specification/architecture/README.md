@@ -79,6 +79,7 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 
 | Stage | How it works |
 |---|---|
+| Leak | Each receiver adds a constant of its own, a leak of its oscillator: it was only 16–21 dB below the carrier in one of them, at any gain. Beating with the carrier it covers the picture with a fine pattern and costs range. The carrier goes around a circle, and the leak is the center of that circle: this is right even for a transmitter in the middle of the band, where a mean would take the signal itself for the leak |
 | Channel | Frequency shift, ±9 MHz filter, 40 → 20 MS/s. The center of the video is brought to the center of the filter: cheap VTXs are off by 1–2 MHz |
 | Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix. It is measured behind the channel filter on the last 64 of every 512 samples, so a transmitter beside does not matter; the receivers are added before the filter, which then runs once instead of twice |
 | Demodulator | Phase difference of neighboring samples. Below 12 dB, if “Weak signal” is on, the Viterbi algorithm tracks the carrier frequency, followed by a narrow band. Back from 13 dB |
@@ -86,11 +87,15 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
 | Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
-| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| Picture | Levels, noise reduction, lost lines, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| Noise reduction | Similar neighbors in the line and the line above are averaged. Where nothing has changed since the previous frame, it counts as much as all of them together: this takes another third of the noise away. The change is averaged with its sign over nine points, so even faint motion leaves no trace |
+| In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen |
+| Lost lines | Drawn in the same way as soon as the next good line comes: up to 24 in a row, the one in the middle first. The lines that did come do not wait for this |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.
-- **A deep fade** is covered by the previous frame, but for no more than 24 lines. The allowance is refilled by good lines, so at the edge of reception the picture does not freeze unnoticed but shows noise.
+- **A fade, a hole of a few µs, a burst of Wi-Fi:** the amplitude of an FM carrier is steady, so where it is not, the carrier is broken. This is checked every 3.2 µs, on a weak signal only the level every 12.8 µs. A broken line counts as lost. Sync coasts over it: noise knows nothing about the phase and the levels, and learning from it moved the brightness of the next hundred lines.
+- **No more than a third of the lines** is hidden on average, so at the edge of reception the picture does not freeze unnoticed but shows noise.
 - **The transmitter is gone:** the decoder outputs at most two lines in a row without a sync pulse, so the last frame stays on the screen instead of “snow”.
 
 ## IQ source
@@ -168,6 +173,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 ## Video to the screen
 
 - **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. When a field ends, the new lines are at both ends of the frame, and only these two bands go to the graphics card. There are no locks and no queues, so nothing can fall behind.
+- **Whole fields** (V12): the lines wait in `decode` for the end of their field and are written at once. If `render` meets such a write halfway, it shows nothing new: the core calls it again in less than a millisecond.
 - **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
@@ -329,7 +335,8 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 
 | Metric | Measured | Target |
 |---|---|---|
-| Latency, 40 MS/s | Median 1.4–1.5 ms, 99 % up to 6.6 ms, also under CPU load with the panel open | Q1: 10 and 30 ms |
+| Latency in parts, 40 MS/s | Median 1.4–1.5 ms, 99 % up to 6.6 ms, also under CPU load with the panel open | Q1: 10 and 30 ms |
+| Latency by whole fields | Median 10.4 ms, 99 % 19.5 ms; an eighth less CPU time, because the screen is drawn 50 times a second and not 480 | Q1: 15 and 30 ms |
 | Data age under load, simulator | Up to 1.9 ms | Q2: 30 ms |
 | Continuous operation | 10 min without restarts, 0.11 % of banks lost. Not measured for longer | Q3: 60 min |
 | Channel change | 0.15–0.19 s | Q5: 0.5 s |

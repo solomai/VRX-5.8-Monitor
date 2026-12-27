@@ -101,7 +101,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 
 | ID | Requirement | |
 |---|---|:-:|
-| V1 | The picture appears in parts right after decoding, without waiting for a full frame | M |
+| V1 | The picture appears in parts right after decoding, without waiting for a full frame, or field by field without a seam between them (V12) | M |
 | V2 | Video takes all the available area, keeps its proportions and scales with the window. Full screen is available | M |
 | V3 | The layout adapts to a portrait or landscape window. Rotation and resizing do not interrupt reception or recording | M |
 | V4 | The channel and signal level are visible on the control bar, stream losses only when things get worse. In full screen the indicators can be hidden; warnings stay | M |
@@ -112,6 +112,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | V9 | Decoder settings: clean text and color, smooth lines, noise reduction (only together with clean text and color), weak signal, hide glitches, automatic levels. Each is switched separately, takes effect at once, adds no frames of latency and is on by default | M |
 | V10 | Speck removal (sparkle repair): white and black specks of a weak signal are restored from neighboring points of the line. Same conditions as in V9 | M |
 | V11 | Weak reception warning: when SNR drops below 9 dB, a frame appears around the picture and the word “weak” next to the channel. Works only after 2 s of good reception, stays silent during scanning and on the map, does not get into recordings or screenshots. A beep once a second, up to 10 times, off by default | M |
+| V12 | “No break in motion”: a field is shown as a whole, so that in motion the new and the old picture do not meet on the screen. Costs 10 ms of latency, can be turned off, on by default | M |
 
 ### Recording and screenshots
 
@@ -160,7 +161,7 @@ The numbers are targets. Status: [measurements](architecture/README.md#measureme
 
 | ID | Metric | Target |
 |---|---|---|
-| Q1 | App latency: from receiving data over USB to handing it to the screen | median ≤ 10 ms, 99 % ≤ 30 ms |
+| Q1 | App latency: from receiving data over USB to handing it to the screen | median ≤ 10 ms, 99 % ≤ 30 ms; with V12 median ≤ 15 ms |
 | Q2 | Age of the oldest unprocessed data when the app cannot keep up | ≤ 30 ms, does not accumulate |
 | Q3 | Continuous operation without user action | 60 min |
 | Q4 | Recovery after a stream hang | < 0.5 s |

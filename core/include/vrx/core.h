@@ -153,11 +153,12 @@ typedef struct vrx_picture {
     uint32_t antenna;      /* vrx_antenna */
     uint32_t comb;         /* color comb filter */
     uint32_t smooth_lines; /* line smoothing */
-    uint32_t hold_torn;    /* damaged lines and short signal fades are covered by the previous frame */
+    uint32_t hold_torn;    /* damaged lines and short signal fades are restored from the lines around and the previous frame */
     uint32_t auto_levels;  /* automatic black and white levels */
     uint32_t noise_filter; /* noise reduction, works only together with comb */
     uint32_t weak_signal;  /* pull a weak signal out of noise: the most expensive for the CPU */
     uint32_t sparkles;     /* remove white and black specks */
+    uint32_t whole_fields; /* lines come to vrx_read_rows a whole field at a time: no seam between two fields on the screen, 10 ms more latency */
     /* Further only for files: on screen whoever draws does the same. See vrx_colour_matrix */
     uint32_t wide;         /* 0: 4:3, 1: 16:9. For video takes effect from the next file */
     float brightness, contrast, saturation; /* from -1 to 1 */
@@ -380,7 +381,8 @@ VRX_API vrx_result vrx_save_log(vrx_core *core, const char *path, const char *ab
 /* Call before the first command. */
 VRX_API void vrx_on_change(vrx_core *core, vrx_notify notify, void *user);
 /* Lines newer than *seen (0 at first) into dst: RGBX, line y starts at dst + y * stride. A line the core is rewriting right
- * now is skipped until the next call, so for a new size fill dst with zeros first. */
+ * now is skipped until the next call, so for a new size fill dst with zeros first. After VRX_ROWS_NONE dst may hold a part of
+ * the field that is being written: do not draw it. */
 VRX_API vrx_rows_result vrx_read_rows(vrx_core *core, uint64_t *seen, void *dst, uint32_t stride, vrx_rows *rows);
 /* A frame with all the lines already taken through vrx_read_rows has been handed to the screen. Needed only to measure latency. */
 VRX_API void vrx_rows_shown(vrx_core *core);

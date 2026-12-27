@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "pipeline/pipeline.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "analog/decoder.h"
@@ -63,6 +64,11 @@ struct Pipeline::Output {
     std::unique_ptr<analog::Decoder> decoder;
     FrameKeeper keeper;
     bool signal = false, rows = false, untold = false;
+    // Whole fields: the lines wait here for the end of their field
+    bool whole = false;
+    std::vector<uint8_t> field;
+    std::vector<Time> field_times;  // {}: this line has not come yet
+    uint32_t field_height = 0;
     Time captured{}, told{}, second = Clock::now();
     uint64_t fields = 0, fields_then = 0, ages = 0;
     double age_sum = 0, age_max = 0;
@@ -208,7 +214,13 @@ void Pipeline::Output::show(const analog::Decoder::Rows &r) {
     rows = true;
     if (!signal) return;  // "snow" after the signal is lost is not shown: the last frame stays
     const auto width = static_cast<uint32_t>(r.width), height = static_cast<uint32_t>(r.height), y0 = static_cast<uint32_t>(r.y0), y1 = static_cast<uint32_t>(r.y1);
-    pipeline.feed_.write(r.data, width, height, y0, y1, captured);
+    if (whole) {
+        if (field_height != height) field.assign(size_t{width} * height * 4, 0), field_times.assign(height, {}), field_height = height;
+        std::copy_n(r.data, size_t{y1 - y0} * width * 4, &field[size_t{y0} * width * 4]);
+        std::fill(field_times.begin() + y0, field_times.begin() + y1, captured);
+    } else {
+        pipeline.feed_.write(r.data, width, height, y0, y1, captured);
+    }
     if (pipeline.options_.frame) keeper.rows(r.data, width, height, y0, y1);
 }
 
@@ -216,6 +228,7 @@ void Pipeline::Output::step(Block *block) {
     const Options &options = pipeline.options_;
     const Time began = Clock::now();
     rows = false;
+    bool ready = false;  // there is something new for the screen
     analog::Decoder::Stats seen;
     uint64_t finished = 0;
     if (block) {
@@ -224,11 +237,18 @@ void Pipeline::Output::step(Block *block) {
             tuning = block->tuning;
             decoder = std::make_unique<analog::Decoder>([this](const analog::Decoder::Rows &r) { show(r); }, tuning->hints);
         }
+        if (whole != (block->picture.whole_fields != 0)) whole = !whole, field_height = 0;
         const uint64_t before = decoder->stats().fields;
         decoder->set_picture(block->picture);
         decoder->decode(block->video.data(), block->video.size(), block->gone, block->lost, block->restart);
         seen = decoder->stats();
         finished = seen.fields - before;
+        ready = rows && !whole;
+        if (whole && field_height && finished) {
+            pipeline.feed_.write_field(field.data(), analog::kWidth, field_height, field_times);
+            field_times.assign(field_height, {});
+            ready = true;
+        }
         if (finished && signal && options.frame && seen.standard)
             if (FramePtr frame = keeper.field(seen.standard->pal, tuning->centre_hz + tuning->shift_hz, captured)) options.frame(std::move(frame));
     }
@@ -261,7 +281,7 @@ void Pipeline::Output::step(Block *block) {
             second = now;
         }
     }
-    untold |= rows && signal;
+    untold |= ready && signal;
     if (was != signal || (untold && (!block || now - told >= kStrip))) {
         untold = false, told = now;
         if (pipeline.changed_) pipeline.changed_();

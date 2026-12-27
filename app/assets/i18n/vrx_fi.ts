@@ -570,8 +570,16 @@
         <translation>Piilota häiriöt</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Rikkoutunut juova otetaan edellisestä kuvasta</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Rikkoutunut juova palautetaan viereisistä</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Ei katkosta liikkeessä</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Kuva näytetään kokonaisena, 10 ms myöhemmin</translation>
     </message>
     <message>
         <source>Automatic levels</source>

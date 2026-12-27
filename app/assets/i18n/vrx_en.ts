@@ -570,8 +570,16 @@
         <translation>Hide glitches</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>A broken line is taken from the previous frame</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>A broken line is restored from the lines around it</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>No break in motion</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>The picture is shown whole, 10 ms later</translation>
     </message>
     <message>
         <source>Automatic levels</source>

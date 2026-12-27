@@ -570,8 +570,16 @@
         <translation>Skjul fejl</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>En ødelagt linje hentes fra det forrige billede</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>En ødelagt linje gendannes ud fra nabolinjerne</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Intet brud ved bevægelse</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Billedet vises helt, 10 ms senere</translation>
     </message>
     <message>
         <source>Automatic levels</source>

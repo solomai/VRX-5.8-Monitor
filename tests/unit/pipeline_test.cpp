@@ -70,6 +70,27 @@ TEST("Q1: every line keeps the time its bank was captured, however long it was p
     CHECK(finished && lines > 288 && wrong == 0);
 }
 
+TEST("whole fields: the screen gets the lines of one field at a time, all of them, right after the last one") {
+    VideoFeed feed;
+    const Time base = Clock::now() - 1h;  // a bank is 0.2048 ms
+    std::mutex mutex;
+    Reader reader;
+    int fields = 0, few = 0, mixed = 0;
+    Pipeline pipeline(feed, [&] {
+        std::lock_guard lock(mutex);
+        if (!reader.read(feed)) return;
+        const auto [first, last] = std::minmax_element(reader.captured.begin(), reader.captured.end());
+        fields++, few += fields > 2 && reader.captured.size() < 560, mixed += *last - *first > 19ms;
+    }, {.lossless = true});
+    pipeline.set_picture({.antenna = VRX_ANTENNA_A, .smooth_lines = 1, .whole_fields = 1});
+    Transmitter transmitter;
+    for (int bank = 0; bank < 1500; bank++) transmitter.send(pipeline, base + bank * 204800ns);  // 15 fields
+    CHECK(wait([&] { std::lock_guard lock(mutex); return fields >= 11; }));
+    std::lock_guard lock(mutex);
+    std::printf("  %d fields\n", fields);
+    CHECK(fields <= 16 && few == 0 && mixed == 0);
+}
+
 TEST("the last lines are announced too, when nothing follows them") {
     VideoFeed feed;
     Reader told;

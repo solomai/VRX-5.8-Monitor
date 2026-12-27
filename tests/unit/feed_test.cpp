@@ -4,7 +4,10 @@
 #include "pipeline/video_feed.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <functional>
+#include <new>
 #include <thread>
 #include <vector>
 
@@ -37,7 +40,20 @@ std::vector<uint32_t> fill(uint32_t width, uint32_t lines, uint32_t value) {
 void write(VideoFeed &f, uint32_t w, uint32_t h, uint32_t y0, uint32_t y1, uint32_t value) {
     f.write(reinterpret_cast<const uint8_t *>(fill(w, y1 - y0, value).data()), w, h, y0, y1, Clock::now());
 }
+// Runs something in the middle of a call that allocates: at its countdown-th allocation from now
+struct {
+    int countdown = 0;
+    std::function<void()> run;
+} in_the_middle;
 }  // namespace
+
+void *operator new(size_t size) {
+    if (in_the_middle.countdown > 0 && --in_the_middle.countdown == 0) in_the_middle.run();
+    if (void *p = std::malloc(size ? size : 1)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void *p) noexcept { std::free(p); }
+void operator delete(void *p, size_t) noexcept { std::free(p); }
 
 TEST("the reader gets only new lines") {
     VideoFeed f;
@@ -148,6 +164,40 @@ TEST("latency: median and 99 % of lines, only the last 5 seconds") {
     CHECK(at(7).median_ms == 0);
     meter.shown(start + std::chrono::seconds(8));  // a frame without new lines
     CHECK(at(8.5).median_ms == 0);
+}
+
+TEST("whole fields: the reader never gets a part of one") {
+    VideoFeed f;
+    const std::vector<Time> all(484, Clock::now());
+    std::vector<Time> ends(484);
+    std::fill_n(ends.begin(), 4, all[0]), std::fill_n(ends.end() - 4, 4, all[0]);
+    const auto field = [&](uint32_t n, const std::vector<Time> &lines) { f.write_field(reinterpret_cast<const uint8_t *>(fill(720, 484, n).data()), 720, 484, lines); };
+    Reader r;
+    uint32_t n = 1;
+    field(n, all);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    // The list of capture times grows 1, 2, 4 ... 512 while the lines are copied: ten moments when the next field may come
+    for (int moment = 1; moment <= 10; moment++) {
+        field(++n, all);
+        const uint64_t before = r.seen;
+        std::vector<Time> captured;
+        const uint32_t old = n;
+        in_the_middle.run = [&] { field(++n, ends); };
+        in_the_middle.countdown = moment;
+        const auto result = f.read(r.seen, r.pixels.data(), 720 * 4, r.rows, &captured);
+        in_the_middle.countdown = 0;
+        CHECK(n == old + 1 && r.pixel(0, 0) == old);  // it came after the first line was copied
+        CHECK(result == VRX_ROWS_NONE && r.seen == before);
+        CHECK(r.read(f) == VRX_ROWS_NEW && r.pixel(5, 0) == n && r.pixel(5, 200) == old && r.pixel(5, 483) == n);
+    }
+
+    std::vector<Time> some(484);  // lines that have not come stay as they were
+    std::fill(some.begin() + 100, some.begin() + 200, Clock::now());
+    f.write_field(reinterpret_cast<const uint8_t *>(fill(720, 484, 7).data()), 720, 484, some);
+    CHECK(r.read(f) == VRX_ROWS_NEW && r.rows.y0 == 100 && r.rows.y1 == 200);
+    CHECK(r.pixel(5, 99) == n - 1 && r.pixel(5, 100) == 7 && r.pixel(5, 199) == 7 && r.pixel(5, 200) == n - 1);
+    f.write_field(reinterpret_cast<const uint8_t *>(fill(720, 576, 9).data()), 720, 576, std::vector<Time>(576, Clock::now()));
+    CHECK(r.read(f) == VRX_ROWS_NEW && r.rows.height == 576 && r.pixel(5, 575) == 9);
 }
 
 TEST("a too large or empty frame is not accepted") {

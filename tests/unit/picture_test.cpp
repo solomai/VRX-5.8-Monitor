@@ -66,6 +66,38 @@ TEST("noise filter: less noise, letters and faint detail stay") {
     within("faint detail of a clean picture, levels", clean.frame.error(faint, 20, 560, 2), 2);
 }
 
+TEST("noise filter: the previous frame takes noise away, not motion") {
+    constexpr float kNoise = 5;
+    const vrx_picture on{.comb = 1, .noise_filter = 1};
+    // Colors and a faint fence: error of the rows of the last of 12 fields. Seen in the mean of all the rows, almost without noise
+    const auto fence = [](double x) { return Ire{std::fmod(x, 72) < 36 ? 56.f : 46.f}; };
+    const auto last = [&](double speed, uint64_t seed) {
+        Screen s(on, seed);
+        for (int f = 0; f < 12; f++) s.field([&](int, double x) { return fence(x + speed * f); }, kNoise, kNoise);
+        return s.frame;
+    };
+    const auto trace = [&](double speed, uint64_t seed) {
+        const Frame f = last(speed, seed);
+        Error e;
+        for (int x = 24; x < 696; x++) {
+            double mean = 0;
+            for (int row = 21; row < 551; row += 2) mean += f.at(row, x) / 265.;
+            e.add(mean - kLevels * static_cast<double>(fence(x + speed * 11).y));
+        }
+        return e.rms();
+    };
+    within("still: a fraction of the noise left", last(0, 1).error([&](int, double x) { return fence(x); }, 21, 551, 2) / (kNoise * kLevels), 0.58);
+    within("moving fast: a trace, levels", trace(17, 2), 3);
+    within("moving slowly: a trace, levels", trace(1.5, 3), 3);
+    // Only the color changes
+    Screen turn(on, 4);
+    for (int f = 0; f < 12; f++) turn.field([&](int, double) { return Ire{50, 0, f < 10 ? -20.f : 20.f}; }, kNoise, kNoise);
+    double red = 0;
+    for (int row = 21; row < 551; row += 2)
+        for (int x = 24; x < 696; x++) red += turn.frame.at(row, x, 0) / (265. * 672);
+    within("another color: the old one is still seen, levels", std::fabs(red - kLevels * (50 + 20 / 0.877)), 2);
+}
+
 TEST("smooth lines: full sharpness where still, no combing where moving") {
     const vrx_picture on{.smooth_lines = 1};
     // Eight fields of a moving scene. The error of the in-between lines of the last one, levels
@@ -79,9 +111,24 @@ TEST("smooth lines: full sharpness where still, no combing where moving") {
     within("moving bar", between([&](int f, int, double x) { return Ire{bar(f, x) ? 70.f : 30.f}; }, 2), 8);
     within("moving bar, faint", between([&](int f, int, double x) { return Ire{bar(f, x) ? 65.f : 50.f}; }, 3), 5);
     within("moving slanted edge", between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 180) < 90 ? 80.f : 20.f}; }, 4), 6);
-    // A known defect, so there is no limit: it would call the defect normal. The line of the previous field stays on screen
-    std::printf("  thin fast line, known to leave a trace, no limit     %7.3f\n",
-                between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 90) < 5 ? 80.f : 20.f}; }, 5));
+    within("thin fast line leaves no trace", between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 90) < 5 ? 80.f : 20.f}; }, 5), 8);
+
+    // With noise. Combing is counted on the mean of all the rows, where little noise is left
+    constexpr float kNoise = 6;
+    Screen fast(on, 6);
+    const auto fence = [](int field, double x) { return Ire{std::fmod(x + 20 * field, 72) < 36 ? 60.f : 42.f}; };
+    for (int f = 0; f < 8; f++) fast.field([&](int, double x) { return fence(f, x); }, kNoise);
+    Error combing;
+    for (int x = 24; x < 696; x++) {
+        double mean = 0;
+        for (int row = 20; row < 550; row += 2) mean += fast.frame.at(row, x) / 265.;
+        combing.add(mean - kLevels * static_cast<double>(fence(7, x).y));
+    }
+    within("noisy: combing of a faint moving fence", combing.rms(), 6);
+    Screen noisy(on, 7);
+    const Scene rows = [](int row, double) { return Ire{row % 4 < 2 ? 70.f : 30.f}; };
+    for (int f = 0; f < 8; f++) noisy.field(rows, kNoise);
+    within("noisy, still: detail one line high", noisy.frame.error(rows, 20, 550, 2), 19);
 }
 
 TEST("far outside the scale: white stays white, black stays black") {  // a weak signal with shallow sync looks like this
@@ -259,7 +306,7 @@ TEST("from IQ to the frame: every setting removes its own defect") {
     };
     const auto fade = [](int field, int half) { return field >= 5 && half >= 44 + 40 * (field - 4) && half < 60 + 40 * (field - 4); };
     within("comb: false color, levels", false_colour(still.receive({.comb = 1}, 8, 35)), 5);
-    within("noise_filter: noise at 14 dB, levels", flat(still.receive({.comb = 1, .noise_filter = 1}, 8, 14)), 4.5);
+    within("noise_filter: noise at 14 dB, levels", flat(still.receive({.comb = 1, .noise_filter = 1}, 8, 14)), 2.6);
     within("sparkles: specks at 0 dB, per 1000 points", specks(still.receive({.sparkles = 1}, 8, 0)), 17);
     within("weak_signal: noise at -2 dB, levels", flat(still.receive({.weak_signal = 1}, 8, -2)), 40);
     within("hold_torn: short fades, levels", flat(still.receive({.hold_torn = 1}, 8, 30, {.faded = fade})), 15);
@@ -334,6 +381,17 @@ TEST("lines stay in place: another crystal, gaps, no vertical sync, interference
         const Frame f = fine.receive({}, 6, 40, {.clock_ppm = ppm});
         within(ppm == 0 ? "3 MHz stripes, levels" : "3 MHz stripes, the camera is 90 ppm off", f.error([&](int row, double x) { return stripes(0, row, x); }, 20, 560), 5);
     }
+    // Where the stripes of every row stand against their mean place. Along a row noise averages out
+    const Frame noisy = fine.receive({}, 6, 8);
+    double shift = 0;
+    for (int row = 20; row < 560; row++) {
+        double re = 0, im = 0;
+        for (int x = 24; x < 696; x++) re += noisy.at(row, x) * std::cos(kTurns * 3 / kGridMhz * x), im += noisy.at(row, x) * std::sin(kTurns * 3 / kGridMhz * x);
+        shift += std::pow(std::atan2(im, re) / kTurns * kGridMhz / 3, 2) / 540;
+    }
+    within("8 dB: lines jump sideways, pixels", std::sqrt(shift), 0.11);
+    const Camera gray(2, false, [](int, int, double) { return Ire{50}; });
+    within("a hum in the transmitter: bars of brightness, levels", gray.receive({}, 6, 30, {.hum_mhz = 0.4}).error([](int, double) { return Ire{50}; }, 20, 560), 12);
     const auto rows = [](int, int row, double) { return Ire{row % 4 < 2 ? 80.f : 30.f}; };
     within("every field draws its own rows, levels", Camera(2, false, rows).receive({}, 6, 35).error([&](int row, double x) { return rows(0, row, x); }, 20, 560), 5);
 
@@ -356,6 +414,48 @@ TEST("lines stay in place: another crystal, gaps, no vertical sync, interference
 
     const auto jammed = [](int field, int half) { return field >= 4 && half > 60 && half < 600 && half % 100 < 2; };
     within("another signal over single lines: levels", camera.receive({.hold_torn = 1}, 8, 30, {.jammed = jammed}).error(kBars, 40, 280), 14);
+}
+
+TEST("lost lines: restored from the lines around where it moves, from the previous frame where it is still") {
+    // The error of the rows of the last field that were hit
+    const auto left = [](const Camera &camera, const Scene &truth, const Where &hit, const Reception &air, bool weak = false) {
+        const Frame f = camera.receive({.smooth_lines = 1, .hold_torn = 1, .weak_signal = weak, .sparkles = 1}, 8, weak ? 4 : 30, air);
+        Error e;
+        for (int row = 41; row < 540; row += 2)
+            for (int x = 24; hit(7, row + 44) && x < 696; x++) e.add(f.at(row, x) - kLevels * static_cast<double>(truth(row, x).y));
+        return e.rms();
+    };
+    const auto view = [](int field, int row, double x) {  // 14 pixels per field
+        const double at = x + 14 * field;
+        return Ire{50 + 20 * static_cast<float>(std::sin(kTurns * (at + 0.5 * row) / 72)) + 12 * static_cast<float>(std::sin(kTurns * (at - 0.3 * row) / 37.8947))};
+    };
+    const auto fine = [](int, int row, double) { return Ire{row % 4 < 2 ? 70.f : 30.f}; };
+    const Camera moving(8, false, view), still(8, false, fine);
+    const Scene moved = [&](int row, double x) { return view(7, row, x); }, stayed = [&](int row, double x) { return fine(0, row, x); };
+    const auto of_30 = [](int count) { return [count](int field, int half) { return field >= 4 && half > 60 && half < 600 && (half / 2 + 7 * field) % 30 < count; }; };
+    const Where one = of_30(1), four = of_30(4), piece = [&](int field, int half) { return half % 2 == 1 && one(field, half); };
+    within("moving, no carrier in 1 line of 30: levels", left(moving, moved, one, {.faded = one}), 8);
+    within("moving, no carrier in 4 lines of 30", left(moving, moved, four, {.faded = four}), 12);
+    within("still, no carrier in 4 lines of 30", left(still, stayed, four, {.faded = four}), 6);
+    within("moving, no carrier for 6 µs in 1 line of 30", left(moving, moved, one, {.hole = piece}), 6);
+    within("moving, 6 µs of Wi-Fi in 1 line of 30", left(moving, moved, one, {.burst = piece}), 6);
+    within("moving, weak signal, no carrier in 4 lines of 30", left(moving, moved, four, {.faded = four}, true), 52);
+}
+
+TEST("fades: on the edge of reception the picture moves, without a transmitter there is no snow") {
+    const Camera camera(2, false, bars_and_colours);
+    // Rows drawn since this moment
+    const auto drawn = [&](const vrx_picture &p, int fields, double snr, double from_ms, const Where &gone, int least) {
+        Frame before;
+        const Frame f = camera.receive(p, fields, snr, {.faded = gone, .watch = [&](const Frame &now, double ms) { if (ms < from_ms) before = now; }});
+        int rows = 0;
+        for (size_t row = 0; row < 576; row++) rows += f.shown[row] - before.shown[row] >= least;
+        return rows;
+    };
+    within("the edge of reception, 10 fields: rows drawn less than twice, %", 100 - drawn({.hold_torn = 1, .sparkles = 1}, 16, -2.5, 120, {}, 2) / 5.76, 2);
+    const auto off = [](int field, int half) { return field > 4 || (field == 4 && half >= 100); };
+    for (const bool weak : {false, true})
+        within(weak ? "weak signal, the transmitter is off: rows of snow" : "the transmitter is off: rows of snow", drawn({.hold_torn = 1, .weak_signal = weak}, 12, 20, 84, off, 1), 4);
 }
 
 TEST("the picture comes soon, wherever in the frame reception starts") {

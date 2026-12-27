@@ -570,8 +570,16 @@
         <translation>Dölj störningar</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>En trasig rad hämtas från föregående bildruta</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>En trasig rad återställs från raderna intill</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Inget brott vid rörelse</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Bilden visas hel, 10 ms senare</translation>
     </message>
     <message>
         <source>Automatic levels</source>

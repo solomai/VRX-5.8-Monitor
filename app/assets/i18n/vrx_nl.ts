@@ -570,8 +570,16 @@
         <translation>Storingen verbergen</translation>
     </message>
     <message>
-        <source>A broken line is taken from the previous frame</source>
-        <translation>Een beschadigde lijn wordt uit het vorige beeld overgenomen</translation>
+        <source>A broken line is restored from the lines around it</source>
+        <translation>Een beschadigde lijn wordt hersteld uit de lijnen ernaast</translation>
+    </message>
+    <message>
+        <source>No break in motion</source>
+        <translation>Geen breuk bij beweging</translation>
+    </message>
+    <message>
+        <source>The picture is shown whole, 10 ms later</source>
+        <translation>Het beeld verschijnt in zijn geheel, 10 ms later</translation>
     </message>
     <message>
         <source>Automatic levels</source>
