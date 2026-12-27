@@ -153,7 +153,7 @@ TEST("simulator: signal, lines, standard change, transmitter off, close") {
     CHECK(c.state().standard == VRX_STANDARD_NTSC && c.changes > 0);
 
     uint64_t seen = 0;
-    vrx_rows rows{sizeof rows, 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof rows};
     c.wait([](const vrx_state &s) { return s.fields > 2; });
     CHECK(vrx_read_rows(c.core, &seen, nullptr, 0, &rows) == VRX_ROWS_RESIZED);
     CHECK(rows.width == 720 && rows.height == 484);
@@ -186,7 +186,7 @@ TEST("something new: no more often than once per 2 ms, latency measured") {
     CHECK(c.state().delay_ms == 0);
     std::vector<uint8_t> pixels(720 * 576 * 4);
     uint64_t seen = 0;
-    vrx_rows rows{sizeof rows, 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof rows};
     const auto start = std::chrono::steady_clock::now();
     const auto passed = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(); };
     const int before = c.changes;

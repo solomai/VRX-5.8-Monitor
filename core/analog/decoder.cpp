@@ -5,8 +5,10 @@
 #include <cmath>
 
 #include "analog/math.h"
+#include "analog/simd.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
 
 constexpr float kSureSync = 1.5f;     // below this we search for sync again
@@ -25,15 +27,15 @@ static_assert(kMargin > LineTracker::kReach);
 }  // namespace
 
 Decoder::Decoder(std::function<void(const Rows &)> sink, Hints &hints)
-    : sink_(std::move(sink)), hints_(hints), kernel_(kPhases * kTaps),
+    : sink_(std::move(sink)), hints_(hints), kernel_(kPhases),
       picture_([this](const uint8_t *rows, int y0, int y1) { sink_({rows, kWidth, standard_->height, y0, y1}); }) {
     // Conversion from 20 MS/s to the 13.5 MHz grid: a 6 MHz filter for each fractional shift
     constexpr int kFine = static_cast<int>(kPhases * kTaps);
     const auto h = low_pass(kFine + 1, 6 / kVideoMhz / kPhases, 4);
     for (size_t p = 0; p < kPhases; p++) {
         float sum = 0;
-        for (size_t t = 0; t < kTaps; t++) sum += kernel_[p * kTaps + t] = h[(t + 1) * kPhases - p];
-        for (size_t t = 0; t < kTaps; t++) kernel_[p * kTaps + t] /= sum;
+        for (size_t t = 0; t < kTaps; t++) sum += kernel_[p].h[t] = h[(t + 1) * kPhases - p];
+        for (float &tap : kernel_[p].h) tap /= sum;
     }
 }
 
@@ -158,15 +160,21 @@ void Decoder::grid(GridLine &line) {
     const float *const x = samples_.at(whole);
     const double start = first - static_cast<double>(whole) + 0.5 / kPhases;
     const float blank = tracker_.blank(), scale = standard_->sync_ire / std::max(tracker_.depth(), 0.1f);
-    const int count = standard_->samples + 2 * kPad;
-    for (int k = 0; k < count; k++) {
-        const double t = start + step * k;
-        const auto i = static_cast<size_t>(t);
-        const auto phase = static_cast<size_t>((t - static_cast<double>(i)) * kPhases);
-        const float *const in = x + i, *const h = kernel_.data() + phase * kTaps;
-        float sum = 0;
-        for (size_t j = 0; j < kTaps; j++) sum += h[j] * in[j];
-        line.x[static_cast<size_t>(k)] = (sum - blank) * scale;
+    const auto count = static_cast<size_t>(standard_->samples + 2 * kPad);
+    // Positions in the signal are whole numbers of 2⁻³² samples: the lower half selects the filter
+    constexpr double kWhole = 4294967296;
+    const auto from = static_cast<uint64_t>(start * kWhole), by = static_cast<uint64_t>(step * kWhole);
+    for (size_t k = 0; k < count; k += kLanes) {
+        const size_t group = std::min(k, count - kLanes);  // the last points may be computed twice
+        uint64_t at = from + by * group;
+        V points[kLanes];
+        for (V &point : points) {
+            const float *const in = x + (at >> 32), *const h = kernel_[(at & 0xFFFFFFFF) * kPhases >> 32].h.data();
+            point = load(h) * load(in);
+            for (size_t t = kLanes; t < kTaps; t += kLanes) point += load(h + t) * load(in + t);
+            at += by;
+        }
+        store(&line.x[group], (totals(points) - blank) * scale);
     }
     // Noise is visible on the top of the sync pulse: there is no picture there
     const float *const tip = line.x.data() + kPad + 10;

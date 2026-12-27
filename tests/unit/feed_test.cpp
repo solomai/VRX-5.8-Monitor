@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "pipeline/delay_meter.h"
+#include "pipeline/frame_keeper.h"
 #include "pipeline/video_feed.h"
 
 #include <cmath>
@@ -15,7 +16,7 @@ namespace {
 struct Reader {
     uint64_t seen = 0;
     std::vector<uint8_t> pixels;
-    vrx_rows rows{sizeof(vrx_rows), 0, 0, 0, 0, 0};
+    vrx_rows rows{.size = sizeof(vrx_rows)};
     vrx_rows_result read(const VideoFeed &f) {
         auto r = f.read(seen, pixels.data(), rows.width * 4, rows);
         if (r == VRX_ROWS_RESIZED) {
@@ -55,6 +56,21 @@ TEST("the reader gets only new lines") {
     CHECK(r.pixel(5, 32) == 2 && r.pixel(5, 95) == 3 && r.pixel(5, 31) == 1);
 }
 
+TEST("the end of one field and the start of the next: the lines between them are not new") {
+    VideoFeed f;
+    Reader r;
+    write(f, 720, 576, 0, 576, 1);
+    r.read(f);
+    CHECK(r.rows.old0 == r.rows.old1);
+    write(f, 720, 576, 540, 576, 2);
+    write(f, 720, 576, 0, 20, 3);
+    CHECK(r.read(f) == VRX_ROWS_NEW);
+    CHECK(r.rows.y0 == 0 && r.rows.y1 == 576 && r.rows.old0 == 20 && r.rows.old1 == 540);
+    CHECK(r.pixel(5, 19) == 3 && r.pixel(5, 20) == 1 && r.pixel(5, 539) == 1 && r.pixel(5, 540) == 2);
+    write(f, 720, 576, 20, 60, 4);
+    CHECK(r.read(f) == VRX_ROWS_NEW && r.rows.y0 == 20 && r.rows.y1 == 60 && r.rows.old0 == r.rows.old1);
+}
+
 TEST("a change from PAL to NTSC clears the frame and reports the new size") {
     VideoFeed f;
     Reader r;
@@ -80,6 +96,40 @@ TEST("every line remembers when it was captured") {
     CHECK(captured.size() == 14);  // the empty lines below them have no time
     CHECK(captured.front() == early && captured.back() == late);
     CHECK(r.rows.age_ms >= 10 && r.rows.age_ms < 29);
+}
+
+TEST("a frame for recording: lines missing in a field stay from the previous one, a frame given away does not change") {
+    FrameKeeper keeper;
+    const auto rows = [&](uint32_t height, uint32_t y0, uint32_t y1, uint32_t value) {
+        keeper.rows(reinterpret_cast<const uint8_t *>(fill(720, y1 - y0, value).data()), 720, height, y0, y1);
+    };
+    const auto at = [](const FramePtr &f, uint32_t y) {
+        uint32_t v;
+        std::memcpy(&v, &f->pixels[(size_t{y} * f->width + 719) * 4], 4);
+        return v;
+    };
+    const auto field = [&] { return keeper.field(true, 5.8e9, Clock::now()); };
+    CHECK(!field());
+    rows(576, 0, 300, 1);
+    const FramePtr first = field();
+    CHECK(first && first->height == 576 && at(first, 299) == 1 && at(first, 300) == 0);
+    CHECK(!field());
+    std::vector<FramePtr> taken;  // the encoder is opening and gives nothing back
+    for (uint32_t value = 2;; value++) {
+        rows(576, 100, 200, value);
+        const FramePtr next = field();
+        if (!next) break;
+        CHECK(at(next, 99) == 1 && at(next, 100) == value && at(next, 199) == value && at(next, 200) == 1 && at(next, 300) == 0);
+        taken.push_back(next);
+    }
+    CHECK(taken.size() >= 40 && taken.size() < 100 && at(taken.front(), 150) == 2 && at(first, 150) == 1);
+    taken.erase(taken.begin(), taken.begin() + 5);
+    rows(576, 0, 10, 1000);
+    const FramePtr later = field();
+    CHECK(later && at(later, 5) == 1000 && at(later, 10) == 1 && at(later, 150) == at(taken.back(), 150) + 1);  // the lines of the field that had no buffer too
+    rows(484, 0, 10, 7);
+    const FramePtr ntsc = field();
+    CHECK(ntsc && ntsc->height == 484 && ntsc->pixels.size() == size_t{720} * 484 * 4 && at(ntsc, 9) == 7 && at(ntsc, 10) == 0);
 }
 
 TEST("latency: median and 99 % of lines, only the last 5 seconds") {

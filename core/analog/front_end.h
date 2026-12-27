@@ -6,6 +6,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <vector>
 
 #include "analog/carrier.h"
@@ -14,6 +15,7 @@
 namespace vrx::analog {
 
 constexpr double kVideoMhz = 20;  // rate at the demodulator output, MS/s
+constexpr auto kMhzPerRadian = static_cast<float>(kVideoMhz / (2 * std::numbers::pi));  // from the turn between two samples
 
 // What the decoder already knows about the transmitter. Written by the decode thread, read by demod.
 struct Hints {
@@ -28,35 +30,59 @@ struct Iq {
     void resize(size_t n) { i.resize(n), q.resize(n); }
 };
 
-// Frequency shift, channel filter and 20 MS/s at the output
+// Weights for the best sum of two receivers: the principal eigenvector of their covariance. The signal itself finds the
+// phase and weight.
+class Combiner {
+public:
+    using C = std::complex<float>;
+    struct Weights {
+        C a{1, 0}, b{};
+    };
+    // The same samples of both receivers. Returns the weights by which they are to be multiplied from now on
+    const Weights &listen(const float *ai, const float *aq, const float *bi, const float *bq, size_t count);
+    const Weights &now() const { return weights_; }
+    bool known() const { return known_; }
+    void cut() { known_ = false; }
+
+private:
+    bool known_ = false;
+    float power_a_ = 0, power_b_ = 0;
+    C cross_{};
+    Weights weights_;
+};
+
+// IQ words into one signal at 20 MS/s: frequency shift, the sum of two receivers, channel filter
 class ChannelFilter {
 public:
     explicit ChannelFilter(double sample_rate);
     // turns_*: phase and step of the reference oscillation, in turns
-    void process(const uint64_t *words, size_t count, bool path_b, double turns, double turns_step, Iq &out);
+    void process(const uint64_t *words, size_t count, vrx_antenna antenna, double turns, double turns_step, Iq &out);
     void cut();
 
 private:
     static constexpr size_t kTaps = 25, kKeep = kTaps - 1;
+    static constexpr size_t kBlock = 512;  // output samples at a time: the intermediate data stays in the L1 cache
+    static constexpr size_t kSpare = 32;   // the last group of samples may go beyond the block
+    using Rail = std::array<float, kKeep + 2 * kBlock + kSpare>;
+    struct Share {  // what a receiver is multiplied by, and how much this changes per sample
+        std::complex<float> now, step{};
+    };
+    void tune(double turns_step);
+    template <bool kBoth>
+    void mix(const uint64_t *words, size_t count, const Share &a, const Share &b, std::complex<double> &phase, float *i, float *q) const;
+    const Combiner::Weights &listen(const uint64_t *words, size_t n);
+    void filter(const float *in, float *out, size_t n);
+
     const bool halve_;  // 40 → 20 MS/s
     std::array<float, kTaps> taps_;
-    Iq in_;  // kKeep previous samples, then the new ones
-    std::vector<float> even_, odd_;
-    void filter(const std::vector<float> &in, size_t count, std::vector<float> &out);
-};
-
-// Best sum of two receivers: the principal eigenvector of their covariance. The signal itself finds the phase and weight.
-class Combiner {
-public:
-    void process(Iq &a, const Iq &b);  // result in a
-    void cut() { known_ = false; }
-
-private:
-    using C = std::complex<float>;
-    bool known_ = false;
-    float power_a_ = 0, power_b_ = 0;
-    C cross_{};
-    C weight_a_{1, 0}, weight_b_{};
+    // The reference oscillation: its step in turns, kTurn samples from phase 0 and the turn after them
+    static constexpr size_t kTurn = 64;
+    double step_ = 0;
+    std::array<float, kTurn> cos_, sin_;
+    std::complex<double> next_ = 1;
+    Combiner combiner_;
+    Rail i_, q_;  // kKeep previous samples, then the new ones
+    Rail even_, odd_;
 };
 
 class FrontEnd {
@@ -80,9 +106,8 @@ private:
     void measure();
     const double sample_rate_, shift_mhz_;
     double centre_mhz_ = 0, turns_ = 0;
-    ChannelFilter filter_a_, filter_b_;
-    Combiner combiner_;
-    Iq z_, other_;
+    ChannelFilter filter_;
+    Iq z_;
     CarrierFollower follower_;
     bool weak_ = false;
     std::vector<float> powers_;  // per part

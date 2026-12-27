@@ -6,8 +6,10 @@
 
 #include "analog/front_end.h"
 #include "analog/math.h"
+#include "analog/simd.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
 
 constexpr float kNear = 0.2f;  // fraction of the carrier power: closer to zero the video is no longer visible
@@ -83,20 +85,54 @@ void Sparkles::tune(float subcarrier_mhz) {
     }
 }
 
-void Sparkles::repair(const float *i, const float *q, size_t n, float carrier, float *f) {
-    near_.resize(n);
-    for (size_t k = 0; k < n; k++) {
-        const float ai = (i - 1)[k], aq = (q - 1)[k], di = i[k] - ai, dq = q[k] - aq;
-        const float t = std::clamp(-(ai * di + aq * dq) / (di * di + dq * dq + 1e-12f), 0.f, 1.f);
-        const float x = ai + t * di, y = aq + t * dq;
-        near_[k] = x * x + y * y;
+// Whether the straight line between samples k - 1 and k comes closer to zero than the limit, a squared distance. The
+// closest point is one of the ends, or it lies between them: at across / (length of the line)
+template <class T>
+inline auto passes_near(T a, T b, T along, T across, T limit) {
+    return (a < limit) | (b < limit) | ((along < a) & (along < b) & (across * across < limit * (a + b - 2 * along)));
+}
+
+void Sparkles::demodulate(const float *i, const float *q, size_t n, float carrier, float *f) {
+    if (carrier <= 0) {
+        for (size_t k = 0; k < n; k += kLanes) {
+            const size_t at = std::min(k, n - kLanes);  // the last ones may be computed twice
+            store(f + at, kMhzPerRadian * Turned(i, q, at).angle());
+        }
+        return;
     }
+    near_.assign(n + 1, 0);
+    seen_.resize(n / kPart + 1);
     const float limit = kNear * carrier;
+    bool found = false;
+    for (size_t part = 0; part * kPart < n; part++) {
+        N near{};
+        for (size_t k = part * kPart; k < std::min(n, (part + 1) * kPart); k += kLanes) {
+            const size_t at = std::min(k, n - kLanes);
+            const Turned turned(i, q, at);
+            store(f + at, kMhzPerRadian * turned.angle());
+            const auto power = [&](size_t s) { return load(i + s) * load(i + s) + load(q + s) * load(q + s); };
+            near |= passes_near(power(at - 1), power(at), turned.along, turned.across, all(limit));
+        }
+        seen_[part] = any(near);
+        if (!seen_[part]) continue;
+        found = true;
+        for (size_t k = part * kPart; k < std::min(n, (part + 1) * kPart); k++) {
+            const float ai = i[k - 1], aq = q[k - 1], bi = i[k], bq = q[k];
+            near_[k] = passes_near(ai * ai + aq * aq, bi * bi + bq * bq, ai * bi + aq * bq, ai * bq - aq * bi, limit);
+        }
+    }
+    if (found) repair(n, f);
+}
+
+void Sparkles::repair(size_t n, float *f) const {
     constexpr size_t kMargin = kSide + kWide;
     for (size_t k = kMargin; k + kMargin < n; k++) {
-        if (near_[k] >= limit) continue;
+        if (!near_[k]) {
+            if (k % kPart == 0 && !seen_[k / kPart]) k += kPart - 1;
+            continue;
+        }
         size_t end = k + 1;
-        while (end + kMargin < n && (near_[end] < limit || near_[end + 1] < limit)) end++;
+        while (end + kMargin < n && (near_[end] || near_[end + 1])) end++;
         const size_t from = k - kWide, length = end + kWide - from;
         k = end;
         if (length > kLongest) continue;

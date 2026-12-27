@@ -2,6 +2,7 @@
 #include "video_item.h"
 
 #include <QFile>
+#include <QVarLengthArray>
 #include <memory>
 #include <rhi/qrhi.h>
 
@@ -98,12 +99,23 @@ private:
             result = read();
         }
         if (result != VRX_ROWS_NEW) return;
-        const int stride = int(rows_.width) * 4, y0 = int(rows_.y0), lines = int(rows_.y1 - rows_.y0);
-        QRhiTextureSubresourceUploadDescription part(pixels_.constData() + qsizetype(y0) * stride, quint32(lines * stride));
-        part.setDataStride(quint32(stride));
-        part.setSourceSize(QSize(int(rows_.width), lines));
-        part.setDestinationTopLeft(QPoint(0, y0));
-        updates->uploadTexture(texture_.get(), QRhiTextureUploadDescription({0, 0, part}));
+        // Lines with nothing new are not sent only when there are many of them: two uploads cost more than a few lines
+        const bool two = rows_.old1 - rows_.old0 > rows_.height / 8;
+        QVarLengthArray<QRhiTextureUploadEntry, 2> parts;
+        const auto add = [&](uint32_t y0, uint32_t y1) {
+            const qsizetype stride = qsizetype(rows_.width) * 4;
+            // Without a copy: pixels_ does not change until the next frame
+            QRhiTextureSubresourceUploadDescription part(QByteArray::fromRawData(pixels_.constData() + y0 * stride, (y1 - y0) * stride));
+            part.setDataStride(quint32(stride));
+            part.setSourceSize(QSize(int(rows_.width), int(y1 - y0)));
+            part.setDestinationTopLeft(QPoint(0, int(y0)));
+            parts.append({0, 0, part});
+        };
+        add(rows_.y0, two ? rows_.old0 : rows_.y1);
+        if (two) add(rows_.old1, rows_.y1);
+        QRhiTextureUploadDescription all;
+        all.setEntries(parts.cbegin(), parts.cend());
+        updates->uploadTexture(texture_.get(), all);
     }
 
     void make_texture(QSize size) {

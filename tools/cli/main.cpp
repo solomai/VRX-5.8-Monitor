@@ -71,7 +71,9 @@ double cpu_seconds() {
 struct Picture {
     uint64_t seen = 0;
     std::vector<uint8_t> pixels;
-    vrx_rows rows{sizeof(vrx_rows), 0, 0, 0, 0, 0};
+    vrx_rows rows{};
+
+    Picture() { rows.size = sizeof rows; }
 
     void update(vrx_core *core) {
         while (vrx_read_rows(core, &seen, pixels.data(), rows.width * 4, &rows) == VRX_ROWS_RESIZED)

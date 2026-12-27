@@ -51,6 +51,7 @@ struct Path {
     double noise = 0;
     int banks = 40;
     float known_mhz = 0;  // how far from the channel the decoder says the transmitter is
+    double beside = 0;    // strength of another transmitter, 18 MHz above. The receivers hear it in opposite phases
     std::function<std::array<Receiver, 2>(double us)> ears = [](double) { return std::array{Receiver{900, 0}, Receiver{700, 0.16}}; };
 
     std::vector<float> demodulate(const Wave &wave) const {
@@ -69,7 +70,9 @@ struct Path {
                 const auto heard = ears(us);
                 for (size_t r = 0; r < 2; r++) {
                     const double a = kTurns * (phase + heard[r].turns);
-                    v[2 * r] = static_cast<float>(heard[r].strength * std::cos(a)), v[2 * r + 1] = static_cast<float>(heard[r].strength * std::sin(a));
+                    const double other = kTurns * (std::fmod((shift_mhz + 18) * us, 1.0) + heard[r].turns + 0.5 * static_cast<double>(r));
+                    v[2 * r] = static_cast<float>(heard[r].strength * std::cos(a) + beside * std::cos(other));
+                    v[2 * r + 1] = static_cast<float>(heard[r].strength * std::sin(a) + beside * std::sin(other));
                 }
                 if (noise > 0)
                     for (float &x : v) x += static_cast<float>(noise) * random();
@@ -93,6 +96,9 @@ TEST("the demodulator: the frequency comes out as it was sent") {
     within("20 MS/s", error({.rate = 20e6}), 0.009);
     within("20 MS/s, 0.7 MHz from the center", error({.rate = 20e6, .shift_mhz = 0.7}), 0.009);
     within("two receivers", error({.antenna = VRX_ANTENNA_COMBINED}), 0.009);
+    // Ten times the power of ours. Were the receivers added to hear it best, ours would almost cancel out
+    const auto weaker = [](double) { return std::array{Receiver{300, 0}, Receiver{280, 0.16}}; };
+    within("two receivers, a strong transmitter beside", error({.antenna = VRX_ANTENNA_COMBINED, .beside = 900, .ears = weaker}), 0.02);
 
     // Color on white of a transmitter 3 MHz off the channel is at the very edge of the channel filter, unless that has moved too
     const Wave off = [](double us) { return 3 + 3.5 * std::sin(kTurns * 0.21 * us) + 0.5 * std::sin(kTurns * 4.43 * us); };

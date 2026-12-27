@@ -6,21 +6,36 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <type_traits>
 #include <vector>
+
+#include "analog/simd.h"
 
 namespace vrx::analog {
 
 constexpr double kTurn = 2 * std::numbers::pi;
 
 // Error up to 0.0015 radian
-inline float fast_atan2(float y, float x) {
-    const float ax = std::fabs(x), ay = std::fabs(y);
-    const float r = std::min(ax, ay) / (std::max(ax, ay) + 1e-20f), s = r * r;
-    float a = r * (0.99997726f + s * (-0.33262347f + s * (0.19354346f + s * (-0.11643287f + s * (0.05265332f - s * 0.01172120f)))));
+inline simd::V fast_atan2(simd::V y, simd::V x) {
+    using namespace simd;
+    const V ax = size_of(x), ay = size_of(y);
+    const V r = least(ax, ay) / (most(ax, ay) + 1e-20f), s = r * r;
+    V a = r * (0.99997726f + s * (-0.33262347f + s * (0.19354346f + s * (-0.11643287f + s * (0.05265332f - s * 0.01172120f)))));
     a = ay > ax ? std::numbers::pi_v<float> / 2 - a : a;
     a = x < 0 ? std::numbers::pi_v<float> - a : a;
-    return y < 0 ? -a : a;
+    return with_sign_of(a, y);
 }
+
+// How the signal turns from the samples before k to those from k: along the previous sample and across it
+struct Turned {
+    simd::V along, across;
+    Turned(const float *i, const float *q, size_t k) {
+        using simd::load;
+        const simd::V ai = load(i + k - 1), aq = load(q + k - 1), bi = load(i + k), bq = load(q + k);
+        along = ai * bi + aq * bq, across = ai * bq - aq * bi;
+    }
+    simd::V angle() const { return fast_atan2(across, along); }
+};
 
 // cos and sin of a phase in turns, 2³² per turn. Error up to 0.0002.
 inline void turn_to(uint32_t phase, float &c, float &s) {
@@ -36,17 +51,29 @@ inline void turn_to(uint32_t phase, float &c, float &s) {
     s = minus ? -y : y;
 }
 
-// out[m] += Σ taps[j] · in[m + j]
-inline void convolve(const float *in, const float *taps, size_t count, size_t taps_step, float *out, size_t n) {
-    size_t j = 0;
-    for (; j + 4 <= count; j += 4) {
-        const float a = taps[j * taps_step], b = taps[(j + 1) * taps_step], c = taps[(j + 2) * taps_step], d = taps[(j + 3) * taps_step];
-        const float *const x = in + j;
-        for (size_t m = 0; m < n; m++) out[m] += a * x[m] + b * x[m + 1] + c * x[m + 2] + d * x[m + 3];
-    }
-    for (; j < count; j++) {
-        const float a = taps[j * taps_step];
-        for (size_t m = 0; m < n; m++) out[m] += a * in[m + j];
+// out[m] = Σ taps[j · taps_step] · in[m + j], or added to what is already in out
+inline void convolve(const float *in, const float *taps, size_t count, size_t taps_step, float *out, size_t n, bool add = false) {
+    using namespace simd;
+    size_t m = 0;
+    // The sums of one part stay in registers: eight of them fit, together with the coefficient
+    const auto part = [&]<size_t kSums>(std::integral_constant<size_t, kSums>) {
+        for (; m + kSums * kLanes <= n; m += kSums * kLanes) {
+            V sums[kSums] = {};
+            if (add)
+                for (size_t r = 0; r < kSums; r++) sums[r] = load(out + m + r * kLanes);
+            for (size_t j = 0; j < count; j++) {
+                const V tap = all(taps[j * taps_step]);
+                for (size_t r = 0; r < kSums; r++) sums[r] += tap * load(in + m + j + r * kLanes);
+            }
+            for (size_t r = 0; r < kSums; r++) store(out + m + r * kLanes, sums[r]);
+        }
+    };
+    part(std::integral_constant<size_t, 8>{});
+    part(std::integral_constant<size_t, 1>{});
+    for (; m < n; m++) {
+        float sum = add ? out[m] : 0;
+        for (size_t j = 0; j < count; j++) sum += taps[j * taps_step] * in[m + j];
+        out[m] = sum;
     }
 }
 

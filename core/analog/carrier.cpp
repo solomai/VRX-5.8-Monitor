@@ -6,30 +6,76 @@
 
 #include "analog/front_end.h"
 #include "analog/math.h"
+#include "analog/simd.h"
 
 namespace vrx::analog {
+using namespace simd;
 namespace {
 
-constexpr float kFirstMhz = -6, kBinMhz = 0.5f;
-// Transition cost in units of log-probability: to the adjacent frequency and to any other
-constexpr float kDrift = 2, kJump = 9;
-constexpr float kAbove = 0.5f;  // weight of the previous lines
+constexpr float kStepMhz = 0.5f;
+constexpr int kUnit = 64;  // log-probabilities are whole numbers of 1 / kUnit
+// Transition cost: to the adjacent frequency and to any other
+constexpr int16_t kDrift = 2 * kUnit, kJump = 9 * kUnit;
+constexpr float kMost = 10000;  // together with the previous lines it still fits 16 bits
 
-void plain(const float *i, const float *q, size_t n, float *out) {  // out[k] from samples k and k - 1
-    constexpr auto kScale = static_cast<float>(kVideoMhz / kTurn);
-    for (size_t k = 0; k < n; k++) {
-        const float *const a = i + k, *const b = q + k;
-        out[k] = kScale * fast_atan2(b[0] * a[-1] - a[0] * b[-1], a[0] * a[-1] + b[0] * b[-1]);
+using Four = float __attribute__((vector_size(16)));
+using Turns = uint32_t __attribute__((vector_size(16)));  // 2³² per turn
+
+// The path has one frequency for four samples. Smoothed over five of them, each sample is a sum of what the previous step,
+// its own and the next one give. mhz: this frequency, phase: its sum from the beginning of the step
+struct Smooth {
+    static constexpr int kMost = 12;
+    struct Part {
+        Four mhz;
+        Turns phase;
+    };
+    std::array<std::array<Part, 2 * kMost + 1>, 3> parts;
+    Smooth() {
+        constexpr int kShare[3][4] = {{3, 1, 0, 0}, {6, 8, 8, 6}, {0, 0, 1, 3}};  // of 9
+        for (size_t from = 0; from < 3; from++)
+            for (int f = -kMost; f <= kMost; f++) {
+                Part &part = parts[from][static_cast<size_t>(f + kMost)];
+                for (size_t k = 0, sum = 0; k < 4; k++) {
+                    sum += static_cast<size_t>(kShare[from][k]);
+                    part.mhz[k] = kStepMhz * static_cast<float>(f * kShare[from][k]) / 9;
+                    part.phase[k] = static_cast<uint32_t>(std::llround(4294967296.0 / kVideoMhz * kStepMhz * f * static_cast<double>(sum) / 9));
+                }
+            }
+    }
+    const Part &of(size_t from, int f) const { return parts[from][static_cast<size_t>(f + kMost)]; }
+};
+const Smooth kSmooth;
+
+// Two filters at once, symmetric: the samples at the same distance from the middle are added first.
+// n is rounded up to four registers
+template <size_t kTaps>
+void two_bands(const float *in, const std::array<float, kTaps> &a, const std::array<float, kTaps> &b, float *out_a, float *out_b, size_t n) {
+    constexpr size_t kSums = 4, kHalf = kTaps / 2;
+    for (size_t m = 0; m < n; m += kSums * kLanes) {
+        const V am = all(a[kHalf]), bm = all(b[kHalf]);
+        V sa[kSums], sb[kSums];
+        for (size_t r = 0; r < kSums; r++) {
+            const V x = load(in + m + kHalf + r * kLanes);
+            sa[r] = am * x, sb[r] = bm * x;
+        }
+        for (size_t j = 0; j < kHalf; j++) {
+            const V at = all(a[j]), bt = all(b[j]);
+            for (size_t r = 0; r < kSums; r++) {
+                const V x = load(in + m + j + r * kLanes) + load(in + m + kTaps - 1 - j + r * kLanes);
+                sa[r] += at * x, sb[r] += bt * x;
+            }
+        }
+        for (size_t r = 0; r < kSums; r++) store(out_a + m + r * kLanes, sa[r]), store(out_b + m + r * kLanes, sb[r]);
     }
 }
 
 }  // namespace
 
 CarrierFollower::CarrierFollower() {
-    for (size_t j = 0; j <= kStep; j++)
-        for (size_t b = 0; b < kBins; b++) {
-            const double a = kTurn * (kFirstMhz + kBinMhz * static_cast<double>(b)) / kVideoMhz * static_cast<double>(j);
-            turn_re_[j][b] = static_cast<float>(std::cos(a)), turn_im_[j][b] = static_cast<float>(std::sin(a));
+    for (size_t j = 0; j < kStep; j++)
+        for (size_t f = 0; f < kReach; f++) {
+            const double a = kTurn * static_cast<double>(kStepMhz) * static_cast<double>(f) / kVideoMhz * (static_cast<double>(j) + 0.5);
+            cos_[j][f] = static_cast<float>(std::cos(a)), sin_[j][f] = static_cast<float>(std::sin(a));
         }
     cut();
 }
@@ -53,75 +99,152 @@ void CarrierFollower::shape(const Known &known) {
     }
 }
 
-// Spectrum of the new samples and extension of all paths
+// Spectrum around every step from the first one and extension of all paths
 void CarrierFollower::spectrum(const Known &known, size_t first) {
-    steps_.resize(i_.size() / kStep);
+    constexpr size_t kFloats = (kReach + kLanes - 1) / kLanes, kWhole = kSide / (2 * kLanes);  // registers per side
+    const size_t steps = i_.size() / kStep;
+    scores_.resize(steps);
     const bool has_line = known.line > 1200 && known.line < 1350;
     const auto back = static_cast<size_t>(std::lround(known.line / kStep));
     // The log-probability of a tone grows as 2A|S|/σ². Adjacent windows overlap, so we divide.
-    const float gain = std::min(2 * std::sqrt(std::max(known.carrier, 0.f)) / std::max(known.noise, 1e-6f), 1e6f) * kStep / kWindow;
-    for (size_t s = first; s < steps_.size(); s++, at_++) {
-        const float *const i = i_.data() + s * kStep, *const q = q_.data() + s * kStep;
-        Bins level;
-        for (size_t b = 0; b < kBins; b++) {
-            // Four new samples rotated to the phase of the last one, and half a window from the previous step
-            float re = i[3], im = q[3];
-            for (size_t j = 1; j < kStep; j++) {
-                const float c = turn_re_[j][b], t = turn_im_[j][b];
-                re += i[3 - j] * c - q[3 - j] * t, im += i[3 - j] * t + q[3 - j] * c;
+    const V gain = all(std::min(2 * std::sqrt(std::max(known.carrier, 0.f)) / std::max(known.noise, 1e-6f), 1e6f) / 2 * kUnit);
+
+    S up[kWhole], down[kWhole];
+    for (size_t r = 0; r < kWhole; r++) up[r] = load<S>(&score_.all[r * 2 * kLanes]), down[r] = load<S>(&score_.all[kSide + r * 2 * kLanes]);
+    S only_first = all16(-32768);
+    only_first[0] = 32767;
+
+    constexpr size_t kGroup = 64;
+    alignas(32) std::array<std::array<Four, 4>, kGroup> pairs;
+    for (size_t s = first; s < steps;) {
+        // The samples at the same distance from the middle of the window: their sum and difference. Then one multiplication
+        // serves two samples and two frequencies, f and -f
+        const size_t group = std::min(kGroup, steps - s);
+        for (size_t g = 0; g < group; g++) {
+            const float *const i = i_.data() + (s + g) * kStep, *const q = q_.data() + (s + g) * kStep;
+            const Four i0 = load<Four>(i - 4), q0 = load<Four>(q - 4), i1 = load<Four>(i), q1 = load<Four>(q);
+            const Four ib = __builtin_shufflevector(i0, i0, 3, 2, 1, 0), qb = __builtin_shufflevector(q0, q0, 3, 2, 1, 0);
+            pairs[g] = {i1 + ib, q1 + qb, i1 - ib, q1 - qb};
+        }
+        for (size_t g = 0; g < group; g++, s++, at_++) {
+            const float *const pair = reinterpret_cast<const float *>(&pairs[g]);
+            V a[kFloats] = {}, b[kFloats] = {}, c[kFloats] = {}, d[kFloats] = {};
+            for (size_t j = 0; j < kStep; j++) {
+                const V si = all(pair[j]), sq = all(pair[4 + j]), di = all(pair[8 + j]), dq = all(pair[12 + j]);
+                for (size_t r = 0; r < kFloats; r++) {
+                    const V cos = load(&cos_[j][r * kLanes]), sin = load(&sin_[j][r * kLanes]);
+                    a[r] += si * cos, b[r] += dq * sin, c[r] += sq * cos, d[r] += di * sin;
+                }
             }
-            const float c = turn_re_[kStep][b], t = turn_im_[kStep][b];
-            const float wr = re + re_[b] * c - im_[b] * t, wi = im + re_[b] * t + im_[b] * c;
-            re_[b] = re, im_[b] = im;
-            level[b] = std::sqrt(wr * wr + wi * wi) * gain;
-        }
-        Bins &mine = above_[at_ % kRing];
-        if (has_line) {  // adjacent lines are almost identical, while their noise differs
-            const Bins &before = above_[(at_ + kRing - back) % kRing];
-            for (size_t b = 0; b < kBins; b++) {
-                const float own = level[b];
-                level[b] = own + kAbove * before[b];
-                mine[b] = 0.5f * (own + before[b]);
+            V above[4] = {}, below[4] = {};
+            for (size_t r = 0; r < kFloats; r++) {
+                const auto level = [&](V re, V im) { return least(rough_root(re * re + im * im) * gain, all(kMost)); };
+                above[r] = level(a[r] + b[r], c[r] - d[r]), below[r] = level(a[r] - b[r], c[r] + d[r]);
             }
-        } else {
-            mine = level;
+            Levels &mine = above_[at_ % kRing];
+            const Levels &before = above_[(at_ + kRing - back) % kRing];
+            S top = all16(-32768);
+            for (size_t r = 0; r < kWhole; r++) top = most(top, most(up[r], down[r]));
+            top = highest(top);
+            for (size_t r = 0; r < kWhole; r++) up[r] -= top, down[r] -= top;
+            for (size_t r = 0; r < kWhole; r++) store(&scores_[s].all[r * 2 * kLanes], up[r]), store(&scores_[s].all[kSide + r * 2 * kLanes], down[r]);
+            // The best neighbor of each frequency. That of zero on the other side is the first one further from it
+            S near_up[kWhole], near_down[kWhole];
+            const S none = all16(-30000);
+            for (size_t r = 0; r < kWhole; r++) {
+                const bool last = r + 1 == kWhole;
+                near_up[r] = most(next(up[r], last ? none : up[r + 1 - last]), previous(r ? up[r - (r > 0)] : none, up[r]));
+                near_down[r] = most(next(down[r], last ? none : down[r + 1 - last]), previous(r ? down[r - (r > 0)] : none, down[r]));
+            }
+            const S other = least(near_down[0], only_first);
+            near_down[0] = most(near_down[0], least(near_up[0], only_first));
+            near_up[0] = most(near_up[0], other);
+            for (size_t r = 0; r < kWhole; r++) {
+                const auto extend = [&](S &side, S near, V low, V high, size_t place) {
+                    S level = narrow(low, high);
+                    if (has_line) {  // adjacent lines are almost identical, while their noise differs
+                        const S own = level, then = load<S>(&before.all[place]);
+                        level = own + (then >> 1);
+                        store(&mine.all[place], S((own + then) >> 1));
+                    } else {
+                        store(&mine.all[place], level);
+                    }
+                    side = most(most(side, S(near - kDrift)), all16(-kJump)) + level;
+                };
+                extend(up[r], near_up[r], above[2 * r], above[2 * r + 1], r * 2 * kLanes);
+                extend(down[r], near_down[r], below[2 * r], below[2 * r + 1], kSide + r * 2 * kLanes);
+            }
         }
-        float top = score_[0];
-        for (size_t b = 1; b < kBins; b++) top = std::max(top, score_[b]);
-        int32_t best = 0;
-        for (size_t b = 0; b < kBins; b++) best = std::max(best, score_[b] == top ? static_cast<int32_t>(b) : 0);
-        const float jump = top - kJump;
-        std::array<float, kBins + 2> before;
-        before.front() = before.back() = -1e9f;
-        std::copy(score_.begin(), score_.end(), before.begin() + 1);
-        std::array<int32_t, kBins> from;
-        for (size_t b = 0; b < kBins; b++) {
-            const auto here = static_cast<int32_t>(b);
-            float v = before[b + 1];
-            int32_t f = here;
-            const float down = before[b] - kDrift, up = before[b + 2] - kDrift;
-            f = down > v ? here - 1 : f, v = down > v ? down : v;
-            f = up > v ? here + 1 : f, v = up > v ? up : v;
-            f = jump > v ? best : f, v = jump > v ? jump : v;
-            from[b] = f;
-            score_[b] = v - top + level[b];
-        }
-        for (size_t b = 0; b < kBins; b++) steps_[s].from[b] = static_cast<uint8_t>(from[b]);
     }
+    for (size_t r = 0; r < kWhole; r++) store(&score_.all[r * 2 * kLanes], up[r]), store(&score_.all[kSide + r * 2 * kLanes], down[r]);
 }
 
 // Back along the best path. The last steps may still change, but they are not in the output: that is what kDelay is for.
 void CarrierFollower::path() {
-    track_.resize(i_.size());
-    auto b = static_cast<size_t>(std::max_element(score_.begin(), score_.end()) - score_.begin());
-    const auto mhz = [](size_t bin) { return kFirstMhz + kBinMhz * static_cast<float>(static_cast<int>(bin)); };
-    std::fill(track_.end() - kWindow, track_.end(), mhz(b));
-    for (size_t s = steps_.size(); s-- > 1;) {
-        // A window ends at its own step, while the frequency belongs to its middle
-        std::fill_n(track_.data() + s * kStep - kStep / 2, kStep, mhz(b));
-        b = steps_[s].from[b];
+    const auto best = [](const Levels &levels) {
+        const auto at = static_cast<int>(std::max_element(levels.all.begin(), levels.all.end()) - levels.all.begin());
+        return at < static_cast<int>(kSide) ? at : static_cast<int>(kSide) - at;
+    };
+    track_.resize(scores_.size());
+    int f = best(score_);
+    for (size_t s = scores_.size(); s-- > 1;) {
+        track_[s] = static_cast<int8_t>(f);
+        const Levels &from = scores_[s];
+        const int down = from.at(f - 1), up = from.at(f + 1), stay = from.at(f), near = std::max(down, up) - kDrift;
+        // Most often nothing changes. With a jump here the CPU guesses that and does not wait for the previous step
+        if (std::max(near, stay) < -kJump) [[unlikely]] f = best(from);
+        else if (near > stay) [[unlikely]] f += down >= up ? -1 : 1;
     }
-    std::fill_n(track_.data(), kStep / 2, track_[kStep / 2]);
+    track_[0] = static_cast<int8_t>(f);
+}
+
+// Shifts the carrier to zero, keeps two narrow bands and demodulates them. Samples kDelay … kDelay + n
+void CarrierFollower::follow(size_t n, float floor, float *out) {
+    // The first output needs samples from kDelay - 1 - kTaps / 2. They are taken in whole steps, a window ends at its own
+    // step, while the frequency belongs to its middle: step s is the samples from 4s - 2
+    constexpr size_t kFirst = 12, kStart = kFirst * kStep - kStep / 2, kHead = 48;
+    constexpr size_t kLead = kDelay - 1 - kTaps / 2 - kStart, kMargin = 4 * kLanes;
+    static_assert(kLead + 1 + kTaps + kMargin <= kHead + kMargin && kHead % kStep == 0);
+    alignas(32) std::array<float, kHead + kPart + kMargin> i, q, mhz;
+    alignas(32) std::array<uint32_t, kPart + kMargin> phases;
+    alignas(32) std::array<float, kPart + kMargin + 1> fi, fq, ci, cq, chroma;
+    alignas(32) std::array<float, kPart + kMargin> video;
+    Turns phase{};
+    size_t s = kFirst;
+    const auto shift = [&](size_t to, size_t count) {  // the next samples into i, q
+        const float *const zi = i_.data() + s * kStep - kStep / 2, *const zq = q_.data() + s * kStep - kStep / 2;
+        for (size_t k = 0; k < count; k += kStep, s++) {
+            const auto &a = kSmooth.of(0, track_[s - 1]), &b = kSmooth.of(1, track_[s]), &c = kSmooth.of(2, track_[s + 1]);
+            store(&mhz[to + k], Four(a.mhz + b.mhz + c.mhz));
+            phase += a.phase + b.phase + c.phase;
+            store(&phases[k], phase);
+            phase = __builtin_shufflevector(phase, phase, 3, 3, 3, 3);
+        }
+        for (size_t k = 0; k < count; k++) {
+            float c, t;
+            turn_to(phases[k], c, t);
+            i[to + k] = zi[k] * c + zq[k] * t;
+            q[to + k] = zq[k] * c - zi[k] * t;
+        }
+    };
+    const auto filter = [&](size_t from, size_t to, size_t count) {
+        two_bands(&i[from], luma_taps_, colour_taps_, &fi[to], &ci[to], count);
+        two_bands(&q[from], luma_taps_, colour_taps_, &fq[to], &cq[to], count);
+        // Color only slightly rocks the phase around the carrier, so it shows up as a component across it. This is linear: no phase breaks.
+        for (size_t k = to; k < to + count; k++) chroma[k] = (cq[k] * fi[k] - ci[k] * fq[k]) / std::max(fi[k] * fi[k] + fq[k] * fq[k], floor);
+    };
+    shift(0, kHead);
+    filter(kLead, 0, 1);
+    for (size_t at = 0; at < n; at += kPart) {
+        const size_t part = std::min(kPart, n - at);
+        shift(kHead, part);
+        filter(kLead + 1, 1, part);
+        for (size_t k = 0; k < part; k += kLanes) store(&video[k], kMhzPerRadian * Turned(&fi[1], &fq[1], k).angle());
+        const float *const middle = &mhz[kDelay - kStart];
+        for (size_t k = 0; k < part; k++) out[at + k] = std::clamp(video[k], -4.f, 4.f) + kMhzPerRadian * (chroma[k + 1] - chroma[k]) + middle[k];
+        fi[0] = fi[part], fq[0] = fq[part], chroma[0] = chroma[part];
+        for (auto *rail : {&i, &q, &mhz}) std::copy_n(rail->begin() + part, kHead, rail->begin());
+    }
 }
 
 void CarrierFollower::process(const Iq &z, const Known &known, bool active, bool repair, std::vector<float> &out) {
@@ -134,59 +257,21 @@ void CarrierFollower::process(const Iq &z, const Known &known, bool active, bool
         constexpr size_t kEdge = Sparkles::kEdge;
         const float *const i = i_.data() + kDelay - kEdge, *const q = q_.data() + kDelay - kEdge;
         video_.resize(n + 2 * kEdge);
-        plain(i, q, video_.size(), video_.data());
         sparkles_.tune(known.subcarrier_mhz);
-        if (repair) sparkles_.repair(i, q, video_.size(), known.carrier, video_.data());
+        sparkles_.demodulate(i, q, video_.size(), repair ? known.carrier : 0, video_.data());
         std::copy_n(video_.begin() + kEdge, n, out.begin());
         followed_ = false;
     } else {
         shape(known);
         if (!followed_) {  // the mode has just turned on: start the path from the samples that are still kept
             above_.assign(kRing, {});
-            re_.fill(0), im_.fill(0), score_.fill(0);
+            score_ = {};
         }
-        spectrum(known, followed_ ? kKeep / kStep : 0);
+        spectrum(known, followed_ ? kKeep / kStep : 1);
         followed_ = true;
         path();
-        ri_.resize(all), rq_.resize(all);
-        // Slightly smoothed steps, then the phase in turns
-        fi_.assign(all, 0);
-        for (size_t k = 2; k + 2 < all; k++)
-            fi_[k] = (track_[k - 2] + track_[k + 2] + 2 * (track_[k - 1] + track_[k + 1]) + 3 * track_[k]) / 9;
-        track_ = fi_;
-        uint32_t phase = 0;
-        phase_.resize(all);
-        for (size_t k = 0; k < all; k++) {
-            phase += static_cast<uint32_t>(static_cast<int32_t>(track_[k] * static_cast<float>(4294967296.0 / kVideoMhz)));
-            phase_[k] = phase;
-        }
-        for (size_t k = 0; k < all; k++) {
-            float c, s;
-            turn_to(phase_[k], c, s);
-            ri_[k] = i_[k] * c + q_[k] * s;
-            rq_[k] = q_[k] * c - i_[k] * s;
-        }
-        const size_t from = kDelay - 1 - kTaps / 2;
-        const auto filter = [&](const std::array<float, kTaps> &taps, std::vector<float> &fi, std::vector<float> &fq) {
-            fi.assign(n + 1, 0), fq.assign(n + 1, 0);
-            constexpr size_t kPart = 512;
-            for (size_t at = 0; at <= n; at += kPart) {
-                const size_t part = std::min(kPart, n + 1 - at);
-                convolve(ri_.data() + from + at, taps.data(), kTaps, 1, fi.data() + at, part);
-                convolve(rq_.data() + from + at, taps.data(), kTaps, 1, fq.data() + at, part);
-            }
-        };
-        filter(luma_taps_, fi_, fq_);
-        filter(colour_taps_, ci_, cq_);
-        plain(fi_.data() + 1, fq_.data() + 1, n, out.data());
-        // Color only slightly rocks the phase around the carrier, so it shows up as a component across it. This is linear: no phase breaks.
-        chroma_.resize(n + 1);
-        const float floor = 0.35f * known.carrier;
-        for (size_t k = 0; k <= n; k++) chroma_[k] = (cq_[k] * fi_[k] - ci_[k] * fq_[k]) / std::max(fi_[k] * fi_[k] + fq_[k] * fq_[k], floor);
-        constexpr auto kScale = static_cast<float>(kVideoMhz / kTurn);
-        for (size_t k = 0; k < n; k++) out[k] = std::clamp(out[k], -4.f, 4.f) + kScale * (chroma_[k + 1] - chroma_[k]);
-        for (size_t k = 0; k < n; k++) out[k] += track_[kDelay + k];
-        std::copy(steps_.end() - kKeep / kStep, steps_.end(), steps_.begin());
+        follow(n, 0.35f * known.carrier, out.data());
+        std::copy(scores_.end() - kKeep / kStep, scores_.end(), scores_.begin());
     }
     std::copy(i_.end() - kKeep, i_.end(), i_.begin());
     std::copy(q_.end() - kKeep, q_.end(), q_.begin());

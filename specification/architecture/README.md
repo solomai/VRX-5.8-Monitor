@@ -49,7 +49,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 |---|---|---|---|
 | `usb` | highest | `wifi-sdr` transfers: 256, on a phone 768 | nothing: only copies the bank and never waits |
 | `demod` | high | 20 ms | the oldest banks |
-| `decode` | high | 26 ms | the oldest blocks |
+| `decode` | high, sleeps while `demod` keeps up | 26 ms | the oldest blocks |
 | `scan` | high, only during a scan | 1 step | a step it did not take in time |
 | `render` (Qt) | high while there is video | no queue | intermediate updates: draws the latest state |
 | `gui` (Qt) | normal | no queue | same |
@@ -58,6 +58,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 | `writer` | below normal | a packet ring, from 5 s | the oldest seconds if the disk hangs for long |
 
 - **Age is counted from the capture of the bank,** not from its arrival: after a host pause banks arrive together, and only this way can the old ones be told apart. So 20 and 26 ms do not add up, and Q2 (30 ms) is met. The clock is monotonic; changes to the OS clock do not affect it.
+- **`demod` decodes by itself** while demodulation and decoding together take less than 0.6 of a bank's time and fewer than four banks wait. This saves a wake-up for every bank and keeps the data in the cache of one core: a fifth less CPU time, and the lines are ready sooner. Otherwise the block goes to `decode`, and the two work at the same time.
 - **A constant lack of CPU** lowers the limits to 4 and 8 ms and turns the “Weak signal” mode off for 60 s: a picture with specks is better than a picture with holes.
 - **A gap** travels on as the number of lost samples, so the decoder knows where in the frame it is (T3).
 - **Two loss counters** (T4): gaps in `BankMeta::seq` belong to USB, data dropped from queues belongs to the CPU.
@@ -74,18 +75,18 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 
 ## Decoder
 
-All video is computed in float at 20 MS/s.
+All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the compiler does not vectorize well by itself: 8 numbers at once on x64, 4 on arm64.
 
 | Stage | How it works |
 |---|---|
 | Channel | Frequency shift, ±9 MHz filter, 40 → 20 MS/s. The center of the video is brought to the center of the filter: cheap VTXs are off by 1–2 MHz |
-| Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix |
+| Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix. It is measured behind the channel filter on the last 64 of every 512 samples, so a transmitter beside does not matter; the receivers are added before the filter, which then runs once instead of twice |
 | Demodulator | Phase difference of neighboring samples. Below 12 dB, if “Weak signal” is on, the Viterbi algorithm tracks the carrier frequency, followed by a narrow band. Back from 13 dB |
 | Specks | Only in the normal mode: Viterbi makes almost no extra turns |
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
-| Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines |
-| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX |
+| Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
+| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.
@@ -166,10 +167,11 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 
 ## Video to the screen
 
-- **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. There are no locks and no queues, so nothing can fall behind.
+- **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. When a field ends, the new lines are at both ends of the frame, and only these two bands go to the graphics card. There are no locks and no queues, so nothing can fall behind.
 - **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
+- **Direct3D 12 on Windows,** where the graphics card has it: 460 drawings per second take a third less CPU time than through 11, Qt's default. The start is 0.4 s longer. `QSG_RHI_BACKEND=d3d11` brings 11 back.
 - **Correction** (V8) is one 3×4 matrix computed by the core. The shader, `encode` and PNG all apply it, so what is saved matches the screen.
 - **Shaders** for OpenGL ES are built as `300 es`: the `100 es` version, Qt's default, has no `gl_VertexID`, and the video on a phone would be black.
 - **Latency** (Q1) is computed for every line: from the capture of its bank to the moment Qt handed the frame to the screen. The monitor's own time is not included.
@@ -289,7 +291,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | `log_test`, `setup_test`, `core_test` | The log without personal data; `vrx-setup` for Ubuntu on a substitute file system; the ABI |
 
 - **Quality** is an error from the known truth of a generated scene, with an upper limit only: a better result never fails. A known defect is printed without a limit, so that the test does not call it normal.
-- **`tests/mutants.py`** breaks the core in almost a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.
+- **`tests/mutants.py`** breaks the core in a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.
 - **`tests/speed.py`** compares how much CPU each stage takes now and in `main`. By hand only: a time limit in a test would fail at random.
 - **`tests/sanitize.py`** runs the tests with the compiler's checks of memory and data races. By hand, on Ubuntu or in WSL.
 
@@ -343,17 +345,17 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 
 ### CPU load
 
-`vrx-cli` with the simulator, 40 MS/s, the process limited to four logical cores. No losses (Q6).
+`vrx-cli` with the simulator, 40 MS/s, the process limited to four logical cores. No losses (Q6). The simulator itself takes 0.25 of these.
 
 | Reception | Cores |
 |---|:-:|
-| One antenna, decoder settings off, 30 dB | 0.54 |
-| Two antennas, all settings, 30 dB | 0.75 |
-| Same, 2 dB: “Weak signal” is working | 1.01 |
+| One antenna, decoder settings off, 30 dB | 0.38 |
+| Two antennas, all settings, 30 dB | 0.47 |
+| Same, 2 dB: “Weak signal” is working | 0.62 |
 | Recording on the graphics card (NVENC) | + up to 0.1 |
 | Recording on the CPU (x264) | + 0.6 |
 
-`demod` takes the most: 0.50 core. With 128-bit registers, as in ARM, the same PC spends 0.85 on it, so a phone may have no margin. The app with its window takes 0.8–1.0 core.
+Demodulation in the “Weak signal” mode takes the most: 0.21 core. With 128-bit registers, as in ARM, the same PC spends 0.43 on it and 0.12 on decoding, so a phone should have a margin. The app with its window takes 0.65 core at 30 dB, 0.17 of it for drawing.
 
 ### Weak signal
 

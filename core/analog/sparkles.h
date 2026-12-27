@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Speck removal. When noise briefly covers the carrier, the demodulator gives a short white or black spike, and sometimes
+// Ordinary demodulation and speck removal. When noise briefly covers the carrier, the demodulator gives a short white or black spike, and sometimes
 // the phase also makes a spurious turn. The spike alone is not enough: OSD letters look the same. So we look for the
 // place where the signal passes near zero.
 //
@@ -8,6 +8,7 @@
 #pragma once
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace vrx::analog {
@@ -19,8 +20,9 @@ public:
     static constexpr size_t kEdge = kLongest + kSide + 2;
     Sparkles() { tune(4.43f); }
     void tune(float subcarrier_mhz);
-    // f[k]: frequency between samples k - 1 and k, MHz; i, q: the signal, i[-1] exists too. carrier: carrier power
-    void repair(const float *i, const float *q, size_t n, float carrier, float *f);
+    // f[k]: frequency between samples k - 1 and k, MHz; i, q: the signal, i[-1] exists too. n: 8 or more.
+    // carrier: its power, 0: leave the specks
+    void demodulate(const float *i, const float *q, size_t n, float carrier, float *f);
 
 private:
     static constexpr size_t kKnown = 2 * kSide + 1;  // neighbors on both sides and the area
@@ -30,7 +32,10 @@ private:
     };
     float subcarrier_ = 0;
     std::array<Gap, kLongest + 1> gaps_;  // by length
-    std::vector<float> near_;             // squared smallest distance to zero between samples k - 1 and k
+    static constexpr size_t kPart = 64;
+    void repair(size_t n, float *f) const;
+    std::vector<uint8_t> near_;           // the signal passes near zero between samples k - 1 and k
+    std::vector<uint8_t> seen_;           // ... somewhere in this part of kPart samples
 };
 
 }  // namespace vrx::analog

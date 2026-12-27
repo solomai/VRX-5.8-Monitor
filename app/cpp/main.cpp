@@ -21,6 +21,7 @@
 #include <sys/system_properties.h>
 #endif
 #ifdef Q_OS_WIN
+#include <rhi/qrhi.h>
 #include <windows.h>
 #endif
 
@@ -146,6 +147,12 @@ int main(int argc, char *argv[]) {
         const bool now = state == Qt::ApplicationSuspended || (away && state != Qt::ApplicationActive);
         if (std::exchange(away, now) != now) vrx_log(now ? "app: in the background" : "app: back on the screen");
     });
+#ifdef Q_OS_WIN
+    // Hundreds of drawings per second take a third less CPU time through Direct3D 12 than through 11, which Qt prefers.
+    // A graphics card or a driver without it stays with 11.
+    if (QRhiD3D12InitParams with; !qEnvironmentVariableIsSet("QSG_RHI_BACKEND") && QRhi::probe(QRhi::D3D12, &with))
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Direct3D12);
+#endif
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Vrx", "Main");

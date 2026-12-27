@@ -344,6 +344,7 @@ typedef struct vrx_rows {
     uint32_t width, height; /* on input: the size dst was made for, on output: the frame size */
     uint32_t y0, y1;        /* lines [y0, y1) that have something new */
     double age_ms;          /* age of the newest of them */
+    uint32_t old0, old1;    /* lines [old0, old1) among them have nothing new: when a field ends, the new ones are at both ends of the frame */
 } vrx_rows;
 
 typedef enum vrx_rows_result {

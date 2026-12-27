@@ -21,8 +21,13 @@ struct GridLine {
     float v_sign = 1;                 // PAL: sign of V in this line
 };
 
+// Color is twice as rare as luma: the filter passes only 1.1 MHz of it. Sample c is at pixel 2c.
+constexpr int kColours = kWidth / 2;
+constexpr int kSpare = 8;  // so that whole registers fit
+
 struct Yuv {
-    std::array<float, kWidth> y, u, v;
+    std::array<float, kWidth> y;
+    std::array<float, kColours + kSpare> u, v;
 };
 
 class Colour {
@@ -41,7 +46,10 @@ private:
     void forget();
     const Standard *standard_ = nullptr;
     std::vector<float> band_taps_, low_taps_;
-    std::array<float, 864> cos_{}, sin_{};
+    static constexpr int kBandTaps = 21, kLowTaps = 17, kEdge = kLowTaps / 2;
+    // The subcarrier over the visible part and kEdge samples around it: even samples, odd ones
+    using Half = std::array<float, kColours + kEdge>;
+    std::array<Half, 2> cos_{}, sin_{};
     static constexpr size_t kBurst = 24;
     std::array<float, kBurst> burst_re_{}, burst_im_{};
     size_t burst_from_ = 0;

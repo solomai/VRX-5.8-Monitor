@@ -9,6 +9,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -76,8 +77,8 @@ struct Bench {
     std::mutex mutex;
     std::vector<Part> parts;
     std::atomic<int> coded{0}, opened{0};
-    std::atomic<bool> disk_stuck{false}, disk_waits{false}, disk_fails{false}, coder_stuck{false};
-    std::atomic<int> coder_dies_at{-1}, opens_ms{0}, codes_ms{0};
+    std::atomic<bool> disk_stuck{false}, disk_waits{false}, disk_fails{false}, coder_stuck{false}, coder_shut{false}, coder_waits{false};
+    std::atomic<int> coder_dies_at{-1}, coder_may{std::numeric_limits<int>::max()};
     std::atomic<bool> only_nvenc{false};  // like a phone: there is no fallback encoder
     std::atomic<uint64_t> free{uint64_t{500} << 30};
     std::map<vrx_encoder, bool> works{{VRX_ENCODER_NVENC, true}, {VRX_ENCODER_SOFTWARE, true}};
@@ -87,9 +88,8 @@ struct Bench {
     struct Coder : Encoder {
         Coder(Bench &b, const Job &j, vrx_encoder k) : bench(b), kind(k), stream(std::make_shared<Stream>(Stream{j.width, j.height, j.pal, {static_cast<uint8_t>(k)}})) {}
         bool push(const Frame &frame, const ColourMatrix &, int64_t time, bool key, std::vector<Packet> &out) override {
-            while (bench.coder_stuck) std::this_thread::sleep_for(1ms);
-            for (const Time end = Clock::now() + std::chrono::milliseconds(bench.codes_ms); Clock::now() < end;) std::this_thread::yield();
             const bool trial = frame.freq_hz == 0;
+            while (bench.coder_stuck || (!trial && bench.coded >= bench.coder_may)) std::this_thread::sleep_for(1ms);
             if (!trial && kind == VRX_ENCODER_NVENC && bench.coder_dies_at >= 0 && bench.coded >= bench.coder_dies_at) return false;
             Packet p{stream, std::vector<uint8_t>(bench.packet_bytes), time, key || count % 50 == 0};
             if (key) count = 0;
@@ -139,7 +139,7 @@ struct Bench {
         return {.encoders = [this] { return only_nvenc ? std::vector{VRX_ENCODER_NVENC} : std::vector{VRX_ENCODER_NVENC, VRX_ENCODER_SOFTWARE}; },
                 .encoder = [this](vrx_encoder kind, const Encoder::Job &job) -> std::unique_ptr<Encoder> {
                     opened++;
-                    std::this_thread::sleep_for(std::chrono::milliseconds(opens_ms));
+                    while (coder_shut) coder_waits = true, std::this_thread::sleep_for(1ms);
                     return works[kind] ? std::make_unique<Coder>(*this, job, kind) : nullptr;
                 },
                 .movie = [this](const std::string &path, const Stream &stream, bool wide) {
@@ -505,11 +505,20 @@ TEST("D1: all frames from the press to the stop, the file is closed") {
 
 TEST("D1: the encoder opens slowly: the first frames wait for it and are not lost") {
     Desk d("slow open");
-    d.bench.opens_ms = 300, d.bench.codes_ms = 5;
+    d.bench.coder_shut = true, d.bench.coder_may = 0;
     d.live();
     d.recorder->start("R8");
-    for (Time next = Clock::now(); d.number < 40; std::this_thread::sleep_until(next += 20ms)) d.frame(false);
-    until([&] { return d.bench.coded >= 40; }, 2s);
+    d.frame(false);
+    until([&] { return d.bench.coder_waits.load(); });
+    while (d.number < 20) d.frame(false);
+    d.bench.coder_shut = false;
+    const auto done = [&] { return d.bench.coded + static_cast<int>(d.recorder->status().lost); };
+    for (int may = 4; d.number < 40; may += 4, d.frame(false)) {  // while a frame comes, it encodes four
+        d.bench.coder_may = may;
+        until([&] { return done() >= std::min(may, static_cast<int>(d.number)); });
+    }
+    d.bench.coder_may = 40;
+    until([&] { return done() >= 40; });
     CHECK(d.recorder->status().lost == 0);
     d.stop();
     CHECK(d.part().shown.size() == 40 && d.part().shown.front() == 1);
