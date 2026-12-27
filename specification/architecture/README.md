@@ -88,6 +88,7 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
 | Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
 | Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.

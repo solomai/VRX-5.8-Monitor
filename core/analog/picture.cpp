@@ -99,7 +99,8 @@ void Picture::smooth(Yuv &line, const Row *above, float noise, float colour_nois
     colour(in.u, up.u, line.u), colour(in.v, up.v, line.v);
 }
 
-// The line into its place in the frame, and how much its luma has changed there
+// The line into its place in the frame, and how much its luma has changed there. The change keeps its sign until neighboring
+// points are added up: noise cancels out there, motion does not
 void Picture::keep(const Yuv &line, Row &row) {
     constexpr float kMost = 240 * kUnit, kMostColour = 100 * kUnit;  // sums still fit 16 bits
     const auto whole = [](const float *from, float limit) {
@@ -109,7 +110,7 @@ void Picture::keep(const Yuv &line, Row &row) {
     alignas(32) std::array<int16_t, kWidth + 2 * kWhole> change{};
     for (size_t k = 0; k < kWidth; k += kWhole) {
         const S now = whole(&line.y[k], kMost);
-        store(&change[k + 2], distance(now, load<S>(&row.now.y[k])));
+        store(&change[k + 2], S((now >> 1) - (load<S>(&row.now.y[k]) >> 1)));
         store(&row.now.y[k], now);
     }
     for (size_t k = 0; k < kColourRoom; k += kWhole) store(&row.now.u[k], whole(&line.u[k], kMostColour)), store(&row.now.v[k], whole(&line.v[k], kMostColour));
@@ -117,7 +118,8 @@ void Picture::keep(const Yuv &line, Row &row) {
     if (row.filled) {
         for (size_t k = 0; k < kWidth; k += kWhole) {
             const auto at = [&](size_t offset) { return load<S>(&change[k + offset]); };
-            store(&row.moved[k], S((at(0) >> 2) + (at(4) >> 2) + (most(at(1), most(at(2), at(3))) >> 1)));
+            const S three = (at(1) >> 2) + (at(2) >> 1) + (at(3) >> 2), five = (at(0) >> 2) + (at(4) >> 2) + (three >> 1);
+            store(&row.moved[k], S(most(distance(three, S{}), distance(five, S{})) << 1));
         }
     } else {
         row.moved.fill(32767);
@@ -139,7 +141,7 @@ void Picture::between(const Row &above, const Row &middle, const Row &below, flo
     for (size_t n = 0; n < directions.size(); n++) {
         Direction &to = directions[n];
         const int aside = static_cast<int>(n / 2) + 1, way = n % 2 ? -aside : aside;
-        to.penalty = all16(static_cast<int16_t>((4 * static_cast<float>(aside) + 2 * noise) * kUnit));
+        to.penalty = all16(static_cast<int16_t>((4 * static_cast<float>(aside) + 3 * noise) * kUnit));
         for (size_t k = 0; k < 2 * kWhole; k += kWhole) store(&to.apart[k], S{}), store(&to.sum[k], S{});
         for (int k = kAside; k < kWidth - kAside; k += static_cast<int>(kWhole)) {
             const S x = load<S>(a + k + way), y = load<S>(b + k - way);
@@ -152,8 +154,8 @@ void Picture::between(const Row &above, const Row &middle, const Row &below, flo
         return inside;
     }();
 
-    const S full = all16(static_cast<int16_t>(3 * kUnit + 2.5f * noise * kUnit));  // up to this change everything is still
-    const float width = (4 + 2 * noise) * kUnit;                                    // ... and beyond this one more it moves
+    const S full = all16(static_cast<int16_t>((2.5f + noise) * kUnit));  // up to this change everything is still
+    const float width = (3 + 1.2f * noise) * kUnit;                       // ... and beyond this one more it moves
     int shift = 0;
     while (static_cast<int>(width) << (shift + 1) < 32768) shift++;
     const S limit = add_within(full, all16(static_cast<int16_t>(width))), most_still = all16(static_cast<int16_t>(width));
@@ -169,7 +171,8 @@ void Picture::between(const Row &above, const Row &middle, const Row &below, flo
             sum = cost < best ? load<S>(&way.sum[kWhole + k]) : sum;
             best = least(cost, best);
         }
-        const S moved = most(load<S>(&above.moved[k]), load<S>(&below.moved[k]));
+        // The line of the previous field has its own change too: a thing that was only there leaves no trace
+        const S moved = most(load<S>(&middle.moved[k]), most(load<S>(&above.moved[k]), load<S>(&below.moved[k])));
         const S still = least(most(S(limit - moved), S{}), most_still);
         const S share = S(part_of(S(still << shift), to_share) << 1) & have;
         store(&weave[k], share);
@@ -222,7 +225,10 @@ void Picture::convert(const Line &line, uint8_t *out) const {
 void Picture::row(int number, Yuv &line, float noise, float colour_noise, bool interlaced) {
     const auto at = static_cast<size_t>(number);
     Row *const above = number >= 2 && rows_[at - 2].filled ? &rows_[at - 2] : nullptr;
-    if (options_.noise_filter && options_.comb && noise > 0.7f) smooth(line, above, noise, colour_noise);
+    if (options_.noise_filter && options_.comb && noise > 0.7f) {
+        smooth(line, above, noise, colour_noise);
+        noise *= 0.6f;  // so much is left
+    }
 
     for (size_t k = 40 + at * 5 % 16; k < kWidth - 40; k += 16) {
         const float b = std::clamp((line.y[k] - kFrom) / kStep, 0.f, 127.f);

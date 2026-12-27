@@ -79,9 +79,24 @@ TEST("smooth lines: full sharpness where still, no combing where moving") {
     within("moving bar", between([&](int f, int, double x) { return Ire{bar(f, x) ? 70.f : 30.f}; }, 2), 8);
     within("moving bar, faint", between([&](int f, int, double x) { return Ire{bar(f, x) ? 65.f : 50.f}; }, 3), 5);
     within("moving slanted edge", between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 180) < 90 ? 80.f : 20.f}; }, 4), 6);
-    // A known defect, so there is no limit: it would call the defect normal. The line of the previous field stays on screen
-    std::printf("  thin fast line, known to leave a trace, no limit     %7.3f\n",
-                between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 90) < 5 ? 80.f : 20.f}; }, 5));
+    within("thin fast line leaves no trace", between([](int f, int row, double x) { return Ire{std::fmod(x + 2 * row + 17 * f, 90) < 5 ? 80.f : 20.f}; }, 5), 8);
+
+    // With noise. Combing is counted on the mean of all the rows, where little noise is left
+    constexpr float kNoise = 6;
+    Screen fast(on, 6);
+    const auto fence = [](int field, double x) { return Ire{std::fmod(x + 20 * field, 72) < 36 ? 60.f : 42.f}; };
+    for (int f = 0; f < 8; f++) fast.field([&](int, double x) { return fence(f, x); }, kNoise);
+    Error combing;
+    for (int x = 24; x < 696; x++) {
+        double mean = 0;
+        for (int row = 20; row < 550; row += 2) mean += fast.frame.at(row, x) / 265.;
+        combing.add(mean - kLevels * static_cast<double>(fence(7, x).y));
+    }
+    within("noisy: combing of a faint moving fence", combing.rms(), 6);
+    Screen noisy(on, 7);
+    const Scene rows = [](int row, double) { return Ire{row % 4 < 2 ? 70.f : 30.f}; };
+    for (int f = 0; f < 8; f++) noisy.field(rows, kNoise);
+    within("noisy, still: detail one line high", noisy.frame.error(rows, 20, 550, 2), 19);
 }
 
 TEST("far outside the scale: white stays white, black stays black") {  // a weak signal with shallow sync looks like this
