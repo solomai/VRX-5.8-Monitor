@@ -70,7 +70,7 @@ private:
     void tune(double turns_step);
     template <bool kBoth>
     void mix(const uint64_t *words, size_t count, const Share &a, const Share &b, std::complex<double> &phase, float *i, float *q) const;
-    const Combiner::Weights &listen(const uint64_t *words, size_t all);
+    const Combiner::Weights &listen(const uint64_t *words, size_t n);
     void filter(const float *in, float *out, size_t n);
 
     const bool halve_;  // 40 → 20 MS/s

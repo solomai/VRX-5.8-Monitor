@@ -26,7 +26,7 @@ import dev  # noqa: E402
 SIGNAL = (("signal_test",), ("picture_test",), ("analog_test",))
 PICTURE, COLOUR, DECODER, FRONT, SPECKS = "analog/picture", "analog/colour", "analog/decoder", "analog/front_end", "analog/sparkles"
 WEAK, SYNC, SPECTRUM = "analog/carrier", "analog/sync", "scan/spectrum"
-PIPELINE, FEED, LOOK = "pipeline/pipeline", "pipeline/video_feed", "record/look"
+PIPELINE, FEED, LOOK, RECORDER = "pipeline/pipeline", "pipeline/video_feed", "record/look", "record/recorder"
 TESTS = {
     WEAK: (*SIGNAL, ("decode_test", "holds video")),
     DECODER: (*SIGNAL, ("decode_test", "fields/s")),
@@ -34,6 +34,7 @@ TESTS = {
     PIPELINE: (("pipeline_test",), ("decode_test",)),
     FEED: (("feed_test",), ("pipeline_test",)),
     LOOK: (("record_test", "pixel"), ("record_test", "BT.601")),
+    RECORDER: (("record_test", "opens slowly"),),
 }
 
 BROKEN = [
@@ -75,11 +76,11 @@ BROKEN = [
     ("channel filter: odd samples one later", FRONT, "store(&odd_[m], odds(a, b));", "store(&odd_[m], odds(load(in + 2 * m + 2), load(in + 2 * m + kLanes + 2)));"),
     ("frequency shift: starts over in every bank", FRONT, "turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);", "turns_ = 0;"),
     ("frequency shift: drifts between parts of 64", FRONT, "next_ = phase;", "next_ = phase * phasor(-0.001 * kTurn * step_);"),
-    ("two receivers: B is the same as A", FRONT, "b = low(w[0] >> 24, w[1] >> 24);", "b = low(w[0], w[1]);"),
+    ("two receivers: B is the same as A", FRONT, "br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;", "br * r.ai - bx * r.aq, im += br * r.aq + bx * r.ai;"),
     ("two receivers: only the stronger one", FRONT, "if (length > 0) wa /= length, wb /= length;", "if (length > 0) wa = half >= 0 ? 1 : 0, wb = half >= 0 ? 0 : 1;"),
     ("two receivers: the phase of the sum jumps", FRONT, "if (size > 1e-6f) wa *=", "if (false) wa *="),
     ("two receivers: follow ten times slower", FRONT, "kFollow = 0.25f;", "kFollow = 0.025f;"),
-    ("two receivers: added for the strongest transmitter around", FRONT, "mix<true>(words, count, {0}, {1}, phase, i.data(), q.data());\n    filter(i.data(), rails[2].data(), kListen), filter(q.data(), rails[3].data(), kListen);", "std::copy_n(i.begin(), kListen, rails[0].begin()), std::copy_n(q.begin(), kListen, rails[1].begin()), phase = 1;\n    mix<true>(words, count, {0}, {1}, phase, i.data(), q.data());\n    std::copy_n(i.begin(), kListen, rails[2].begin()), std::copy_n(q.begin(), kListen, rails[3].begin());"),
+    ("two receivers: added for the strongest transmitter around", FRONT, "filter(in[k].data(), rails[k].data(), kListen);", "std::copy_n(in[k].begin(), kListen, rails[k].begin());"),
     ("transmitter off the channel: not followed", FRONT, "centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);", ""),
     ("fading: never noticed", FRONT, "kGone = 1.4f, kGoneWeak = 0.3f", "kGone = 0.f, kGoneWeak = 0.f"),
     ("SNR: 2 dB too high", FRONT, "snr_db_ = 10 *", "snr_db_ = 2 + 10 *"),
@@ -133,6 +134,8 @@ BROKEN = [
     ("recording: neighboring pieces swapped", LOOK, "to_bytes(bright[0], bright[1])", "to_bytes(bright[1], bright[0])"),
     ("recording: lines of a pair swapped", LOOK, "((line + out.cut) * width", "(((line ^ 1) + out.cut) * width"),
     ("recording: the last pixels not converted", LOOK, "for (size_t x = 0; x < width; x += kGroup) {", "for (size_t x = 0; x + kGroup <= width; x += kGroup) {"),
+    ("recording: no room for frames while the encoder opens", RECORDER, "        room_ = kOpening;\n", ""),
+    ("recording: frames gathered while it opened are dropped", RECORDER, "room_ = std::min(room_, frames_.size() + kFrames);", "room_ = kFrames;"),
     ("screenshot: the nearest pixel", LOOK, "        const auto t = static_cast<float>(centre - whole);", "        const auto t = std::round(static_cast<float>(centre - whole));"),
     ("screenshot: half a pixel off", LOOK, "(static_cast<double>(x) + 0.5) * step - 0.5,", "static_cast<double>(x) * step,"),
 ]

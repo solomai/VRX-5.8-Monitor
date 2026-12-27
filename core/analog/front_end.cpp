@@ -50,26 +50,17 @@ void ChannelFilter::tune(double turns_step) {
 template <bool kBoth>
 void ChannelFilter::mix(const uint64_t *words, size_t count, const Share &a, const Share &b, std::complex<double> &phase, float *i, float *q) const {
     for (size_t at = 0; at < count; at += kTurn, phase *= next_) {
-        // The signal is multiplied by the conjugate of the weight and by the reference oscillation
+        // The signal is multiplied by the conjugate of the weight and by the reference oscillation. The weights change in steps
+        // of kTurn samples: in a block these are 16 steps or more
         const std::complex<float> p(phase);
-        const auto from = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnpacked; };
-        const auto along = [&](const Share &s) { return std::conj(s.step) * p * kUnpacked; };
-        const auto ramp = [](float x, float step) {
-            V v = all(x);
-            for (size_t k = 0; k < kLanes; k++) v[k] += step * static_cast<float>(k);
-            return v;
-        };
-        const std::complex<float> fa = from(a), sa = along(a), fb = from(b), sb = along(b);
-        V ar = ramp(fa.real(), sa.real()), ax = ramp(fa.imag(), sa.imag()), br = ramp(fb.real(), sb.real()), bx = ramp(fb.imag(), sb.imag());
-        const V sar = all(sa.real() * kLanes), sax = all(sa.imag() * kLanes), sbr = all(sb.real() * kLanes), sbx = all(sb.imag() * kLanes);
+        const auto weight = [&](const Share &s) { return std::conj(s.now + s.step * static_cast<float>(at)) * p * kUnpacked; };
+        const std::complex<float> fa = weight(a), fb = weight(b);
+        const V ar = all(fa.real()), ax = all(fa.imag()), br = all(fb.real()), bx = all(fb.imag());
         const size_t end = std::min(kTurn, count - at);
         for (size_t k = 0; k < end; k += kLanes) {
             const Received r = unpack(words + at + k);
             V re = ar * r.ai - ax * r.aq, im = ar * r.aq + ax * r.ai;
-            if constexpr (kBoth) {
-                re += br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;
-                ar += sar, ax += sax, br += sbr, bx += sbx;
-            }
+            if constexpr (kBoth) re += br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;
             const V c = load(&cos_[k]), s = load(&sin_[k]);
             store(i + at + k, re * c - im * s);
             store(q + at + k, re * s + im * c);
@@ -89,20 +80,24 @@ void ChannelFilter::filter(const float *in, float *out, size_t n) {
     convolve(odd_.data(), taps_.data() + 1, kTaps / 2, 2, out, n, true);
 }
 
-// words, all: the block. There is something before its last samples for the filter to start from
-const Combiner::Weights &ChannelFilter::listen(const uint64_t *words, size_t all) {
+// words, n: the block. There is something before its last samples for the filter to start from
+const Combiner::Weights &ChannelFilter::listen(const uint64_t *words, size_t n) {
     const size_t count = kListen * (halve_ ? 2 : 1) + kKeep;
-    if (all < count) return combiner_.now();
-    words += all - count;
-    std::array<std::array<float, kListen>, 4> rails;
-    std::array<float, 2 * kListen + kKeep + kSpare> i, q;
-    // Each receiver separately: one of them with a weight of 0 in the same words costs nothing extra
+    if (n < count) return combiner_.now();
+    words += n - count;
+    std::array<std::array<float, 2 * kListen + kKeep + kSpare>, 4> in;
     std::complex<double> phase = 1;
-    mix<true>(words, count, {1}, {0}, phase, i.data(), q.data());
-    filter(i.data(), rails[0].data(), kListen), filter(q.data(), rails[1].data(), kListen);
-    phase = 1;
-    mix<true>(words, count, {0}, {1}, phase, i.data(), q.data());
-    filter(i.data(), rails[2].data(), kListen), filter(q.data(), rails[3].data(), kListen);
+    for (size_t at = 0; at < count; at += kTurn, phase *= next_) {
+        const V re = all(static_cast<float>(phase.real()) * kUnpacked), im = all(static_cast<float>(phase.imag()) * kUnpacked);
+        for (size_t k = 0, end = std::min(kTurn, count - at); k < end; k += kLanes) {
+            const Received r = unpack(words + at + k);
+            const V cos = load(&cos_[k]), sin = load(&sin_[k]), c = re * cos - im * sin, s = re * sin + im * cos;
+            store(&in[0][at + k], r.ai * c - r.aq * s), store(&in[1][at + k], r.ai * s + r.aq * c);
+            store(&in[2][at + k], r.bi * c - r.bq * s), store(&in[3][at + k], r.bi * s + r.bq * c);
+        }
+    }
+    std::array<std::array<float, kListen>, 4> rails;
+    for (size_t k = 0; k < in.size(); k++) filter(in[k].data(), rails[k].data(), kListen);
     return combiner_.listen(rails[0].data(), rails[1].data(), rails[2].data(), rails[3].data(), kListen);
 }
 
