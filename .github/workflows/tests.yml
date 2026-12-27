@@ -1,5 +1,5 @@
 # Tests: builds the development version and runs the unit tests on every push, unless only documents have changed.
-# The summary of a run shows the numbers of picture_test; what failed is also in the annotations.
+# The summary of a run shows the numbers of the quality tests; what failed is also in the annotations.
 name: Tests
 
 on:
@@ -62,7 +62,7 @@ jobs:
         run: |
           [ -f "$LOGS/LastTest.log" ] || exit 0   # it did not come to the tests
           {
-            echo 'Picture quality: errors from the true picture, 0 is ideal'
+            echo 'Errors from the known truth of generated signals, 0 is ideal'
             echo '```'
             tr -d '\r' < "$LOGS/LastTest.log" | grep -E ', (no )?limit ' || true
             echo '```'

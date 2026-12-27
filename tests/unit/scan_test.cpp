@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Scanning: what is heard in a step, how the map and the graph are built from the steps, when a signal disappears.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <numbers>
 #include <numeric>
 #include <optional>
 #include <thread>
@@ -11,6 +13,7 @@
 #include "check.h"
 #include "scan/air.h"
 #include "scan/scanner.h"
+#include "scan/spectrum.h"
 #include "source/sim_air.h"
 #include "source/tour.h"
 
@@ -85,6 +88,27 @@ int channel(const char *name) {
 double mhz(const char *name) { return channels_mhz(channel(name)); }
 
 }  // namespace
+
+TEST("the spectrum: every frequency lands in its own bin, the power is the same as in time") {
+    PowerSpectrum transform;
+    std::vector<float> i(kSlice), q(kSlice);
+    std::array<float, kFft> power{};
+    for (size_t bin = 0; bin < kFft; bin++) {
+        for (size_t k = 0; k < kSlice; k++) {
+            const double a = 2 * std::numbers::pi * (static_cast<double>(bin) - kFft / 2) * static_cast<double>(k % kFft) / kFft;
+            i[k] = static_cast<float>(std::cos(a)), q[k] = static_cast<float>(std::sin(a));
+        }
+        transform.add(i.data(), q.data(), power);
+        double sum = 0, far = 0;
+        for (size_t k = 0; k < kFft; k++) {
+            sum += power[k];
+            const size_t away = std::min((k - bin) % kFft, (bin - k) % kFft);
+            if (away > 8) far = std::max<double>(far, power[k]);
+        }
+        CHECK(static_cast<size_t>(std::max_element(power.begin(), power.end()) - power.begin()) == bin);
+        CHECK(std::fabs(sum * 2048 * 2048 - 1) < 0.001 && far < sum * 1e-5);
+    }
+}
 
 TEST("steps cover all channels with a margin and sit on a 5 MHz grid") {
     CHECK(kSteps == 31);

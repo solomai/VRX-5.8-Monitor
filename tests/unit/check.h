@@ -70,6 +70,12 @@ struct OwnTemp {
         }                                                                                \
     } while (false)
 
+// An error against an upper limit, 0 is ideal. The number is printed, so a slow drift towards the limit is visible too
+[[maybe_unused]] static void within(const char *what, double error, double limit) {
+    std::printf("  %-52s %7.3f, limit %.3f\n", what, error, limit);
+    CHECK(error <= limit);  // false for NaN too
+}
+
 // Argument: only the cases whose name contains this text (Latin letters and digits: on Windows arguments are not UTF-8)
 int main(int argc, char **argv) {
     const check::OwnTemp temp;

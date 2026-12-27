@@ -417,6 +417,63 @@ TEST("D5: the PNG has square pixels and the same colors as on screen") {
     CHECK(back.width == 768 && back.height == 576 && back.rgb == still.rgb);
 }
 
+namespace {
+
+// Waves of a different size for every color: a truth between the pixels too
+double wave(int channel, double x, double y) {
+    return 127 + 90 * std::sin(x * (0.11 + 0.03 * channel) + channel) * std::cos(y * (0.07 + 0.02 * channel));
+}
+Frame waves(uint32_t height) {
+    Frame f = flat(0, 0, 0, height);
+    for (uint32_t y = 0; y < height; y++)
+        for (uint32_t x = 0; x < 720; x++)
+            for (int c = 0; c < 3; c++) f.pixels[(size_t{y} * 720 + x) * 4 + size_t(c)] = static_cast<uint8_t>(std::lround(wave(c, x, y)));
+    return f;
+}
+
+}  // namespace
+
+TEST("colors in the file: every pixel of a picture is in its place") {
+    const Frame f = waves(576);
+    std::vector<uint8_t> y(size_t{720} * 576), uv(size_t{720} * 288);
+    to_yuv(f, colour_matrix(0, 0, 0), {y.data(), uv.data(), nullptr, 720, 720, true});
+    double luma = 0, bias = 0, colour = 0;
+    for (int row = 0; row < 576; row++)
+        for (int x = 0; x < 720; x++) {
+            const uint8_t *const p = &f.pixels[size_t(row * 720 + x) * 4];
+            const double off = y[size_t(row * 720 + x)] - (16 + 219. / 255 * (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]));
+            luma = std::max(luma, std::fabs(off)), bias += off / (576 * 720);
+        }
+    // Color has half the lines and columns, its points are in the middle of four pixels. Half a pixel to the left is also a
+    // standard, a whole one is a mistake: the limit is between them
+    for (int row = 4; row < 284; row++)
+        for (int x = 4; x < 356; x++) {
+            const double at_x = 2 * x + 0.5, at_y = 2 * row + 0.5, r = wave(0, at_x, at_y), b = wave(2, at_x, at_y), g = wave(1, at_x, at_y);
+            const double light = 0.299 * r + 0.587 * g + 0.114 * b;
+            const uint8_t *const p = &uv[size_t(row * 720 + 2 * x)];
+            colour = std::max({colour, std::fabs(p[0] - (128 + 224 / (255 * 1.772) * (b - light))), std::fabs(p[1] - (128 + 224 / (255 * 1.402) * (r - light)))});
+        }
+    within("luma in the file, levels: rounding gives 0.5", luma, 0.6);
+    within("luma on average", std::fabs(bias), 0.1);
+    within("color in the file, levels", colour, 6);
+}
+
+TEST("D5: a screenshot keeps fine detail and every pixel in its place") {
+    for (const uint32_t height : {576u, 484u})
+        for (const bool wide : {false, true}) {
+            const Still still = to_still(waves(height), {.wide = wide});
+            double sum = 0, count = 0;
+            for (uint32_t y = 0; y < still.height; y++)
+                for (uint32_t x = 8; x + 8 < still.width; x++)
+                    for (int c = 0; c < 3; c++, count++) {
+                        const double off = still.rgb[(size_t{y} * still.width + x) * 3 + size_t(c)] - wave(c, (x + 0.5) * 720 / still.width - 0.5, y);
+                        sum += off * off;
+                    }
+            const std::string name = "screenshot " + std::to_string(still.width) + " x " + std::to_string(still.height) + ", levels: rounding gives 0.4";
+            within(name.c_str(), std::sqrt(sum / count), 0.8);
+        }
+}
+
 TEST("pixel aspect: 4:3 and 16:9 for PAL and NTSC") {
     for (const uint32_t height : {576u, 484u})
         for (const bool wide : {false, true}) {

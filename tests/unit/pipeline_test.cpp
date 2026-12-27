@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Queues and threads between the source and the screen. The tests set the capture time themselves and wait for a result
+// for seconds, so a slow or busy computer gives the same answers.
+#include "pipeline/pipeline.h"
+
+#include <atomic>
+#include <thread>
+#include <vector>
+
+#include "check.h"
+#include "source/sim_signal.h"
+#include "source/sim_source.h"
+
+using namespace std::chrono_literals;
+using namespace vrx;
+
+namespace {
+
+template <class Done>
+bool wait(Done done, Clock::duration most = 10s) {
+    for (const Time end = Clock::now() + most; Clock::now() < end; std::this_thread::sleep_for(1ms))
+        if (done()) return true;
+    return done();
+}
+
+// Reads new lines into a whole frame, as the screen does
+struct Reader {
+    std::vector<uint8_t> pixels;
+    std::vector<Time> captured;
+    vrx_rows rows{sizeof rows, 0, 0, 0, 0, 0};
+    uint64_t seen = 0;
+    bool read(const VideoFeed &feed) {
+        vrx_rows_result result = feed.read(seen, pixels.data(), rows.width * 4, rows, &captured);
+        if (result == VRX_ROWS_RESIZED) {
+            pixels.assign(size_t{rows.width} * rows.height * 4, 0);
+            result = feed.read(seen, pixels.data(), rows.width * 4, rows, &captured);
+        }
+        return result == VRX_ROWS_NEW;
+    }
+};
+
+struct Transmitter {
+    SimSignal signal{true};
+    std::vector<uint64_t> words = std::vector<uint64_t>(kBankSamples);
+    void send(Pipeline &pipeline, Time captured, double snr_db = 30) {
+        signal.next(words.data(), words.size(), {.pal = 1, .snr_db = snr_db});
+        BankInfo info;
+        info.sample_rate = 40e6, info.centre_hz = 5.8e9, info.captured = captured;
+        pipeline.push(words.data(), words.size(), info);
+    }
+};
+
+}  // namespace
+
+TEST("Q1: every line keeps the time its bank was captured, however long it was processed") {
+    VideoFeed feed;
+    Pipeline pipeline(feed, nullptr, {.lossless = true});
+    Transmitter transmitter;
+    const Time base = Clock::now() - 1h;
+    constexpr int kBanks = 500;
+    for (int bank = 0; bank < kBanks; bank++) transmitter.send(pipeline, base + bank * 200us);
+    Reader reader;
+    size_t lines = 0, wrong = 0;
+    Time newest = base;
+    const bool finished = wait([&] {
+        if (reader.read(feed))
+            for (const Time t : reader.captured) lines++, wrong += t < base || t > base + kBanks * 200us, newest = std::max(newest, t);
+        return wrong > 0 || newest > base + (kBanks - 20) * 200us;
+    });
+    CHECK(finished && lines > 288 && wrong == 0);
+}
+
+TEST("the last lines are announced too, when nothing follows them") {
+    VideoFeed feed;
+    Reader told;
+    std::mutex mutex;
+    Pipeline *running = nullptr;
+    Pipeline pipeline(feed, [&] {
+        if (!running->stats().signal) return;  // that announces the end of the signal, a quarter of a second later
+        std::lock_guard lock(mutex);
+        told.read(feed);
+    }, {.lossless = true});
+    running = &pipeline;
+    Transmitter transmitter;
+    for (int bank = 0; bank < 400; bank++) transmitter.send(pipeline, Clock::now());
+    // The last lines may also be announced on time by chance, and a busy computer may stop a thread, so there are several rounds
+    Reader all;
+    int whole = 0;
+    for (int round = 0; round < 8; round++) {
+        for (int bank = 0; bank < 60; bank++) transmitter.send(pipeline, Clock::now());
+        Time last = Clock::now();
+        wait([&] {
+            if (all.read(feed)) last = Clock::now();
+            return Clock::now() - last > 50ms;
+        });
+        whole += wait([&] {
+            std::lock_guard lock(mutex);
+            return !all.pixels.empty() && told.pixels == all.pixels;
+        }, 150ms);
+    }
+    std::printf("  %d rounds of 8\n", whole);
+    CHECK(whole >= 6);
+}
+
+TEST("recording gets the same frame as the screen, to the last line") {
+    VideoFeed feed;
+    std::atomic<int> frames{0}, different{0};
+    Pipeline pipeline(feed, nullptr, {.lossless = true, .frame = [&](const FramePtr &frame) {
+        Reader screen;
+        screen.read(feed);
+        frames++, different += frame->pixels != screen.pixels;
+    }});
+    Transmitter transmitter;
+    for (int bank = 0; bank < 1500 && frames < 12; bank++) transmitter.send(pipeline, Clock::now());
+    CHECK(wait([&] { return frames >= 12; }));
+    CHECK(different == 0);
+}
+
+TEST("Q2: after a stop of the decoder old data is dropped, not shown late") {
+    VideoFeed feed;
+    std::atomic<bool> stuck{false}, released{false};
+    Pipeline pipeline(feed, nullptr, {.frame = [&](const FramePtr &) {
+        stuck = true;
+        while (!released) std::this_thread::sleep_for(1ms);
+    }});
+    SimSource source({.pal = 1, .snr_db = 30});
+    source.start([&](const uint64_t *w, size_t n, const BankInfo &i) { pipeline.push(w, n, i); }, [] {});
+    CHECK(wait([&] { return stuck.load(); }));
+    const uint64_t before = pipeline.stats().decode_lost;
+    std::this_thread::sleep_for(300ms);
+    released = true;
+    CHECK(wait([&] { return pipeline.stats().decode_lost > before; }, 3s));
+    source.stop();
+}
+
+TEST("the CPU constantly lags behind: the weak signal mode turns off, although it is chosen") {
+    VideoFeed feed;
+    Pipeline pipeline(feed, nullptr, {});
+    pipeline.set_picture({.weak_signal = 1});
+    Transmitter transmitter;
+    // At -8 dB there is a picture only in this mode. The banks always come 10 ms late, as from a full queue
+    Time next = Clock::now();
+    const auto signal = [&](bool wanted) {
+        for (const Time end = Clock::now() + 15s; Clock::now() < end; std::this_thread::sleep_for(1ms)) {
+            for (int burst = 0; burst < 40 && next < Clock::now(); burst++, next += 500us) transmitter.send(pipeline, Clock::now() - 10ms, -8);
+            if (pipeline.stats().signal == wanted) return true;
+        }
+        return false;
+    };
+    CHECK(signal(true));
+    CHECK(signal(false));
+}
