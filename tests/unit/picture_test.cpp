@@ -1,74 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Picture quality. Every scene is generated, so the true picture is known, and each number is an error from it: 0 is ideal.
-// - Only an upper limit: a better picture never fails. A limit is a quality floor between the working code and the same
-//   code with a filter broken on purpose (tests/mutants.py), it does not record what the picture looks like today.
-// - Errors are never compared with another output of the decoder: that one may improve too.
-// - One thread, no clock, our own noise: every run on every system gives the same numbers.
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <functional>
-#include <memory>
-#include <numbers>
-#include <vector>
-
+// Picture quality: every number is an error from the known picture of a generated scene, see scene.h.
 #include "analog/colour.h"
-#include "analog/decoder.h"
-#include "analog/front_end.h"
 #include "analog/picture.h"
 #include "analog/sparkles.h"
-#include "check.h"
-#include "source/bank.h"
-#include "source/sim_signal.h"
+#include "scene.h"
 
-using namespace vrx;
-using namespace vrx::analog;
+using namespace scene;
 
 namespace {
-
-constexpr double kTurns = 2 * std::numbers::pi;
-constexpr double kLevels = 2.55;  // brightness levels of 255 per IRE
-
-void within(const char *what, double error, double limit) {
-    std::printf("  %-52s %7.3f, limit %.3f\n", what, error, limit);
-    CHECK(error <= limit);  // false for NaN too
-}
-
-// Normal noise out of integers and additions: std::normal_distribution gives other numbers in another C++ library
-class Noise {
-public:
-    explicit Noise(uint64_t seed) : state_(seed) {}
-    float operator()() {
-        double sum = 0;
-        for (int k = 0; k < 6; k++) {
-            const uint64_t v = next();
-            sum += static_cast<double>(v >> 32) + static_cast<double>(v & 0xFFFFFFFF);
-        }
-        return static_cast<float>(sum / 4294967296.0 - 6);
-    }
-
-    uint64_t next() {  // SplitMix64
-        uint64_t z = state_ += 0x9E3779B97F4A7C15u;
-        z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9u;
-        z = (z ^ z >> 27) * 0x94D049BB133111EBu;
-        return z ^ z >> 31;
-    }
-
-private:
-    uint64_t state_;
-};
-
-struct Error {  // root mean square
-    double sum = 0, count = 0;
-    void add(double off) { sum += off * off, count++; }
-    double rms() const { return count > 0 ? std::sqrt(sum / count) : NAN; }
-};
-
-struct Ire {
-    float y, u = 0, v = 0;
-};
-using Scene = std::function<Ire(int row, double x)>;  // x: frame pixels
 
 // OSD letters: strokes 3 pixels wide
 bool letter(int row, double x) {
@@ -76,22 +15,6 @@ bool letter(int row, double x) {
     x = std::fmod(x, 24);
     return (x < 3 && y < 12) || (y < 2 && x < 14) || (x >= 11 && x < 14 && y < 7);
 }
-
-struct Frame {
-    std::vector<uint8_t> pixels = std::vector<uint8_t>(size_t{kWidth} * 576 * 4);
-    void show(const uint8_t *rows, int y0, int y1) { std::copy_n(rows, size_t(y1 - y0) * kWidth * 4, &pixels[size_t(y0) * kWidth * 4]); }
-    int at(int row, int x, int channel = 1) const { return pixels[size_t(row * kWidth + x) * 4 + size_t(channel)]; }
-    // Error of green, the main part of brightness, against the scene in the given rows, levels
-    double error(const Scene &truth, int from, int to, int step = 1, int left = 24, int right = 696) const {
-        Error e;
-        for (int row = from; row < to; row += step)
-            for (int x = left; x < right; x++) {
-                const Ire p = truth(row, x);
-                e.add(at(row, x) - kLevels * static_cast<double>(p.y - 0.39473f * p.u - 0.58081f * p.v));  // BT.470
-            }
-        return e.rms();
-    }
-};
 
 // Fields of a scene straight into the picture stage, in IRE
 struct Screen {
@@ -298,92 +221,6 @@ TEST("specks: found, restored close to the truth, letters are not taken for them
     within("clean letters: error added, MHz", touched.rms() - own.rms(), 0.02);
 }
 
-namespace {
-
-// A PAL camera with a transmitter and the receiver's noise, 40 MS/s. A half-line is a whole number of samples.
-class Camera {
-public:
-    static constexpr size_t kHalf = 1280, kHalves = 625;  // samples per half-line, half-lines per field
-    // Color goes round in 8 fields: a scene that repeats needs that many, a black-and-white one needs 2
-    Camera(int fields, bool colour, const std::function<Ire(int field, int row, double x)> &scene) : mhz_(size_t(fields) * kHalves * kHalf) {
-        for (size_t half = 0; half < size_t(fields) * kHalves; half++) {
-            const auto d = static_cast<int>(half % kHalves);  // half-lines since the vertical sync
-            const bool starts = half % 2 == 0;
-            const double sync_us = d < 5 ? 27.3 : d < 10 || d >= 620 ? 2.35 : starts ? kSyncUs : 0;
-            float *const out = &mhz_[half * kHalf];
-            for (size_t k = 0; k < kHalf; k++) {  // edges of 0.2 µs, the middle of the first one is sample 4
-                const double fall = std::clamp(static_cast<double>(k) / 8, 0., 1.), rise = std::clamp((static_cast<double>(k) - sync_us * 40) / 8, 0., 1.);
-                out[k] += sync_us > 0 ? -kPal.sync_ire * static_cast<float>(fall - rise) : 0;
-            }
-            if (!starts || d < 15 || d >= 620) continue;
-            const int row = d - kPal.first_row;
-            const float v_sign = half / 2 % 2 == 0 ? 1 : -1;
-            for (size_t k = 0; k < 2 * kHalf; k++) {
-                const double us = (static_cast<double>(k) - 4) / 40, x = us * kGridMhz - kPal.active;
-                const bool burst = colour && us >= kPal.burst_us && us < kPal.burst_us + 10 / kPal.subcarrier_mhz;
-                const bool visible = row >= 0 && row < kPal.height && us >= 10.5 && us < 62.5;
-                if (!burst && !visible) continue;
-                const double turns = kPal.subcarrier_mhz / 40 * static_cast<double>(half * kHalf + k);
-                if (burst) out[k] += kPal.burst_ire * static_cast<float>(std::sin(kTurns * (std::fmod(turns, 1.0) + 0.5 - 0.125 * static_cast<double>(v_sign))));
-                if (!visible) continue;
-                const Ire p = scene(static_cast<int>(half / kHalves), row, x);
-                out[k] += p.y;
-                if (p.u != 0 || p.v != 0)
-                    out[k] += p.u * static_cast<float>(std::sin(kTurns * std::fmod(turns, 1.0))) + v_sign * p.v * static_cast<float>(std::cos(kTurns * std::fmod(turns, 1.0)));
-            }
-        }
-        for (float &v : mhz_) v = v * 0.056f - 1.6f;  // 8 MHz from the sync tip to white
-    }
-
-    // What the receiver shows after this many fields. snr_db: in the 40 MHz band; faded: whether the carrier is gone
-    Frame receive(const vrx_picture &p, int fields, double snr_db, const std::function<bool(int field, int half)> &faded = {}) const {
-        Frame frame;
-        Hints hints;
-        const auto decoder = std::make_unique<Decoder>([&](const Decoder::Rows &r) { frame.show(r.data, r.y0, r.y1); }, hints);
-        decoder->set_picture(p);
-        FrontEnd front(40e6, 0);
-        static const Tables tables;
-        Noise pick(7);
-        const float ratio = static_cast<float>(std::pow(10, -snr_db / 20)), level = 1000 / std::max(1.f, 1.5f * ratio), rms = level * ratio / std::numbers::sqrt2_v<float>;
-        const auto rails = std::make_unique<Rails>();
-        std::vector<uint64_t> words(kBankSamples);
-        std::vector<float> video;
-        uint32_t phase = 0;
-        const size_t all = size_t(fields) * kHalves * kHalf;
-        for (size_t at = 0; at + kBankSamples <= all; at += kBankSamples) {
-            for (size_t done = 0; done < kBankSamples; done += kPart) {
-                const float *const noise = &tables.noise[pick.next() % (tables.noise.size() - 2 * kPart)];
-                const size_t half = (at + done) / kHalf;
-                const float now = faded && faded(static_cast<int>(half / kHalves), static_cast<int>(half % kHalves)) ? 0.f : level;
-                rails->clear();
-                for (size_t k = 0; k < kPart; k++) {
-                    phase += static_cast<uint32_t>(static_cast<int32_t>(mhz_[(at + done + k) % mhz_.size()] * static_cast<float>(4294967296. / 40)));
-                    rails->ai[k] = now * tables.wave[(phase >> 20) + 1024] + rms * noise[k];
-                    rails->aq[k] = now * tables.wave[phase >> 20] + rms * noise[k + kPart];
-                }
-                rails->pack(&words[done], kPart);
-            }
-            front.process(words.data(), words.size(), {VRX_ANTENNA_A, p.weak_signal != 0, p.sparkles != 0}, hints, video);
-            decoder->decode(video.data(), video.size(), front.gone(), 0, false);
-        }
-        return frame;
-    }
-
-private:
-    static constexpr size_t kPart = 512;
-    struct Tables {
-        std::vector<float> wave, noise;
-        Tables() {
-            for (int k = 0; k < 4096 + 1024; k++) wave.push_back(static_cast<float>(std::sin(kTurns * k / 4096)));
-            Noise normal(8);
-            for (int k = 0; k < 1 << 17; k++) noise.push_back(normal());
-        }
-    };
-    std::vector<float> mhz_;
-};
-
-}  // namespace
-
 TEST("from IQ to the frame: every setting removes its own defect") {
     // Top: two colors, bottom: vertical stripes almost as fine as the subcarrier
     const auto card = [](int, int row, double x) {
@@ -412,7 +249,7 @@ TEST("from IQ to the frame: every setting removes its own defect") {
     within("noise_filter: noise at 14 dB, levels", flat(still.receive({.comb = 1, .noise_filter = 1}, 8, 14)), 4.5);
     within("sparkles: specks at 0 dB, per 1000 points", specks(still.receive({.sparkles = 1}, 8, 0)), 17);
     within("weak_signal: noise at -2 dB, levels", flat(still.receive({.weak_signal = 1}, 8, -2)), 40);
-    within("hold_torn: short fades, levels", flat(still.receive({.hold_torn = 1}, 8, 30, fade)), 15);
+    within("hold_torn: short fades, levels", flat(still.receive({.hold_torn = 1}, 8, 30, {.faded = fade})), 15);
 
     const auto bar = [](int field, int, double x) { return Ire{x >= 100 + 20 * field && x < 300 + 20 * field ? 70.f : 30.f}; };
     const Camera moving(8, false, bar);
@@ -420,4 +257,105 @@ TEST("from IQ to the frame: every setting removes its own defect") {
 
     const Camera dim(2, false, [](int, int, double x) { return Ire{x > 300 ? 75.f : 0.f}; });
     within("auto_levels: a dim camera is short of 255 by", 255 - dim.receive({.auto_levels = 1}, 30, 35).at(300, 500), 40);
+}
+
+namespace {
+
+// Top: black-and-white bars, bottom: two colors
+Ire bars_and_colours(int, int row, double x) {
+    if (row < 288) return {std::fmod(x, 120) < 60 ? 70.f : 30.f};
+    return x < 360 ? Ire{50, 15, 10} : Ire{40, -10, 15};
+}
+const Scene kBars = [](int row, double x) { return bars_and_colours(0, row, x); };
+
+// Mean color of the two halves against the sent one, the worst of R - G and B - G, levels. Averaging leaves no noise
+double colour_off(const Frame &f) {
+    double worst = 0;
+    for (const int left : {40, 390}) {
+        double red = 0, blue = 0, count = 0;
+        for (int row = 300; row < 560; row++)
+            for (int x = left; x < left + 290; x++, count++) red += f.at(row, x, 0) - f.at(row, x), blue += f.at(row, x, 2) - f.at(row, x);
+        const Ire p = kBars(400, left);
+        const double green = -0.39473 * p.u - 0.58081 * p.v;
+        worst = std::max({worst, std::fabs(red / count - kLevels * (p.v / 0.877 - green)), std::fabs(blue / count - kLevels * (p.u / 0.492 - green))});
+    }
+    return worst;
+}
+
+}  // namespace
+
+TEST("weak signal: noise, specks, edges and color") {
+    const Camera camera(8, true, bars_and_colours);
+    const auto specks = [](const Frame &f) {  // points of the flat colors with brightness off by a quarter of the range, per 1000
+        double count = 0;
+        for (int row = 300; row < 560; row++)
+            for (int x = 40; x < 680; x++) {
+                const double light = 0.299 * f.at(row, x, 0) + 0.587 * f.at(row, x, 1) + 0.114 * f.at(row, x, 2);
+                count += (x < 330 || x >= 390) && std::fabs(light - kLevels * (x < 360 ? 50 : 40)) > 60;
+            }
+        return count * 1000 / (260 * 580);
+    };
+    const auto edges = [](const Frame &f) {  // mean of all the rows, so noise does not matter
+        Error e;
+        for (int x = 40; x < 680; x++) {
+            double mean = 0;
+            for (int row = 20; row < 280; row++) mean += f.at(row, x) / 260.;
+            e.add(mean - kLevels * static_cast<double>(kBars(100, x).y));
+        }
+        return e.rms();
+    };
+    const Frame weak = camera.receive({.weak_signal = 1}, 8, -3), better = camera.receive({.weak_signal = 1}, 8, 1);
+    within("-3 dB: specks, per 1000 points", specks(weak), 10);
+    within("-3 dB: blur of edges, levels", edges(weak), 14);
+    within("-3 dB: mean color, levels", colour_off(weak), 40);
+    within("+1 dB: noise, levels", better.error(kBars, 300, 560, 1, 40, 330), 24);
+    within("+1 dB: mean color, levels", colour_off(better), 25);
+    for (const double off : {-2.5, 2.5}) within(off < 0 ? "-3 dB, 2.5 MHz below the channel: specks" : "-3 dB, 2.5 MHz above the channel: specks", specks(camera.receive({.weak_signal = 1}, 8, -3, {.offset_mhz = off})), 10);
+}
+
+TEST("lines stay in place: another crystal, gaps, no vertical sync, interference") {
+    const Camera camera(2, false, bars_and_colours);
+    const auto stripes = [](int, int, double x) { return Ire{50 + 30 * static_cast<float>(std::cos(kTurns * 3 / kGridMhz * x))}; };  // 3 MHz
+    const Camera fine(2, false, stripes);
+    for (const double ppm : {0., 90.}) {
+        const Frame f = fine.receive({}, 6, 40, {.clock_ppm = ppm});
+        within(ppm == 0 ? "3 MHz stripes, levels" : "3 MHz stripes, the camera is 90 ppm off", f.error([&](int row, double x) { return stripes(0, row, x); }, 20, 560), 5);
+    }
+    const auto rows = [](int, int row, double) { return Ire{row % 4 < 2 ? 80.f : 30.f}; };
+    within("every field draws its own rows, levels", Camera(2, false, rows).receive({}, 6, 35).error([&](int row, double x) { return rows(0, row, x); }, 20, 560), 5);
+
+    double sum = 0;
+    int fields = 0;
+    const auto look = [&, next = 240.](const Frame &f, double ms) mutable {  // once per field, when no line is empty any more
+        if (ms < next) return;
+        sum += f.error(kBars, 20, 280), fields++, next += 20;
+    };
+    camera.receive({.hold_torn = 1}, 20, 25, {.lose = 9, .watch = look});
+    within("a quarter of the signal lost in gaps: levels", sum / fields, 10);
+
+    const auto no_sync = [](int field, int half) { return field >= 4 && (half < 16 || half >= 612); };
+    Frame before;
+    const Frame blind = camera.receive({.hold_torn = 1}, 12, 30, {.faded = no_sync, .watch = [&](const Frame &f, double ms) { if (ms < 160) before = f; }});
+    int shown = 0;
+    for (size_t row = 0; row < 576; row++) shown += blind.shown[row] - before.shown[row];
+    within("no vertical sync: rows not shown, %", 100 - shown * 100. / (4 * 288), 10);
+    within("no vertical sync: levels", blind.error(kBars, 20, 280), 10);
+
+    const auto jammed = [](int field, int half) { return field >= 4 && half > 60 && half < 600 && half % 100 < 2; };
+    within("another signal over single lines: levels", camera.receive({.hold_torn = 1}, 8, 30, {.jammed = jammed}).error(kBars, 40, 280), 14);
+}
+
+TEST("the picture comes soon, wherever in the frame reception starts") {
+    const Camera camera(2, false, bars_and_colours);
+    for (const bool weak : {false, true}) {
+        double worst = 0;
+        for (size_t start = 0; start < 5; start++) {
+            double first = 60;
+            camera.receive({.weak_signal = weak}, 3, weak ? 0 : 30, {.from = 40000 + start * 177777, .watch = [&](const Frame &f, double ms) {
+                if (first == 60 && std::count_if(f.shown.begin(), f.shown.end(), [](int n) { return n > 0; }) > 20) first = ms;
+            }});
+            worst = std::max(worst, first);
+        }
+        within(weak ? "weak signal: ms of signal before the first lines" : "ms of signal before the first lines", worst, 25);
+    }
 }

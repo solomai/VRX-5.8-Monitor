@@ -210,6 +210,34 @@ TEST("a 20 MS/s stream") {
     CHECK(bars(chain.screen, 12));
 }
 
+TEST("the channel filter and the line search do not depend on how the stream is divided") {
+    std::mt19937_64 random(7);
+    std::vector<uint64_t> words(3 * kBankSamples);
+    for (uint64_t &w : words) w = random();
+    for (const double rate : {40e6, 20e6}) {
+        const double step = 0.0137;
+        ChannelFilter whole(rate), split(rate);
+        Iq all, part;
+        whole.process(words.data(), words.size(), true, 0.3, step, all);
+        std::vector<float> i, q;
+        for (size_t at = 0, n = 2; at < words.size(); at += n, n = std::min(words.size() - at, (n * 3 % 5000 + 2) & ~size_t{1})) {
+            split.process(words.data() + at, n, true, 0.3 + step * static_cast<double>(at), step, part);
+            i.insert(i.end(), part.i.begin(), part.i.end()), q.insert(q.end(), part.q.begin(), part.q.end());
+        }
+        CHECK(all.size() == words.size() / (rate > 30e6 ? 2 : 1) && i.size() == all.size() && q.size() == all.size());
+        float worst = 0;
+        for (size_t k = 0; k < std::min(i.size(), all.size()); k++) worst = std::max({worst, std::fabs(i[k] - all.i[k]), std::fabs(q[k] - all.q[k])});
+        CHECK(worst < 0.01f);  // out of 2048
+    }
+
+    const std::vector<float> video = plain_camera(2);
+    LineSearch whole, split;
+    whole.push(video.data(), video.size());
+    for (size_t at = 0, n = 1; at < video.size(); at += n, n = std::min(video.size() - at, n * 3 % 5000 + 1)) split.push(video.data() + at, n);
+    const auto a = whole.find(), b = split.find();
+    CHECK(a && b && a->standard == b->standard && std::fabs(a->at - b->at) < 0.01 && std::fabs(a->sureness - b->sureness) < 0.01f * a->sureness);
+}
+
 TEST("a line corrected right after a gap: the decoder does not read outside the buffer") {
     const std::vector<float> video = plain_camera(1);
     constexpr double kReads = kPad * 1280.0 / 864 + 7;  // before the line, and as much after it

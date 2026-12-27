@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Would the picture tests notice a mistake? Changes the decoder in one place at a time and runs the tests on it.
+"""Would the tests notice a mistake? Changes the core in one place at a time and runs the tests on it.
 
-  python tests/mutants.py           all changes, about a minute
+  python tests/mutants.py           all changes, three minutes or more
   python tests/mutants.py specks    only those with this word in the name
 
-Run it after changing core/analog or the tests. The project files stay as they are: a changed file is compiled in
-.build/<system>-dev/mutants. BROKEN changes must fail a test. BETTER ones make the picture better or just as good and must
-pass: the tests check quality, they do not record today's picture. When the text to change is no longer in the code, the
-script stops: rewrite the change for the new code. Exit code: 0 all good, 1 not.
+Run it after changing the decoder, the queues, the recording colors or the tests. The project files stay as they are: a
+changed file is compiled in .build/<system>-dev/mutants. BROKEN changes must fail a test. BETTER ones make the result better
+or just as good and must pass: the tests check quality, they do not record what comes out today. When the text to change is
+no longer in the code, the script stops: rewrite the change for the new code. Exit code: 0 all good, 1 not.
 """
 import concurrent.futures
 import json
@@ -22,8 +22,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import dev  # noqa: E402
 
-TESTS = ("picture_test", "analog_test")  # the first one is faster and names the filter
-PICTURE, COLOUR, DECODER, FRONT, SPECKS = "picture", "colour", "decoder", "front_end", "sparkles"
+# Which tests judge a file, the fastest first. After a program: only the cases with this word in the name
+SIGNAL = (("signal_test",), ("picture_test",), ("analog_test",))
+PICTURE, COLOUR, DECODER, FRONT, SPECKS = "analog/picture", "analog/colour", "analog/decoder", "analog/front_end", "analog/sparkles"
+WEAK, SYNC, SPECTRUM = "analog/carrier", "analog/sync", "scan/spectrum"
+PIPELINE, FEED, LOOK = "pipeline/pipeline", "pipeline/video_feed", "record/look"
+TESTS = {
+    WEAK: (*SIGNAL, ("decode_test", "holds video")),
+    DECODER: (*SIGNAL, ("decode_test", "fields/s")),
+    SPECTRUM: (("signal_test", "spectrum"), ("scan_test", "spectrum"), ("scan_test", "level:")),
+    PIPELINE: (("pipeline_test",), ("decode_test",)),
+    FEED: (("feed_test",), ("pipeline_test",)),
+    LOOK: (("record_test", "pixel"), ("record_test", "BT.601")),
+}
 
 BROKEN = [
     ("noise filter: does nothing", PICTURE, "if (options_.noise_filter && options_.comb && noise > 0.7f) smooth", "if (false) smooth"),
@@ -56,6 +67,71 @@ BROKEN = [
     ("specks: only the deepest are found", SPECKS, "kNear = 0.2f", "kNear = 0.1f"),
     ("specks: the spurious turn stays", SPECKS, "kSlip = 0.6f", "kSlip = 60.f"),
     ("specks: letters taken for them", SPECKS, "kNear = 0.2f", "kNear = 0.9f"),
+    ("channel filter: forgets the previous bank", FRONT, "std::copy(in_.i.end() - kKeep, in_.i.end(), in_.i.begin());", "std::fill_n(in_.i.begin(), kKeep, 0.f);"),
+    ("channel filter: last of every 512 samples, 40 MS/s", FRONT, "kTaps / 2 + 1, 2, out.data() + at, part);", "kTaps / 2 + 1, 2, out.data() + at, part - 1);"),
+    ("channel filter: last of every 512 samples, 20 MS/s", FRONT, "std::min(kBlock, n - at));", "std::min(kBlock, n - at) - 1);"),
+    ("channel filter: 9 -> 4.5 MHz at 20 MS/s", FRONT, "kHalfBandMhz * 1e6 / sample_rate, 3.5)", "(sample_rate > 30e6 ? 1 : 0.5) * kHalfBandMhz * 1e6 / sample_rate, 3.5)"),
+    ("channel filter: odd samples one later", FRONT, "odd_[m] = in[2 * m + 1];", "odd_[m] = in[std::min(2 * m + 3, in.size() - 1)];"),
+    ("frequency shift: starts over in every bank", FRONT, "turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);", "turns_ = 0;"),
+    ("frequency shift: drifts between parts of 64", FRONT, "step * static_cast<double>(at), 1.0)", "step * static_cast<double>(at) * 0.999, 1.0)"),
+    ("two receivers: B is the same as A", FRONT, "component(words[k], 24), q[k] = component(words[k], 36)", "component(words[k], 0), q[k] = component(words[k], 12)"),
+    ("two receivers: only the stronger one", FRONT, "if (length > 0) wa /= length, wb /= length;", "if (length > 0) wa = half >= 0 ? 1 : 0, wb = half >= 0 ? 0 : 1;"),
+    ("two receivers: the phase of the sum jumps", FRONT, "if (size > 1e-6f) wa *=", "if (false) wa *="),
+    ("two receivers: follow ten times slower", FRONT, "kFollow = 0.2f;", "kFollow = 0.02f;"),
+    ("transmitter off the channel: not followed", FRONT, "centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);", ""),
+    ("fading: never noticed", FRONT, "kGone = 1.4f, kGoneWeak = 0.3f", "kGone = 0.f, kGoneWeak = 0.f"),
+    ("SNR: 2 dB too high", FRONT, "snr_db_ = 10 *", "snr_db_ = 2 + 10 *"),
+    ("weak signal: not traced back along the path", WEAK, "b = steps_[s].from[b];", ""),
+    ("weak signal: the path is cut between banks", WEAK, "std::copy(steps_.end() - kKeep / kStep, steps_.end(), steps_.begin());", ""),
+    ("weak signal: the path is not smoothed", WEAK, "        track_ = fi_;", ""),
+    ("weak signal: the path is 4 samples late", WEAK, "out[k] += track_[kDelay + k];", "out[k] += track_[kDelay + k - 4];"),
+    ("weak signal: half of the window", WEAK, "re + re_[b] * c - im_[b] * t, wi = im + re_[b] * t + im_[b] * c;", "re + 0 * c, wi = im + 0 * t;"),
+    ("weak signal: no color", WEAK, "-4.f, 4.f) + kScale * (chroma_[k + 1] - chroma_[k]);", "-4.f, 4.f);"),
+    ("weak signal: luma band up to 4 MHz", WEAK, "std::clamp(1.1f + (snr + 1) * 0.13f, 1.1f, 2.2f)", "std::clamp(4.f + 0 * snr, 1.1f, 4.f)"),
+    ("weak signal: last of every 512 samples", WEAK, "const size_t part = std::min(kPart, n + 1 - at);", "const size_t part = std::min(kPart, n + 1 - at) - 1;"),
+    ("line search: loses the tail of a bank", SYNC, "    if (data_.size() > 2 * kKeep) {", "    sum_ = 0, part_ = 0;\n    if (data_.size() > 2 * kKeep) {"),
+    ("line search: does not count a gap", SYNC, "begin_ += end - (begin_ + static_cast<int64_t>(data_.size()) * kStep);", ""),
+    ("line search: waits for 200 lines", SYNC, "{48, 200}", "{200}"),
+    ("line search: five times rarer", DECODER, "kSearchEvery = 40000;", "kSearchEvery = 200000;"),
+    ("lines: jump after every measurement", SYNC, "at_ += gain * used;", "at_ += std::min(1.0, 6 * gain) * used;"),
+    ("lines: only in whole samples", SYNC, "static_cast<double>(p - half) - 0.5 + area - at_;", "std::round(static_cast<double>(p - half) - 0.5 + area) - at_;"),
+    ("lines: the camera's period is not followed", SYNC, "period_ += gain_period * used;", ""),
+    ("lines: levels follow ten times slower", SYNC, "snr_ > 300 ? 0.15f : 0.04f;", "0.004f;"),
+    ("lines: torn ones not noticed", SYNC, "torn_ = plain && snr_ > 20 &&", "torn_ = false && snr_ > 20 &&"),
+    ("fields: lost after two without sync", SYNC, "if (++missed_ > 50)", "if (++missed_ > 1)"),
+    ("fields: interlace not noticed", SYNC, "expected ? (length % 2 == 0 ?", "expected ? (true ?"),
+    ("grid: no shift by a part of a sample", DECODER, "kernel_.data() + phase * kTaps;", "kernel_.data() + phase * 0;"),
+    ("grid: 4 shifts instead of 128", DECODER, "kernel_.data() + phase * kTaps;", "kernel_.data() + phase / 32 * 32 * kTaps;"),
+    ("gaps: samples not moved", DECODER, "samples_.jump(static_cast<int64_t>(lost));", ""),
+    ("fields: each counted twice", DECODER, "if (in_field_) fields_++,", "if (in_field_) fields_ += 2,"),
+    ("noise: measured twice too low", DECODER, "std::min(std::sqrt(square / 42), 60.f)", "std::min(0.5f * std::sqrt(square / 42), 60.f)"),
+    ("spectrum: a wrong turn", SPECTRUM, "t3 = 3 * t1 % kFft", "t3 = 2 * t1 % kFft"),
+    ("spectrum: mirrored", SPECTRUM, "power[(k + kFft / 2) % kFft]", "power[(kFft + kFft / 2 - k) % kFft]"),
+    ("spectrum: one frequency lower", SPECTRUM, "power[(k + kFft / 2) % kFft]", "power[(k + 1 + kFft / 2) % kFft]"),
+    ("spectrum: one part of eight", SPECTRUM, "for (size_t l = 0; l < kLanes; l++) sum += re[k]", "for (size_t l = 0; l < 1; l++) sum += kLanes * re[k]"),
+    ("spectrum: no window", SPECTRUM, "0.5 - 0.5 * std::cos(turn)", "1.0"),
+    ("spectrum: level 1 dB off", SPECTRUM, "static_cast<float>(1 / (std::sqrt(energy", "static_cast<float>(1.12 / (std::sqrt(energy"),
+    ("spectrum: a constant offset looks like a signal", SPECTRUM, "mean_i /= static_cast<double>(end), mean_q /= static_cast<double>(end);", "mean_i = mean_q = 0;"),
+    ("pipeline: gaps not passed to the decoder", PIPELINE, "block.gone, block.lost, block.restart);", "block.gone, 0, block.restart);"),
+    ("pipeline: age counted from the queue", PIPELINE, "block.captured = bank.captured;", "block.captured = Clock::now();"),
+    ("pipeline: the last lines not announced", PIPELINE, "untold && (!any || now - told >= kStrip)", "untold && any && now - told >= kStrip"),
+    ("pipeline: old data lives for half a second", PIPELINE, "kDecodeAge{26}, kDecodeStanding{8};", "kDecodeAge{500}, kDecodeStanding{500};"),
+    ("pipeline: the weak signal mode always off", PIPELINE, "&& picture.weak_signal != 0;", "&& false;"),
+    ("pipeline: the weak signal mode despite the CPU", PIPELINE, "spare.enough(Clock::now(), banks_.behind()) &&", ""),
+    ("pipeline: recording without the last lines", PIPELINE, "if (options_.frame)\n            keeper", "if (options_.frame && r.y1 < r.height)\n            keeper"),
+    ("screen: half-written lines", FEED, "if (rows_[y].load(memory_order_relaxed) != before) continue;", ""),
+    ("screen: the whole frame every time", FEED, "if (before <= 2 * seen || before % 2) continue;", "if (before % 2) continue;"),
+    ("screen: age of the oldest line", FEED, "latest = std::max(latest, time);", "latest = latest ? std::min(latest, time) : time;"),
+    ("screen: a line lower", FEED, "put(y, rows + size_t{y - y0} * width * 4);", "put(std::min(y + 1, height - 1), rows + size_t{y - y0} * width * 4);"),
+    ("recording: color from one line of two", LOOK, "const float keep = y % 2 ? 1.f : 0.f;", "const float keep = 0.f * y;"),
+    ("recording: color a pixel to the right", LOOK, "keep * sum_b[x] + b[x] - luma;", "keep * sum_b[x] + (x ? b[x - 1] - (0.299f * r[x - 1] + 0.587f * g[x - 1] + 0.114f * b[x - 1]) : 0);"),
+    ("recording: U and V swapped", LOOK, "(x)] = u, out.v[at + static_cast<ptrdiff_t>(x)] = v;", "(x)] = v, out.v[at + static_cast<ptrdiff_t>(x)] = u;"),
+    ("recording: luma not rounded", LOOK, "to[x] = byte(16 + kY * luma);", "to[x] = static_cast<uint8_t>(16 + kY * luma);"),
+    ("recording: mirrored", LOOK, "to[x] = byte(16 + kY * luma);", "to[width - 1 - x] = byte(16 + kY * luma);"),
+    ("recording: lines of a pair swapped", LOOK, "(y + out.cut) * width * 4, width", "((y ^ 1) + out.cut) * width * 4, width"),
+    ("recording: the last 8 pixels not converted", LOOK, "        for (size_t x = 0; x < width; x++) {\n            const float luma", "        for (size_t x = 0; x < width - 8; x++) {\n            const float luma"),
+    ("screenshot: the nearest pixel", LOOK, "        const auto t = static_cast<float>(centre - whole);", "        const auto t = std::round(static_cast<float>(centre - whole));"),
+    ("screenshot: half a pixel off", LOOK, "(static_cast<double>(x) + 0.5) * step - 0.5,", "static_cast<double>(x) * step,"),
 ]
 BETTER = [
     ("noise filter: threshold 9 -> 12", PICTURE, "1 / (9 * noise * noise)", "1 / (12 * noise * noise)"),
@@ -65,35 +141,54 @@ BETTER = [
     ("auto levels: settle four times faster", PICTURE, "white_ += 0.05f", "white_ += 0.2f"),
     ("color: band 1.1 -> 1.3 MHz", COLOUR, "low_pass(kLowTaps, 1.1 /", "low_pass(kLowTaps, 1.3 /"),
     ("specks: found a little further", SPECKS, "kNear = 0.2f", "kNear = 0.25f"),
+    ("two receivers: weights in steps", FRONT, "da = (wa - weight_a_) * scale, db = (wb - weight_b_) * scale;", "da = 0, db = 0;"),
+    ("weak signal: without the previous lines", WEAK, "known.line > 1200 && known.line < 1350;", "false;"),
+    ("weak signal: jumps cost less", WEAK, "kDrift = 2, kJump = 9;", "kDrift = 2, kJump = 6;"),
+    ("weak signal: a softer picture, fewer specks", WEAK, "0.13f, 1.1f, 2.2f)", "0.13f, 0.9f, 1.8f)"),
+    ("pipeline: lines announced every 4 ms", PIPELINE, "kStrip{2}", "kStrip{4}"),
+    ("pipeline: old data dropped sooner", PIPELINE, "kDecodeAge{26}", "kDecodeAge{15}"),
+    ("recording: color points on the left pixel", LOOK, "kB / 4 * (sum_b[2 * x] + sum_b[2 * x + 1])", "kB / 2 * sum_b[2 * x]"),
 ]
 
 
 def source(name):
-    return ROOT / "core" / "analog" / f"{name}.cpp"
+    return ROOT / "core" / f"{name}.cpp"
+
+
+def judges(name):
+    return TESTS.get(name, SIGNAL)
 
 
 class Bench:
-    def __init__(self):
-        self.env = dev.build(dev.HOST, *TESTS)
+    def __init__(self, tests):
+        self.env = dev.build(dev.HOST, *sorted({test for test, *_ in tests}))
         self.tree = dev.tree(dev.HOST, simulator=True)
         self.folder = self.tree / "mutants"
         self.folder.mkdir(exist_ok=True)
         self.commands = {Path(e["file"]).resolve(): shlex.split(e["command"].replace("\\", "/")) for e in json.loads((self.tree / "compile_commands.json").read_text(encoding="utf-8"))
-                         if "/core/analog/" in e["file"].replace("\\", "/")}
+                         if Path(e["file"]).resolve().is_relative_to(ROOT / "core")}
+        self.links = (self.tree / "build.ninja").read_text(encoding="utf-8")
 
     def call(self, *cmd):
         done = subprocess.run([str(c) for c in cmd], cwd=self.tree, env=self.env, capture_output=True, encoding="utf-8", errors="replace")
         if done.returncode:
             dev.fail(done.stderr.strip() or done.stdout.strip())
 
-    def run(self, test, changed=None):
-        """What the test did not like, empty if it passed. The changed object goes first, so the same one from the library stays out."""
-        program = self.folder / f"{changed.stem if changed else 'as-is'}-{test}{dev.EXE}"
+    def program(self, test, changed=None):
+        """The changed object goes first, so the same one from the library stays out."""
+        made = self.folder / f"{changed.stem if changed else 'as-is'}-{test}{dev.EXE}"
         compiler = next(iter(self.commands.values()))[0]
         own, = (self.tree / "tests" / "unit" / "CMakeFiles" / f"{test}.dir").glob(f"{test}.cpp.o*")
-        self.call(compiler, *(["-static"] if dev.EXE else []), own, *([changed] if changed else []), self.tree / "core" / "libvrx_parts.a", "-o", program, *([] if dev.EXE else ["-lpthread"]))
+        libraries = re.search(rf"^build \S*\b{test}{re.escape(dev.EXE)}: .*?^  LINK_LIBRARIES = (.*?)$", self.links, re.M | re.S)[1]
+        self.call(compiler, *(["-static"] if dev.EXE else []), own, *([changed] if changed else []), *libraries.split(), "-o", made)
+        return made
+
+    def run(self, judge, changed=None):
+        """What the test did not like, empty if it passed."""
+        test, *word = judge
+        program = self.program(test, changed)
         try:
-            done = subprocess.run([str(program)], env=self.env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+            done = subprocess.run([str(program), *word], env=self.env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         except subprocess.TimeoutExpired:
             return ["no answer in 120 s"]
         finally:
@@ -125,24 +220,25 @@ def main():
     gone = [what for _, what, name, old, _ in changes if source(name).read_text(encoding="utf-8").count(old) != 1]
     if gone:
         dev.fail("the code has changed, rewrite these changes in tests/mutants.py: " + "; ".join(gone))
-    bench = Bench()
+    tests = {test: None for _, _, name, *_ in changes for test in judges(name)}  # in order, without repeats
+    bench = Bench(tests)
 
     def judge(number):
         _, _, name, old, new = changes[number]
         made = bench.change(number, name, old, new)
-        return next((found for found in (bench.run(test, made) for test in TESTS) if found), [])
+        return next((found for found in (bench.run(test, made) for test in judges(name)) if found), [])
 
     cores = os.cpu_count() or 1
     wrong = 0
     with concurrent.futures.ThreadPoolExecutor(min(5, max(1, cores // 3))) as pool:  # as many as dev.py test runs at once
-        untouched = [found for test in TESTS for found in bench.run(test)]
+        untouched = [found for test in tests for found in bench.run(test)]
         if untouched:
             dev.fail("the tests fail without any changes: " + "; ".join(untouched))
         for (broken, what, *_), found in zip(changes, pool.map(judge, range(len(changes)))):
             fine = bool(found) == broken
             wrong += not fine
             verdict = ("caught" if found else "NOT CAUGHT") if broken else ("REJECTED" if found else "passes")
-            print(f"  {'broken' if broken else 'better'}  {what:46} {verdict:11} {'; '.join(found[:2])}", flush=True)
+            print(f"  {'broken' if broken else 'better'}  {what:52} {verdict:11} {'; '.join(found[:2])}", flush=True)
     print(f"\n{len(changes) - wrong} of {len(changes)} as they should be")
     sys.exit(1 if wrong else 0)
 
