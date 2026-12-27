@@ -171,6 +171,7 @@ Changes in the behavior of `wifi-sdr` and devourer that the build makes, because
 - **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
+- **Direct3D 12 on Windows,** where the graphics card has it: 460 drawings per second take a third less CPU time than through 11, Qt's default. The start is 0.4 s longer. `QSG_RHI_BACKEND=d3d11` brings 11 back.
 - **Correction** (V8) is one 3×4 matrix computed by the core. The shader, `encode` and PNG all apply it, so what is saved matches the screen.
 - **Shaders** for OpenGL ES are built as `300 es`: the `100 es` version, Qt's default, has no `gl_VertexID`, and the video on a phone would be black.
 - **Latency** (Q1) is computed for every line: from the capture of its bank to the moment Qt handed the frame to the screen. The monitor's own time is not included.
