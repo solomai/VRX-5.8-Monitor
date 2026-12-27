@@ -118,11 +118,13 @@ public:
         bool sparkles = false;  // remove specks
     };
     static constexpr size_t kPart = 256;  // video samples, 12.8 µs: the carrier level does not change in that time
+    static constexpr size_t kPiece = 64;  // 3.2 µs: in such a piece it is seen that the carrier is not alone or not there
     // out: frequency in MHz relative to the transmitter, kVideoMhz samples per µs
     void process(const uint64_t *words, size_t count, const Mode &mode, const Hints &hints, std::vector<float> &out);
     void cut();  // there is a gap before the next samples
     float snr_db() const { return snr_db_; }  // carrier to noise within the filter band
-    // 1: no carrier visible in this part of kPart samples, only noise
+    // For every kPiece samples
+    enum Carrier : uint8_t { kHere, kLow, kBroken };  // kLow: not visible in the noise. kBroken: a hole or interference as strong as the carrier
     const std::vector<uint8_t> &gone() const { return gone_; }
 
 private:
@@ -135,6 +137,7 @@ private:
     CarrierFollower follower_;
     bool weak_ = false;
     std::vector<float> powers_;  // per part
+    std::vector<float> steady_;  // of every piece: 1 for a carrier alone, 0 for noise alone
     std::vector<uint8_t> gone_;
     float carrier_ = 0, noise_ = 0, snr_db_ = 0;
 };

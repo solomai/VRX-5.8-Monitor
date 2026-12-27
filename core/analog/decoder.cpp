@@ -18,7 +18,7 @@ constexpr int kGiveUpLines = 8000;    // 0.5 s
 // How many lines without a carrier can be hidden in a row. The reserve grows back by one line per kFadedRest good ones:
 // when the signal is on the edge all the time, such lines occur scattered, and without this the picture would quietly
 // freeze.
-constexpr int kFadedLines = 24, kFadedRest = 8;
+constexpr int kFadedLines = 24, kFadedRest = 2;
 constexpr int kSettleLines = 120;      // the line period is refined for this many lines. Until then the color phase moves, although it is steady in the signal
 constexpr int64_t kSearchEvery = 40000;  // 2 ms
 constexpr double kMargin = 2 * kVideoMhz;
@@ -58,7 +58,7 @@ Decoder::Stats Decoder::stats() const {
 void Decoder::decode(const float *mhz, size_t count, const std::vector<uint8_t> &gone, uint64_t lost, bool restart) {
     if (restart) {
         samples_ = {}, search_ = {};
-        gone_.clear();
+        holes_.clear();
         searched_ = 0;
         standard_ = nullptr;
         hints_.line = 0, hints_.centre_mhz = 0;
@@ -66,9 +66,10 @@ void Decoder::decode(const float *mhz, size_t count, const std::vector<uint8_t> 
         samples_.jump(static_cast<int64_t>(lost));
         search_.jump(static_cast<int64_t>(lost));
     }
-    std::erase_if(gone_, [this](int64_t at) { return at < samples_.begin(); });
-    for (size_t part = 0; part < gone.size(); part++)
-        if (gone[part]) gone_.push_back(samples_.end() + static_cast<int64_t>(part * FrontEnd::kPart + CarrierFollower::kDelay));
+    std::erase_if(holes_, [this](const Hole &hole) { return hole.at < samples_.begin(); });
+    for (size_t piece = 0; piece < gone.size(); piece++)
+        if (gone[piece] != FrontEnd::kHere)
+            holes_.push_back({samples_.end() + static_cast<int64_t>(piece * FrontEnd::kPiece + CarrierFollower::kDelay), gone[piece] == FrontEnd::kBroken});
     samples_.push(mhz, count);
     search_.push(mhz, count);
     if (!standard_ || poor_ > kPoorLines) search();
@@ -109,10 +110,12 @@ void Decoder::line() {
     const int64_t number = tracker_.line();
     const bool plain = !field_.near_sync(2 * number);
     GridLine &g = lines_[static_cast<size_t>(number) % kLines];
-    const bool have = tracker_.measure(samples_, plain);
+    const bool fade = faded();
+    dark_ = fade ? dark_ + 1 : 0;
+    const bool have = fade && dark_ <= kFadedLines ? tracker_.coast(samples_, plain) : tracker_.measure(samples_, plain, fade);
     g.number = number;
     g.missing = !have;
-    const bool fade = have && faded(), hide = fade && faded_ < kFadedLines * kFadedRest;
+    const bool hide = fade && faded_ < kFadedLines * kFadedRest;
     faded_ = std::max(0, faded_ + (hide ? kFadedRest : fade ? 0 : -1));
     g.torn = !have || tracker_.torn() || hide;
     if (have) {
@@ -127,7 +130,7 @@ void Decoder::line() {
     }
     // In the first lines after vertical sync there is no burst yet
     const int64_t row = field_.row(2 * number);
-    colour_.add(g, have && number >= settled_ && field_.locked() && row >= -8 && row < standard_->height);
+    colour_.add(g, have && !fade && number >= settled_ && field_.locked() && row >= -8 && row < standard_->height);
     if (poor_ == 0) {
         const float white = tracker_.blank() + tracker_.depth() * 100 / standard_->sync_ire;
         hints_.centre_mhz = std::clamp((tracker_.tip() + white) / 2, -3.f, 3.f);
@@ -144,12 +147,16 @@ void Decoder::line() {
     }
 }
 
-// No carrier for a quarter of a line or more
+// No carrier for a quarter of a line or more, or it is broken anywhere in the line
 bool Decoder::faded() {
     const auto from = static_cast<int64_t>(tracker_.at()), to = from + static_cast<int64_t>(tracker_.period());
     int64_t sum = 0;
-    for (const int64_t at : gone_) sum += std::max<int64_t>(0, std::min<int64_t>(to, at + FrontEnd::kPart) - std::max(from, at));
-    return 4 * sum > to - from;
+    bool broken = false;
+    for (const auto &[at, sure] : holes_) {
+        const int64_t inside = std::max<int64_t>(0, std::min<int64_t>(to, at + FrontEnd::kPiece) - std::max(from, at));
+        sum += inside, broken |= sure && inside > 0;
+    }
+    return broken || 4 * sum > to - from;
 }
 
 void Decoder::grid(GridLine &line) {

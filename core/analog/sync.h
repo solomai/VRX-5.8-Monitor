@@ -61,7 +61,11 @@ public:
     void start(const LineSearch::Found &found);
     // Measure the current line and correct the phase. false: it is not in the buffer or is incomplete.
     // plain: the line is not in vertical sync, the levels are visible after it
-    bool measure(const Samples &samples, bool plain);
+    // faded: the line has no good carrier
+    bool measure(const Samples &samples, bool plain, bool faded = false);
+    // The same for a faded line of a short fade: noise says nothing about the phase and the levels, so they stay. The quality is
+    // measured all the same, or snow would be shown when the transmitter is gone; after the fade it is as it was before
+    bool coast(const Samples &samples, bool plain);
     void next() { at_ += period_, line_++, spread(); }
 
     double at() const { return at_; }
@@ -76,6 +80,11 @@ public:
     std::array<float, 2> broad() const { return broad_; }  // whether each half-line has a broad pulse: 0…1
 
 private:
+    struct Levels {
+        float tip, blank;
+    };
+    Levels levels(const Samples &samples) const;
+    void judge(float deep);
     void spread();
     double at_ = 0, period_ = 0;
     int64_t line_ = 0;
@@ -83,6 +92,7 @@ private:
     double error_ = 1;                             // variance of the edge measurement
     float tip_ = 0, blank_ = 0;
     float mean_ = 0, variance_ = 0, snr_ = 0;
+    std::optional<std::array<float, 3>> before_;  // these three before the fade
     bool torn_ = false;
     std::array<float, 2> broad_{};
 };

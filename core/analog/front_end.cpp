@@ -20,6 +20,9 @@ constexpr double kHalfBandMhz = 9;
 constexpr size_t kListen = 64;
 // Below this there is no picture anymore: carrier to noise. The narrow band of the weak signal mode sees deeper.
 constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
+// The amplitude of an FM carrier is steady. Where it is less steady than this share of the usual, the carrier has a hole or is not
+// alone. Below kSteadyDb noise alone makes it unsteady
+constexpr float kSteady = 0.65f, kSteadyDb = 8;
 
 inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog::kTurn * std::fmod(turns, 1.0)); }
 
@@ -218,8 +221,13 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();
     weak_ = mode.weak_signal && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details
-    gone_.resize(powers_.size());
-    for (size_t part = 0; part < gone_.size(); part++) gone_[part] = powers_[part] < noise_ * (1 + (weak_ ? kGoneWeak : kGone));
+    gone_.resize(steady_.size());
+    const bool strong = !weak_ && snr_db_ > kSteadyDb;
+    const float share = carrier_ / (carrier_ + noise_), least_steady = kSteady * share * share;
+    for (size_t piece = 0; piece < gone_.size(); piece++) {
+        const bool low = powers_[piece * kPiece / kPart] < noise_ * (1 + (weak_ ? kGoneWeak : kGone));
+        gone_[piece] = strong && steady_[piece] < least_steady ? kBroken : low ? kLow : kHere;
+    }
     follower_.process(z_, {hints.line, hints.subcarrier_mhz, carrier_, noise_}, weak_, mode.sparkles, out);
     if (const auto centre = static_cast<float>(centre_mhz_); centre != 0)
         for (float &v : out) v += centre;
@@ -232,15 +240,19 @@ void FrontEnd::measure() {
     constexpr float kFollow = 0.05f;  // ~4 ms
     const size_t parts = z_.size() / kPart;
     if (parts == 0) return;
-    powers_.resize(parts);
+    powers_.resize(parts), steady_.resize(parts * kPart / kPiece);
     float power = 0, squared = 0;  // mean power and mean squared power of the carrier
     for (size_t part = 0; part < parts; part++) {
         const float *const i = z_.i.data() + part * kPart, *const q = z_.q.data() + part * kPart;
         float m2 = 0, m4 = 0;
-        for (size_t k = 0; k < kPart; k++) {
-            const float p = i[k] * i[k] + q[k] * q[k];
-            m2 += p;
-            m4 += p * p;
+        for (size_t at = 0; at < kPart; at += kPiece) {
+            float once = 0, twice = 0;
+            for (size_t k = at; k < at + kPiece; k++) {
+                const float p = i[k] * i[k] + q[k] * q[k];
+                once += p, twice += p * p;
+            }
+            steady_[(part * kPart + at) / kPiece] = 2 - twice * kPiece / std::max(once * once, 1e-9f);
+            m2 += once, m4 += twice;
         }
         m2 /= kPart, m4 /= kPart;
         powers_[part] = m2;

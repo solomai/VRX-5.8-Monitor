@@ -31,20 +31,27 @@ private:
         alignas(32) std::array<int16_t, kRoom> y{};
         alignas(32) std::array<int16_t, kColourRoom + 16> u{}, v{};
     };
+    struct Moved {
+        alignas(32) std::array<int16_t, kRoom> by;
+    };
+    static constexpr int16_t kAll = 32767;
     struct Row {
         Line now;
-        alignas(32) std::array<int16_t, kRoom> moved{};  // luma change since the previous frame
+        Moved moved;  // luma change since the previous frame, kAll: there was none
         bool filled = false;
     };
     static void smooth(Yuv &line, const Row *above, float noise, float colour_noise);
     static void keep(const Yuv &line, Row &row);
-    static void between(const Row &above, const Row &middle, const Row &below, float noise, Line &out);
+    static void between(const Line &above, const Line &still, const Line &below, const Moved &moved, float noise, Line &out);
+    void restore(int above, int below, const Moved &moved, float noise);
+    void draw(int number, bool follows, float noise, bool interlaced);
     void convert(const Line &line, uint8_t *out) const;  // writes kRoom pixels
 
     const Sink sink_;
     const Standard *standard_ = &kNtsc;
     vrx_picture options_{};
     std::vector<Row> rows_;
+    int last_ = -1;  // the last row of this field that has come, -1: none yet
     std::array<uint32_t, 128> histogram_{};
     float black_ = 0, white_ = 100;
     std::vector<uint8_t> out_;

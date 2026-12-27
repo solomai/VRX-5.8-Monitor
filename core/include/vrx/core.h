@@ -153,7 +153,7 @@ typedef struct vrx_picture {
     uint32_t antenna;      /* vrx_antenna */
     uint32_t comb;         /* color comb filter */
     uint32_t smooth_lines; /* line smoothing */
-    uint32_t hold_torn;    /* damaged lines and short signal fades are covered by the previous frame */
+    uint32_t hold_torn;    /* damaged lines and short signal fades are restored from the lines around and the previous frame */
     uint32_t auto_levels;  /* automatic black and white levels */
     uint32_t noise_filter; /* noise reduction, works only together with comb */
     uint32_t weak_signal;  /* pull a weak signal out of noise: the most expensive for the CPU */

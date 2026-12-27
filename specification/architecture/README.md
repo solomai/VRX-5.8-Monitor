@@ -87,12 +87,14 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
 | Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
-| Picture | Levels, noise reduction, broken lines and short fades from the previous frame, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| Picture | Levels, noise reduction, lost lines, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
 | In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen |
+| Lost lines | Drawn in the same way as soon as the next good line comes: up to 24 in a row, the one in the middle first. The lines that did come do not wait for this |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.
-- **A deep fade** is covered by the previous frame, but for no more than 24 lines. The allowance is refilled by good lines, so at the edge of reception the picture does not freeze unnoticed but shows noise.
+- **A fade, a hole of a few µs, a burst of Wi-Fi:** the amplitude of an FM carrier is steady, so where it is not, the carrier is broken. This is checked every 3.2 µs, on a weak signal only the level every 12.8 µs. A broken line counts as lost. Sync coasts over it: noise knows nothing about the phase and the levels, and learning from it moved the brightness of the next hundred lines.
+- **No more than a third of the lines** is hidden on average, so at the edge of reception the picture does not freeze unnoticed but shows noise.
 - **The transmitter is gone:** the decoder outputs at most two lines in a row without a sync pulse, so the last frame stays on the screen instead of “snow”.
 
 ## IQ source

@@ -349,6 +349,17 @@ TEST("lines stay in place: another crystal, gaps, no vertical sync, interference
         const Frame f = fine.receive({}, 6, 40, {.clock_ppm = ppm});
         within(ppm == 0 ? "3 MHz stripes, levels" : "3 MHz stripes, the camera is 90 ppm off", f.error([&](int row, double x) { return stripes(0, row, x); }, 20, 560), 5);
     }
+    // Where the stripes of every row stand against their mean place. Along a row noise averages out
+    const Frame noisy = fine.receive({}, 6, 8);
+    double shift = 0;
+    for (int row = 20; row < 560; row++) {
+        double re = 0, im = 0;
+        for (int x = 24; x < 696; x++) re += noisy.at(row, x) * std::cos(kTurns * 3 / kGridMhz * x), im += noisy.at(row, x) * std::sin(kTurns * 3 / kGridMhz * x);
+        shift += std::pow(std::atan2(im, re) / kTurns * kGridMhz / 3, 2) / 540;
+    }
+    within("8 dB: lines jump sideways, pixels", std::sqrt(shift), 0.11);
+    const Camera gray(2, false, [](int, int, double) { return Ire{50}; });
+    within("a hum in the transmitter: bars of brightness, levels", gray.receive({}, 6, 30, {.hum_mhz = 0.4}).error([](int, double) { return Ire{50}; }, 20, 560), 12);
     const auto rows = [](int, int row, double) { return Ire{row % 4 < 2 ? 80.f : 30.f}; };
     within("every field draws its own rows, levels", Camera(2, false, rows).receive({}, 6, 35).error([&](int row, double x) { return rows(0, row, x); }, 20, 560), 5);
 
@@ -371,6 +382,48 @@ TEST("lines stay in place: another crystal, gaps, no vertical sync, interference
 
     const auto jammed = [](int field, int half) { return field >= 4 && half > 60 && half < 600 && half % 100 < 2; };
     within("another signal over single lines: levels", camera.receive({.hold_torn = 1}, 8, 30, {.jammed = jammed}).error(kBars, 40, 280), 14);
+}
+
+TEST("lost lines: restored from the lines around where it moves, from the previous frame where it is still") {
+    // The error of the rows of the last field that were hit
+    const auto left = [](const Camera &camera, const Scene &truth, const Where &hit, const Reception &air, bool weak = false) {
+        const Frame f = camera.receive({.smooth_lines = 1, .hold_torn = 1, .weak_signal = weak, .sparkles = 1}, 8, weak ? 4 : 30, air);
+        Error e;
+        for (int row = 41; row < 540; row += 2)
+            for (int x = 24; hit(7, row + 44) && x < 696; x++) e.add(f.at(row, x) - kLevels * static_cast<double>(truth(row, x).y));
+        return e.rms();
+    };
+    const auto view = [](int field, int row, double x) {  // 14 pixels per field
+        const double at = x + 14 * field;
+        return Ire{50 + 20 * static_cast<float>(std::sin(kTurns * (at + 0.5 * row) / 72)) + 12 * static_cast<float>(std::sin(kTurns * (at - 0.3 * row) / 37.8947))};
+    };
+    const auto fine = [](int, int row, double) { return Ire{row % 4 < 2 ? 70.f : 30.f}; };
+    const Camera moving(8, false, view), still(8, false, fine);
+    const Scene moved = [&](int row, double x) { return view(7, row, x); }, stayed = [&](int row, double x) { return fine(0, row, x); };
+    const auto of_30 = [](int count) { return [count](int field, int half) { return field >= 4 && half > 60 && half < 600 && (half / 2 + 7 * field) % 30 < count; }; };
+    const Where one = of_30(1), four = of_30(4), piece = [&](int field, int half) { return half % 2 == 1 && one(field, half); };
+    within("moving, no carrier in 1 line of 30: levels", left(moving, moved, one, {.faded = one}), 8);
+    within("moving, no carrier in 4 lines of 30", left(moving, moved, four, {.faded = four}), 12);
+    within("still, no carrier in 4 lines of 30", left(still, stayed, four, {.faded = four}), 6);
+    within("moving, no carrier for 6 µs in 1 line of 30", left(moving, moved, one, {.hole = piece}), 6);
+    within("moving, 6 µs of Wi-Fi in 1 line of 30", left(moving, moved, one, {.burst = piece}), 6);
+    within("moving, weak signal, no carrier in 4 lines of 30", left(moving, moved, four, {.faded = four}, true), 52);
+}
+
+TEST("fades: on the edge of reception the picture moves, without a transmitter there is no snow") {
+    const Camera camera(2, false, bars_and_colours);
+    // Rows drawn since this moment
+    const auto drawn = [&](const vrx_picture &p, int fields, double snr, double from_ms, const Where &gone, int least) {
+        Frame before;
+        const Frame f = camera.receive(p, fields, snr, {.faded = gone, .watch = [&](const Frame &now, double ms) { if (ms < from_ms) before = now; }});
+        int rows = 0;
+        for (size_t row = 0; row < 576; row++) rows += f.shown[row] - before.shown[row] >= least;
+        return rows;
+    };
+    within("the edge of reception, 10 fields: rows drawn less than twice, %", 100 - drawn({.hold_torn = 1, .sparkles = 1}, 16, -2.5, 120, {}, 2) / 5.76, 2);
+    const auto off = [](int field, int half) { return field > 4 || (field == 4 && half >= 100); };
+    for (const bool weak : {false, true})
+        within(weak ? "weak signal, the transmitter is off: rows of snow" : "the transmitter is off: rows of snow", drawn({.hold_torn = 1, .weak_signal = weak}, 12, 20, 84, off, 1), 4);
 }
 
 TEST("the picture comes soon, wherever in the frame reception starts") {

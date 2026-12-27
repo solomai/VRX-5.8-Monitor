@@ -140,6 +140,7 @@ void LineTracker::start(const LineSearch::Found &f) {
     tip_ = f.tip, blank_ = f.blank;
     mean_ = depth(), variance_ = mean_ * mean_ / 4, snr_ = 4;
     torn_ = false;
+    before_.reset();
 }
 
 void LineTracker::spread() {
@@ -148,15 +149,42 @@ void LineTracker::spread() {
     p_period_ += 1e-8;
 }
 
-bool LineTracker::measure(const Samples &samples, bool plain) {
-    const auto us = [](double v) { return static_cast<int64_t>(std::lround(v * kVideoMhz)); };
+namespace {
+constexpr auto us = [](double v) { return static_cast<int64_t>(std::lround(v * kVideoMhz)); };
+}
+
+LineTracker::Levels LineTracker::levels(const Samples &samples) const {
+    const float *const x = samples.at(static_cast<int64_t>(std::llround(at_)));
+    const float back = mean(x + us(5.1), x + us(9.0)), front = mean(x - us(1.25), x - us(0.25));
+    return {mean(x + us(0.6), x + us(4.1)), 0.8f * back + 0.2f * front};
+}
+
+// Quality: whether the pulse is really here. On pure noise the mean depth tends to zero, while the spread does not
+void LineTracker::judge(float deep) {
+    mean_ += 0.04f * (deep - mean_);
+    variance_ += 0.04f * ((deep - mean_) * (deep - mean_) - variance_);
+    snr_ = mean_ <= 0 ? 0 : std::min(999.f, mean_ * mean_ / std::max(variance_, 1e-6f));
+}
+
+bool LineTracker::coast(const Samples &samples, bool plain) {
+    torn_ = false;
+    broad_ = {};
+    if (!samples.has(at_ - kReach, at_ + period_ + 2 * kVideoMhz)) return false;
+    if (!before_) before_ = {mean_, variance_, snr_};
+    const Levels now = levels(samples);
+    if (plain) judge(now.blank - now.tip);
+    return true;
+}
+
+bool LineTracker::measure(const Samples &samples, bool plain, bool faded) {
+    if (before_ && !faded) mean_ = (*before_)[0], variance_ = (*before_)[1], snr_ = (*before_)[2];
+    before_.reset();
     if (!samples.has(at_ - 2 * kVideoMhz, at_ + period_ + 2 * kVideoMhz)) return false;
     const auto p = static_cast<int64_t>(std::llround(at_));
     const float *const x = samples.at(p);
 
-    // Levels of this line
-    const float tip = mean(x + us(0.6), x + us(4.1)), back = mean(x + us(5.1), x + us(9.0)), front = mean(x - us(1.25), x - us(0.25));
-    const float blank = 0.8f * back + 0.2f * front, deep = blank - tip;
+    const auto [tip, blank] = levels(samples);
+    const float deep = blank - tip;
 
     // Edge by area: how much time around it the level is still above the middle
     const int64_t half = us(1.2);
@@ -179,10 +207,7 @@ bool LineTracker::measure(const Samples &samples, bool plain) {
     p_at_ -= gain * p_at_;
 
     if (plain) {
-        // Quality: whether the pulse is really here. On pure noise the mean depth tends to zero, while the spread does not
-        mean_ += 0.04f * (deep - mean_);
-        variance_ += 0.04f * ((deep - mean_) * (deep - mean_) - variance_);
-        snr_ = mean_ <= 0 ? 0 : std::min(999.f, mean_ * mean_ / std::max(variance_, 1e-6f));
+        judge(deep);
         if (!torn_) {
             const float quick = snr_ > 300 ? 0.15f : 0.04f;
             tip_ += 0.04f * (tip - tip_);

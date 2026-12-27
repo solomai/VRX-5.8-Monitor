@@ -89,8 +89,11 @@ using Where = std::function<bool(int field, int half)>;
 struct Reception {
     Where faded = {};       // the carrier is gone
     Where jammed = {};      // another transmitter instead of ours
+    Where hole = {};        // the carrier is gone for 6 µs of this half-line
+    Where burst = {};       // for 6 µs of it a wide signal as strong as ours is there too, as from Wi-Fi
     double clock_ppm = 0;   // the camera's crystal
     double offset_mhz = 0;  // the transmitter is off its channel
+    double hum_mhz = 0;     // its frequency sways this much 100 times a second, as from a noisy supply
     size_t from = 0;        // the sample at which reception starts
     size_t lose = 0;        // every 13th time this many banks disappear, or fewer
     std::function<void(const Frame &, double ms)> watch = {};  // after every bank; ms of signal so far
@@ -139,7 +142,7 @@ public:
         decoder->set_picture(p);
         FrontEnd front(40e6, 0);
         static const Tables tables;
-        Noise pick(7);
+        Noise pick(7), pick_noise(9);
         const float ratio = static_cast<float>(std::pow(10, -snr_db / 20)), level = 1000 / std::max(1.f, 1.5f * ratio), rms = level * ratio / std::numbers::sqrt2_v<float>;
         const auto rails = std::make_unique<Rails>();
         std::vector<uint64_t> words(kBankSamples);
@@ -155,6 +158,7 @@ public:
                 front.cut();
             }
             for (size_t done = 0; done < kBankSamples; done += kPart) {
+                const double off = air.offset_mhz + air.hum_mhz * std::sin(kTurns * static_cast<double>(at + done) / 400e3);
                 const float *const noise = &tables.noise[pick.next() % (tables.noise.size() - 2 * kPart)];
                 const size_t half = (at + done) / kHalf;
                 const auto now = [&](const Where &where) { return where && where(static_cast<int>(half / kHalves), static_cast<int>(half % kHalves)); };
@@ -163,10 +167,18 @@ public:
                 rails->clear();
                 for (size_t k = 0; k < kPart; k++) {
                     const size_t sample = at + done + k + air.from;
-                    phase += turn((jammed ? 1.5f * static_cast<float>(std::sin(static_cast<double>(sample) / 300)) : mhz(sample, air.clock_ppm)) + static_cast<float>(air.offset_mhz));
+                    phase += turn((jammed ? 1.5f * static_cast<float>(std::sin(static_cast<double>(sample) / 300)) : mhz(sample, air.clock_ppm)) + static_cast<float>(off));
                     rails->ai[k] = strength * tables.wave[(phase >> 20) + 1024] + rms * noise[k];
                     rails->aq[k] = strength * tables.wave[phase >> 20] + rms * noise[k + kPart];
                 }
+                const auto piece = [&](const Where &where, auto &&hit) {
+                    for (size_t k = 0; where && k < kPart; k++) {
+                        const size_t sample = at + done + k, line = sample / kHalf, in = sample % kHalf;
+                        if (in >= 600 && in < 840 && where(static_cast<int>(line / kHalves), static_cast<int>(line % kHalves))) hit(k);
+                    }
+                };
+                piece(air.hole, [&](size_t k) { rails->ai[k] = rms * noise[k], rails->aq[k] = rms * noise[k + kPart]; });
+                piece(air.burst, [&](size_t k) { rails->ai[k] += 0.7f * level * pick_noise(), rails->aq[k] += 0.7f * level * pick_noise(); });
                 rails->pack(&words[done], kPart);
             }
             front.process(words.data(), words.size(), {VRX_ANTENNA_A, p.weak_signal != 0, p.sparkles != 0}, hints, video);
