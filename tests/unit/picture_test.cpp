@@ -189,8 +189,8 @@ struct Air {
     std::vector<float> repaired() const {
         Sparkles s;
         s.tune(static_cast<float>(kPal.subcarrier_mhz));
-        std::vector<float> out = video;
-        s.repair(i.data() + 1, q.data() + 1, out.size(), 1, out.data());
+        std::vector<float> out(video.size());
+        s.demodulate(i.data() + 1, q.data() + 1, out.size(), 1, out.data());
         return out;
     }
 };

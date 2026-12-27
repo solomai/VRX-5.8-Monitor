@@ -17,14 +17,6 @@ constexpr int kUnit = 64;  // log-probabilities are whole numbers of 1 / kUnit
 // Transition cost: to the adjacent frequency and to any other
 constexpr int16_t kDrift = 2 * kUnit, kJump = 9 * kUnit;
 constexpr float kMost = 10000;  // together with the previous lines it still fits 16 bits
-constexpr auto kScale = static_cast<float>(kVideoMhz / kTurn);
-
-void plain(const float *i, const float *q, size_t n, float *out) {  // out[k] from samples k and k - 1
-    for (size_t k = 0; k < n; k++) {
-        const float *const a = i + k, *const b = q + k;
-        out[k] = kScale * fast_atan2(b[0] * a[-1] - a[0] * b[-1], a[0] * a[-1] + b[0] * b[-1]);
-    }
-}
 
 using Four = float __attribute__((vector_size(16)));
 using Turns = uint32_t __attribute__((vector_size(16)));  // 2³² per turn
@@ -247,9 +239,9 @@ void CarrierFollower::follow(size_t n, float floor, float *out) {
         const size_t part = std::min(kPart, n - at);
         shift(kHead, part);
         filter(kLead + 1, 1, part);
-        plain(&fi[1], &fq[1], part, video.data());
+        for (size_t k = 0; k < part; k += kLanes) store(&video[k], kMhzPerRadian * Turned(&fi[1], &fq[1], k).angle());
         const float *const middle = &mhz[kDelay - kStart];
-        for (size_t k = 0; k < part; k++) out[at + k] = std::clamp(video[k], -4.f, 4.f) + kScale * (chroma[k + 1] - chroma[k]) + middle[k];
+        for (size_t k = 0; k < part; k++) out[at + k] = std::clamp(video[k], -4.f, 4.f) + kMhzPerRadian * (chroma[k + 1] - chroma[k]) + middle[k];
         fi[0] = fi[part], fq[0] = fq[part], chroma[0] = chroma[part];
         for (auto *rail : {&i, &q, &mhz}) std::copy_n(rail->begin() + part, kHead, rail->begin());
     }
@@ -265,9 +257,8 @@ void CarrierFollower::process(const Iq &z, const Known &known, bool active, bool
         constexpr size_t kEdge = Sparkles::kEdge;
         const float *const i = i_.data() + kDelay - kEdge, *const q = q_.data() + kDelay - kEdge;
         video_.resize(n + 2 * kEdge);
-        plain(i, q, video_.size(), video_.data());
         sparkles_.tune(known.subcarrier_mhz);
-        if (repair) sparkles_.repair(i, q, video_.size(), known.carrier, video_.data());
+        sparkles_.demodulate(i, q, video_.size(), repair ? known.carrier : 0, video_.data());
         std::copy_n(video_.begin() + kEdge, n, out.begin());
         followed_ = false;
     } else {

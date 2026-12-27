@@ -63,6 +63,18 @@ inline V rough_root(V x) {
 #endif
 }
 
+inline V size_of(V x) { return V(N(x) & 0x7FFFFFFF); }                                     // without the sign
+inline V with_sign_of(V x, V sign) { return V(N(x) | (N(sign) & INT32_MIN)); }  // x is not negative
+inline bool any(N mask) {  // of a comparison
+#if defined(__AVX2__)
+    return !_mm256_testz_si256(__m256i(mask), __m256i(mask));
+#elif defined(__aarch64__)
+    return vmaxvq_u32(uint32x4_t(mask)) != 0;
+#else
+    return (mask[0] | mask[1] | mask[2] | mask[3]) != 0;
+#endif
+}
+
 // Whole parts of a, then of b. They must fit 16 bits
 inline S narrow(V a, V b) {
     const N x = __builtin_convertvector(a, N), y = __builtin_convertvector(b, N);

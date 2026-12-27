@@ -16,14 +16,26 @@ namespace vrx::analog {
 constexpr double kTurn = 2 * std::numbers::pi;
 
 // Error up to 0.0015 radian
-inline float fast_atan2(float y, float x) {
-    const float ax = std::fabs(x), ay = std::fabs(y);
-    const float r = std::min(ax, ay) / (std::max(ax, ay) + 1e-20f), s = r * r;
-    float a = r * (0.99997726f + s * (-0.33262347f + s * (0.19354346f + s * (-0.11643287f + s * (0.05265332f - s * 0.01172120f)))));
+inline simd::V fast_atan2(simd::V y, simd::V x) {
+    using namespace simd;
+    const V ax = size_of(x), ay = size_of(y);
+    const V r = least(ax, ay) / (most(ax, ay) + 1e-20f), s = r * r;
+    V a = r * (0.99997726f + s * (-0.33262347f + s * (0.19354346f + s * (-0.11643287f + s * (0.05265332f - s * 0.01172120f)))));
     a = ay > ax ? std::numbers::pi_v<float> / 2 - a : a;
     a = x < 0 ? std::numbers::pi_v<float> - a : a;
-    return y < 0 ? -a : a;
+    return with_sign_of(a, y);
 }
+
+// How the signal turns from the samples before k to those from k: along the previous sample and across it
+struct Turned {
+    simd::V along, across;
+    Turned(const float *i, const float *q, size_t k) {
+        using simd::load;
+        const simd::V ai = load(i + k - 1), aq = load(q + k - 1), bi = load(i + k), bq = load(q + k);
+        along = ai * bi + aq * bq, across = ai * bq - aq * bi;
+    }
+    simd::V angle() const { return fast_atan2(across, along); }
+};
 
 // cos and sin of a phase in turns, 2³² per turn. Error up to 0.0002.
 inline void turn_to(uint32_t phase, float &c, float &s) {

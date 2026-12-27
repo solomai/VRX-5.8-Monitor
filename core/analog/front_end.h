@@ -6,6 +6,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <vector>
 
 #include "analog/carrier.h"
@@ -14,6 +15,7 @@
 namespace vrx::analog {
 
 constexpr double kVideoMhz = 20;  // rate at the demodulator output, MS/s
+constexpr auto kMhzPerRadian = static_cast<float>(kVideoMhz / (2 * std::numbers::pi));  // from the turn between two samples
 
 // What the decoder already knows about the transmitter. Written by the decode thread, read by demod.
 struct Hints {
