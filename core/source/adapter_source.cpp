@@ -17,6 +17,51 @@ bool holds(const std::string &id, const std::string &place) {
         if (one == place) return true;
     return false;
 }
+
+// Pauses while scanning change no state, so the log is the only trace of a slow scan. The gains tell whether a strong
+// transmitter is behind it: with several of them the stream also stops between the parts of a round.
+class ScanPauses {
+public:
+    ScanPauses(Clock::duration least, Clock::duration sum) : least_(least), sum_(sum) {}
+    ~ScanPauses() { tell(); }
+    ScanPauses(const ScanPauses &) = delete;
+    ScanPauses &operator=(const ScanPauses &) = delete;
+
+    // silence: how long there have been no banks
+    void update(Time now, Clock::duration silence, const RadioSettings &s) {
+        if (s.steps.empty()) return tell();
+        const bool before = std::exchange(paused_, silence >= least_);
+        if (paused_) {
+            if (!before && !count_++) since_ = now, plan_ = s.plan, low_ = high_ = s.steps.front().gain_db;
+            longest_ = std::max(longest_, silence);
+        }
+        if (!count_) return;
+        rounds_ += std::exchange(plan_, s.plan) != s.plan;
+        int parts = 1;
+        for (size_t k = 0; k < s.steps.size(); k++) {
+            low_ = std::min(low_, s.steps[k].gain_db), high_ = std::max(high_, s.steps[k].gain_db);
+            parts += k && s.steps[k].gain_db != s.steps[k - 1].gain_db;
+        }
+        parts_ = std::max(parts_, parts);
+        if (!paused_ && now - since_ >= sum_) tell();
+    }
+
+private:
+    void tell() {
+        if (count_)
+            log::add("scan: %d %s, the longest %.2f s, gain %.0f-%.0f dB, parts in a round %d, new rounds %d", count_, count_ > 1 ? "pauses" : "pause",
+                     std::chrono::duration<double>(longest_).count(), static_cast<double>(low_), static_cast<double>(high_), parts_, rounds_);
+        count_ = parts_ = rounds_ = 0, longest_ = {}, paused_ = false;
+    }
+
+    const Clock::duration least_, sum_;
+    bool paused_ = false;
+    int count_ = 0, parts_ = 0, rounds_ = 0;  // since the first pause of the line
+    uint32_t plan_ = 0;
+    float low_ = 0, high_ = 0;
+    Clock::duration longest_{};
+    Time since_{};
+};
 }  // namespace
 
 AdapterSource::AdapterSource(std::unique_ptr<Radio> radio, const RadioSettings &settings, Times times)
@@ -260,6 +305,7 @@ void AdapterSource::receive() {
     bool steady = false;
     Time listed = began;
     Radio::Status known;  // what is already in the log
+    ScanPauses pauses(times_.silent, times_.sum);
     for (;;) {
         RadioSettings now;
         bool fresh, other = false, list = false;
@@ -290,7 +336,9 @@ void AdapterSource::receive() {
         }
         const Time last{Clock::duration(last_bank_.load())};
         if (last != Time{}) {
-            if (Clock::now() - last < times_.silent) {
+            const Time at = Clock::now();
+            pauses.update(at, at - last, now);
+            if (at - last < (now.steps.empty() ? times_.silent : times_.pause)) {
                 received_ = true;
                 say(VRX_LINK_RUNNING);
             } else if (failures_ < kFailures) {
