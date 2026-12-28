@@ -17,6 +17,9 @@ void beep();
 // Open a folder in the file manager and select a file in it; on Android open the file itself. Does not wait
 void show_file(const QString &path);
 
+// Android: a finished video or screenshot appears in the gallery. Other systems need nothing
+void add_to_gallery(const QString &path);
+
 // Android: hand a file from the app's own folder to another program the user picks
 void share_file(const QString &path);
 

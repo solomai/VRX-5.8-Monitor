@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "core_bridge.h"
 
+#include <QThread>
 #include <algorithm>
 #include <cmath>
 #include <tuple>
 
 #include "about.h"
 #include "host.h"
+#include "platform/system.h"
 #ifdef Q_OS_ANDROID
 #include "platform/folders.h"
 #include "platform/usb.h"
@@ -65,9 +67,9 @@ void CoreBridge::poll() {
         const QString path = QString::fromUtf8(event.path);
         switch (event.type) {
         case VRX_EVENT_STRONGER: emit stronger(event.channel); break;
-        case VRX_EVENT_VIDEO_SAVED:
+        case VRX_EVENT_VIDEO_SAVED: vrx::app::add_to_gallery(path); [[fallthrough]];
         case VRX_EVENT_VIDEO_FAILED: emit videoDone(path, int(event.reason)); break;
-        case VRX_EVENT_SHOT_SAVED:
+        case VRX_EVENT_SHOT_SAVED: vrx::app::add_to_gallery(path); [[fallthrough]];
         case VRX_EVENT_SHOT_FAILED: emit shotDone(path); break;
         }
     }
@@ -264,7 +266,16 @@ void CoreBridge::openAdapter(int channel) {
     open(VRX_SOURCE_ADAPTER, channel);
 }
 void CoreBridge::checkUsb() { send(command(VRX_COMMAND_USB_CHECK)); }
-void CoreBridge::close() { send(command(VRX_COMMAND_CLOSE)); }
+void CoreBridge::close() {
+    send(command(VRX_COMMAND_CLOSE));
+#ifdef Q_OS_ANDROID
+    // The app is leaving the screen and its timers stop: without waiting, the gallery gets the recording only after coming back
+    bool done = !state_.recording;
+    const auto end = connect(this, &CoreBridge::videoDone, this, [&done] { done = true; });
+    for (int k = 0; k < kPollsPerSecond && !done; k++) QThread::msleep(kPollMs), poll();
+    disconnect(end);
+#endif
+}
 
 void CoreBridge::setChannel(int channel) {
     vrx_command c = command(VRX_COMMAND_CHANNEL);

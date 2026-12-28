@@ -87,6 +87,7 @@ Settings are stored in the app's internal storage, `/data/data/org.vrx.app/files
 Where videos and screenshots are saved:
 
 - **By default:** `Movies/VRX` and `Pictures/VRX`. On Android 9 and 10 it is the app's folder `Android/data/org.vrx.app/files`, which is deleted together with the app.
+- **In the gallery** they are in the `VRX` album. Google Photos keeps it under Collections → On this device, not among the camera's photos.
 - **Another folder,** also on an SD card: Settings → Recording → Video or Screenshots.
 - **System limitation:** since Android 11 the root of the storage or SD card, `Download` itself and `Android` cannot be chosen. A nested folder, for example `Download/VRX`, is fine.
 - **The folder rows are inactive** if the device has no system window for choosing a folder. The default folders are used then.

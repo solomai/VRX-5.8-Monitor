@@ -130,8 +130,9 @@ Item {
         Core.openAdapter(saved)
         if (searched) Core.setSearch(true)   // before the map: turned on after it, it would close the map
         if (mapOpen) Core.setMap(true)
+        if (toast) brief.restart()           // a recording that ended on leaving the screen: its message waits for the user
     }
-    function close() { searched = Core.search; Core.close() }   // the core forgets the mode together with the source
+    function close() { searched = Core.search; Core.close(); brief.stop() }   // the core forgets the mode together with the source
 
     // ---- channel map: while it is open, the receiver scans and the video stands still
     property bool mapOpen: false

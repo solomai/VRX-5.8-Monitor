@@ -208,7 +208,7 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 | Android 11+ | Shared `Movies/VRX` and `Pictures/VRX` | Through the system window: device storage, SD card, USB. The system does not give out the storage root, `Download` or `Android`; nested folders such as `Download/VRX` are fine |
 | Android 9–10 | The app's folder: the shared one needs a separate permission | Through the system window; not tested on a device |
 
-For a chosen folder Android gives a `content://` address instead of a path. `Folders.java` creates the file, the core writes through a descriptor (`vrx_folder_host`), and Java closes it again: only then does the file appear in the gallery. A descriptor without random access, which cloud storage may give, is not suitable: MP4 is completed at the beginning of the file. Where the system has no picker window, the rows in the settings are inactive (`Host.folders`).
+For a chosen folder Android gives a `content://` address instead of a path. `Folders.java` creates the file, the core writes through a descriptor (`vrx_folder_host`), and Java closes it again: only then does the file appear in the gallery. In the default folders the core writes by path, which the gallery does not notice, so `Files.add` tells it about every finished file. A descriptor without random access, which cloud storage may give, is not suitable: MP4 is completed at the beginning of the file. Where the system has no picker window, the rows in the settings are inactive (`Host.folders`).
 
 ## ABI boundary
 
@@ -354,7 +354,7 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 - **Resizing the window** is the only case where the 99 % latency goes beyond the target: 51 ms.
 - **Ubuntu** installs and receives on a real 24.04 PC; latency was not measured there. In WSL, in a 400×300 window under load, there are losses without RealtimeKit and none with it.
 - **Windows installation:** the adapter goes from Wi-Fi to WinUSB and back without reconnection. On a clean Windows 11 (Windows Sandbox) uninstalling removes everything of ours and nothing else.
-- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the adapter switches to USB 3, reception and screenshots work. Recording is still to be checked there: its encoder gives a buffer without the end of the last line, which the emulator does not do.
+- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the adapter switches to USB 3, reception, recording and screenshots work.
 
 ### CPU load
 
