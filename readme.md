@@ -178,16 +178,18 @@ Environment checks: `tests\env\windows\*.cmd`, `tests/env/ubuntu/*.sh`. They do 
 
 ### Releases
 
-GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page. Only the latest version is kept there. Pushing a tag starts both the build and the publication:
+GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page. Only the latest version is kept there.
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+To start: Actions → Release → Run workflow, branch `main`, then choose what to release:
 
-- **The tag** is `vX.Y.Z`, each number up to 999, otherwise the release stops. It marks the current local commit, so push that commit to `main` first.
-- **Without choosing the number:** Actions → Release → Run workflow → `patch`, `minor` or `major`, and the workflow creates the tag itself. `build-only` builds without a release.
-- **A failed build** publishes nothing. Re-run failed jobs, or fix the error and push the next tag.
+| Choice | Version |
+|---|---|
+| `patch` | 1.2.3 → 1.2.4 |
+| `minor` | 1.2.3 → 1.3.0 |
+| `major` | 1.2.3 → 2.0.0 |
+| `build-only` | Only a check of the build, without a release |
+
+A failed build publishes nothing. Re-run failed jobs, or fix the error and start the workflow again.
 
 Details: [Release](specification/architecture/README.md#release).
 
