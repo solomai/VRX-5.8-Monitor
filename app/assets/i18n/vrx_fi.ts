@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>hävikki %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Ilmaisimet</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Koko näytössä, mustissa palkeissa</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Tallennus</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Kohinanvaimennus</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Kyllä</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Vähemmän rakeisuutta ja väriläikkiä</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Datavirran nopeus</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Näytä ruudulla</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Kuvan vieressä</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Kuvan vieressä, näppäin I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signaali</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanava</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Nimi ja taajuus</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signaalin taso</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Palkit ja dB kohinan yläpuolella</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL tai NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Datavirta</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Näytettyjä kuvia sekunnissa</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Sovittimesta näytölle, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Viime sekunnin aikana, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>perdite %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Indicatori</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>A schermo intero, sulle bande nere</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Registrazione</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Riduzione del rumore</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Sì</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Meno grana e meno macchie di colore</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Velocità del flusso</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Mostra sullo schermo</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Accanto all’immagine</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Accanto all’immagine, tasto I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Segnale</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Canale</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Nome e frequenza</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Livello del segnale</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Barre e dB sopra il rumore</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL o NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Flusso</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Fotogrammi mostrati al secondo</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Dall’adattatore allo schermo, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Nell’ultimo secondo, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

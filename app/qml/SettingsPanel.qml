@@ -3,11 +3,11 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic as C
 
-// One list without tabs; decoder, quality and diagnostics open in the same panel
+// One list without tabs; decoder, indicators, quality and diagnostics open in the same panel
 Rectangle {
     id: panel
     color: Theme.surface
-    readonly property var titles: ({ root: qsTr("Settings"), decoder: qsTr("Decoder"), quality: qsTr("Recording quality"), diagnostics: qsTr("Diagnostics") })
+    readonly property var titles: ({ root: qsTr("Settings"), decoder: qsTr("Decoder"), indicators: qsTr("Indicators"), quality: qsTr("Recording quality"), diagnostics: qsTr("Diagnostics") })
     function short(path) {             // the last two folders: "Recordings / VRX"
         const parts = path.split("/").filter(p => p)
         return parts.slice(-2).join(" / ")
@@ -32,7 +32,7 @@ Rectangle {
             id: loader
             x: 20; width: parent.width - 40
             active: panel.visible
-            sourceComponent: ({ root: rootPage, decoder: decoderPage, quality: qualityPage, diagnostics: diagPage })[Store.page]
+            sourceComponent: ({ root: rootPage, decoder: decoderPage, indicators: indicatorsPage, quality: qualityPage, diagnostics: diagPage })[Store.page]
             onSourceComponentChanged: flick.contentY = 0
         }
         C.ScrollBar.vertical: C.ScrollBar {
@@ -72,7 +72,7 @@ Rectangle {
             SetRow { title: qsTr("Contrast"); Level { from: -1; to: 1; value: Store.contrast; onMoved: Store.contrast = value } }
             SetRow { title: qsTr("Saturation"); Level { from: -1; to: 1; value: Store.saturation; onMoved: Store.saturation = value } }
             LinkRow { text: qsTr("Decoder"); onClicked: Store.page = "decoder" }
-            SetRow { title: qsTr("Indicators"); help: qsTr("In full screen, on the black bars"); Toggle { checked: Store.indicators; onToggled: Store.indicators = checked } }
+            LinkRow { text: qsTr("Indicators"); value: Store.indicators ? qsTr("On") : qsTr("Off"); onClicked: Store.page = "indicators" }
 
             Line {}
             Head { text: qsTr("Recording") }
@@ -160,6 +160,33 @@ Rectangle {
             SetRow { title: qsTr("Receivers"); Segmented { implicitWidth: 160; options: [qsTr("Both"), "1", "2"]; even: false; current: Store.receivers; onChosen: i => Store.receivers = i } }
             SetRow { title: qsTr("Stream rate"); help: "MS/s"; Segmented { implicitWidth: 160; options: ["Auto", "40", "20"]; current: Store.rate; onChosen: i => Store.rate = i } }
             Btn { Layout.fillWidth: true; Layout.topMargin: 16; text: qsTr("Reset"); onClicked: Store.resetDecoder() }
+        }
+    }
+
+    Component {
+        id: indicatorsPage
+        ColumnLayout {
+            spacing: 0
+            component Show: SetRow {
+                id: show
+                property string key
+                dim: !Store.indicators
+                Toggle { enabled: !show.dim; checked: Store[show.key]; onToggled: Store[show.key] = checked }
+            }
+            SetRow {
+                title: qsTr("Show on screen"); help: Host.mobile ? qsTr("Next to the picture") : qsTr("Next to the picture, key I")
+                Toggle { checked: Store.indicators; onToggled: Store.indicators = checked }
+            }
+            Line {}
+            Head { text: qsTr("Signal") }
+            Show { key: "showChannel"; title: qsTr("Channel"); help: qsTr("Name and frequency") }
+            Show { key: "showLevel"; title: qsTr("Signal level"); help: qsTr("Bars and dB above the noise") }
+            Show { key: "showStandard"; title: qsTr("Standard"); help: qsTr("PAL or NTSC") }
+            Line {}
+            Head { text: qsTr("Stream") }
+            Show { key: "showFps"; title: "FPS"; help: qsTr("Frames shown per second") }
+            Show { key: "showDelay"; title: qsTr("Delay"); help: qsTr("From the adapter to the screen, ms") }
+            Show { key: "showLoss"; title: qsTr("USB losses"); help: qsTr("Over the last second, %") }
         }
     }
 

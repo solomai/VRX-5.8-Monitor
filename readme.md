@@ -103,6 +103,7 @@ On first launch the app looks for the strongest transmitter by itself; after tha
 | Start or stop recording | R |
 | Screenshot | S |
 | Full screen | F, F11 or a double click on the video |
+| Show or hide the indicators beside the picture | I |
 | Previous or next found transmitter | ↑ ↓ |
 | Close the map or settings, exit full screen | Esc |
 

@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>kadu %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Näidikud</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Täisekraanil, mustadel ribadel</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Salvestamine</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Müra vähendamine</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Jah</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Vähem teralisust ja värvilaike</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Andmevoo kiirus</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Näita ekraanil</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Pildi kõrval</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Pildi kõrval, klahv I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signaal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Nimi ja sagedus</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signaali tase</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Tulbad ja dB müra kohal</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL või NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Andmevoog</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Näidatud kaadreid sekundis</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Adapterist ekraanini, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Viimase sekundi jooksul, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

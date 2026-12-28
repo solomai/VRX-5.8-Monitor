@@ -15,9 +15,26 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 
 - **Channel** shows the name, frequency and level; tapping it opens the [map](#channel-map).
 - **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
-- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel. On every page a line separates the groups. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
+- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, indicators, recording quality and diagnostics open in the same panel. On every page a line separates the groups. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
 - **Narrow or vertical window:** the control bar has two rows.
-- **Full screen:** the controls appear for 3 s on mouse movement or touch. The indicators sit on the black bars next to the picture; if there are no bars, only the recording counter and warnings remain, as a badge at the bottom. The “Indicators” switch hides everything except warnings.
+- **Full screen:** the controls appear for 3 s on mouse movement or touch. The recording counter and warnings sit on the black bars; if there are no bars, as a badge at the bottom.
+
+### Indicators
+
+Short figures beside the picture, in a window and in full screen. The user chooses them in the settings, and I hides or shows them all.
+
+| Group | Label | Shown as | On by default |
+|---|---|---|:-:|
+| Signal | Channel | R8 5917 MHz | yes |
+| | Signal level | bars, 31 dB | yes |
+| | Standard | PAL | |
+| Stream | FPS | 50 fps: fields, so 50 in PAL and 60 in NTSC | yes |
+| | Delay | 11 ms | |
+| | USB losses | loss 0.0 % | |
+
+- **Never over the picture.** They are a column on the left or a line above, whichever leaves the picture larger. So the black bars are used first; where they are too small, the picture moves, and only then gives up what is missing: 3 % on a screen without bars.
+- **A line that does not fit** becomes two, one per group.
+- **Only figures:** no colors for a state and no recording counter, warnings are separate. Without a signal there is a dash.
 
 ### Messages and warnings
 
@@ -110,7 +127,7 @@ If the PC is connected to the network through this adapter, the explanation next
 
 ## Controls
 
-- **Keys:** F11 or F full screen, S screenshot, R recording, A auto search, C channels, G spectrum, ↑ ↓ neighboring found transmitter, Esc back (“Back” on Android). On the map the arrows move the selection and Enter goes to the channel. Letters are bound to physical keys, not to the keyboard layout.
+- **Keys:** F11 or F full screen, S screenshot, R recording, A auto search, C channels, G spectrum, I indicators, ↑ ↓ neighboring found transmitter, Esc back (“Back” on Android). On the map the arrows move the selection and Enter goes to the channel. Letters are bound to physical keys, not to the keyboard layout.
 - **No text fields:** an on-screen keyboard is not needed.
 - **Tooltips** only repeat the labels: touch screens have no hover.
 - **The minimum window** is 720 × 480 logical pixels. On Android `SafeArea` provides the margins around cutouts.

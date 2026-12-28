@@ -143,6 +143,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>izgube %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -432,10 +439,6 @@
         <translation>Kazalniki</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>V celozaslonskem načinu, na črnih robovih</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Snemanje</translation>
     </message>
@@ -552,6 +555,10 @@
         <translation>Zmanjšanje šuma</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Vklj.</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Manj zrnatosti in barvnih madežev</translation>
     </message>
@@ -622,6 +629,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Hitrost toka</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Pokaži na zaslonu</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Ob sliki</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Ob sliki, tipka I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Ime in frekvenca</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Raven signala</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Črtice in dB nad šumom</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL ali NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Tok</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Prikazane sličice na sekundo</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Od adapterja do zaslona, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>V zadnji sekundi, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

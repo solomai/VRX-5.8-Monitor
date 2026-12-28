@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>verlies %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Indicatoren</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Bij volledig scherm, op de zwarte balken</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Opname</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Ruisonderdrukking</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Aan</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Minder korrel en minder kleurvlekken</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Datasnelheid</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Op het scherm tonen</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Naast het beeld</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Naast het beeld, toets I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signaal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanaal</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Naam en frequentie</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signaalniveau</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Balkjes en dB boven de ruis</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL of NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Datastroom</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Getoonde beelden per seconde</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Van de adapter tot het scherm, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>In de laatste seconde, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

@@ -71,9 +71,9 @@ void Host::setLanguage(const QString &language) {
 }
 
 #ifdef Q_OS_WIN
-static const QHash<quint32, QString> kKeys{{0x1E, "A"}, {0x21, "F"}, {0x22, "G"}, {0x2E, "C"}, {0x13, "R"}, {0x1F, "S"}};
+static const QHash<quint32, QString> kKeys{{0x1E, "A"}, {0x21, "F"}, {0x22, "G"}, {0x17, "I"}, {0x2E, "C"}, {0x13, "R"}, {0x1F, "S"}};
 #else
-static const QHash<quint32, QString> kKeys{{38, "A"}, {41, "F"}, {42, "G"}, {54, "C"}, {27, "R"}, {39, "S"}};
+static const QHash<quint32, QString> kKeys{{38, "A"}, {41, "F"}, {42, "G"}, {31, "I"}, {54, "C"}, {27, "R"}, {39, "S"}};
 #endif
 QString Host::letter(quint32 scan_code) const { return kKeys.value(scan_code); }
 quint32 Host::scanCode(const QString &letter) { return kKeys.key(letter); }

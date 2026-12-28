@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>tab %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Indikatorer</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>I fuld skærm, på de sorte bjælker</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Optagelse</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Støjreduktion</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Til</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Mindre korn og færre farvepletter</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Datahastighed</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Vis på skærmen</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Ved siden af billedet</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Ved siden af billedet, tasten I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Navn og frekvens</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signalniveau</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Streger og dB over støjen</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL eller NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Datastrøm</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Viste billeder pr. sekund</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Fra adapteren til skærmen, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>I det seneste sekund, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

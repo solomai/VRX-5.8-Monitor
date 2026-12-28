@@ -9,9 +9,17 @@ Item {
 
     // ---- window
     property bool panel: false
-    property string page: "root"      // root decoder quality diagnostics
+    property string page: "root"      // root decoder indicators quality diagnostics
     property bool fullscreen: false
+
+    // ---- indicators beside the picture
     property bool indicators: true
+    property bool showChannel: true
+    property bool showLevel: true
+    property bool showStandard: false
+    property bool showFps: true
+    property bool showDelay: false
+    property bool showLoss: false
 
     // ---- picture
     property bool wide: false
@@ -95,6 +103,12 @@ Item {
         property alias contrast: store.contrast
         property alias saturation: store.saturation
         property alias indicators: store.indicators
+        property alias showChannel: store.showChannel
+        property alias showLevel: store.showLevel
+        property alias showStandard: store.showStandard
+        property alias showFps: store.showFps
+        property alias showDelay: store.showDelay
+        property alias showLoss: store.showLoss
         property alias quality: store.quality
         property alias prerec: store.prerec
         property alias videoDir: store.videoDir

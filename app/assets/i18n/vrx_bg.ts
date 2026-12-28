@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>загуби %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Показатели</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>На цял екран, върху черните ленти</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Запис</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Намаляване на шума</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Вкл.</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>По-малко зърно и цветни петна</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Скорост на потока</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Показване на екрана</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>До картината</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>До картината, клавиш I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Сигнал</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Канал</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Име и честота</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Ниво на сигнала</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Чертички и dB над шума</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL или NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Поток</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Показани кадри в секунда</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>От адаптера до екрана, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>За последната секунда, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

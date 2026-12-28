@@ -104,7 +104,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | V1 | The picture appears in parts right after decoding, without waiting for a full frame, or field by field without a seam between them (V12) | M |
 | V2 | Video takes all the available area, keeps its proportions and scales with the window. Full screen is available | M |
 | V3 | The layout adapts to a portrait or landscape window. Rotation and resizing do not interrupt reception or recording | M |
-| V4 | The channel and signal level are visible on the control bar, stream losses only when things get worse. In full screen the indicators can be hidden; warnings stay | M |
+| V4 | The channel and signal level are visible on the control bar, stream losses only when things get worse. The user chooses which indicators to see beside the picture, never over it: channel, signal level, standard, FPS, delay, USB losses. They can be hidden, warnings stay | M |
 | V5 | “No signal” and “Restarting” are shown explicitly. A frozen frame is dimmed and never passed off as live | M |
 | V6 | The screen does not turn off while there is a picture | M |
 | V7 | The user chooses the 4:3 or 16:9 format | M |
