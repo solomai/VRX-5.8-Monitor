@@ -137,7 +137,7 @@ uint32_t vrx_get_channels(vrx_core *core, vrx_channel *out, uint32_t n) {
     return give_all(views.size(), out, n, [&](uint32_t k, vrx_channel &c) {
         const vrx::scan::Channel &channel = vrx::scan::channels()[k];
         std::memcpy(c.name, channel.name().c_str(), 3);
-        c.mhz = static_cast<uint32_t>(channel.mhz), c.state = views[k].state, c.level_db = views[k].level_db;
+        c.mhz = static_cast<uint32_t>(channel.mhz), c.state = views[k].state, c.level_db = views[k].level_db, c.idle = views[k].idle;
     });
 }
 
@@ -146,7 +146,7 @@ uint32_t vrx_get_signals(vrx_core *core, vrx_signal *out, uint32_t n) {
     const auto signals = core->session.scanner().signals();
     return give_all(signals.size(), out, n, [&](uint32_t k, vrx_signal &s) {
         const vrx::scan::SignalView &v = signals[k];
-        s.kind = v.kind, s.channel = v.channel, s.mhz = static_cast<float>(v.mhz), s.half_mhz = v.half_mhz, s.level_db = v.level_db;
+        s.kind = v.kind, s.channel = v.channel, s.mhz = static_cast<float>(v.mhz), s.half_mhz = v.half_mhz, s.level_db = v.level_db, s.idle = v.idle;
     });
 }
 

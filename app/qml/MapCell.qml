@@ -20,7 +20,7 @@ T.AbstractButton {
     background: Rectangle {
         radius: Theme.radius
         color: !c.done ? (c.hovered ? Theme.raised : "transparent")
-             : Qt.lighter({ video: Theme.cellVideo, near: Theme.cellNear, digital: Theme.cellDigital, dnear: Theme.cellDigitalNear, wifi: Theme.cellWifi }[c.kind] || Theme.raised, c.hovered ? 1.18 : 1)
+             : Qt.lighter({ video: Theme.cellVideo, near: Theme.cellNear, digital: Theme.cellDigital, dnear: Theme.cellDigitalNear, wifi: Theme.cellWifi, idle: Theme.cellIdle }[c.kind] || Theme.raised, c.hovered ? 1.18 : 1)
         border.width: Store.current === c.channel ? 2 : c.done ? 0 : 1
         border.color: Store.current === c.channel ? Theme.accent : Theme.line
         Rectangle { anchors.fill: parent; anchors.margins: -3; radius: Theme.radius + 3; visible: c.cursor; color: "transparent"; border.color: Theme.text; border.width: 2 }

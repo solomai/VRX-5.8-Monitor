@@ -444,8 +444,8 @@ TEST("Wi-Fi beacon: a weak one is not lost, an even weaker one only confirms an 
         const auto graph = air.spectrum();
         const auto middle = graph.begin() + static_cast<ptrdiff_t>((5745 - kLowMhz) / kGridMhz);
         CHECK(std::accumulate(middle - 28, middle + 29, 0.f) / 57 > 4);
-        CHECK(run(finder, air, -1.5f, start + 50s) == 1);
-        CHECK(run(finder, air, -20, start + 100s) == 1);  // already holds a weak one
+        CHECK(run(finder, air, -1.5f, start + Air::kWifiHold - 10s) == 1);
+        CHECK(run(finder, air, -20, start + Air::kWifiHold + 40s) == 1);  // already holds a weak one
         Air empty;
         CHECK(run(finder, empty, -1.5f, start) == 0);
     }
@@ -535,28 +535,96 @@ TEST("Wi-Fi beacon: a very strong network does not mark the neighboring channel,
     CHECK(later.networks() == 2);
 }
 
-TEST("Wi-Fi network: holds by the beacon, does not narrow without load, survives a new scan") {
+// What the map knows about the networks at 5735-5895 MHz. A channel here: the k-th 20 MHz from 5735
+struct Networks {
     Air air;
-    const Time start = Clock::now();
-    const auto wide = [&](Time at) {  // 80 MHz under load: edges and bursts from different steps
-        air.add({.mhz = 5730, .bursts = {{1, 0, 100}}, .edges = {{1, 0, true, 100}}}, at);
-        for (const int k : {1, 2, 3}) air.add({.mhz = 5750 + 20. * k, .bursts = {{1, k, 100}}}, at);
-        air.add({.mhz = 5810, .edges = {{1, 4, false, 100}}}, at);
-    };
-    const auto idle = [&](Time at) { air.add({.mhz = 5755, .wifi = true, .frames = {{1, 1, 100}}}, at); };
-    wide(start);
-    const auto whole = [&] { return air.signals().size() == 1 && air.signals()[0].mhz == 5775 && air.signals()[0].half_mhz == 40; };
-    CHECK(whole());
-    for (int k = 1; k <= 12; k++) {
-        idle(start + k * 15s);
-        CHECK(whole());
+    Time start = Clock::now();
+    void load(double at_s, int from, int end, float power = 100) {  // edges and bursts from different steps
+        const Time at = when(at_s);
+        air.add({.mhz = 5735. + 20 * from, .edges = {{1, from, true, power}}}, at);
+        for (int k = from; k < end; k++) air.add({.mhz = 5745. + 20 * k, .bursts = {{1, k, power}}}, at);
+        air.add({.mhz = 5735. + 20 * end, .edges = {{1, end, false, power}}}, at);
     }
-    air.clear();
-    air.add({.mhz = step_mhz(0)}, start + 182s);
-    CHECK(whole() && air.steps() == 1 && air.checked() == 0);
-    CHECK(air.channels()[static_cast<size_t>(channel("A7"))].state == VRX_CHANNEL_WIFI);
-    air.add({.mhz = step_mhz(0)}, start + 180s + Air::kWifiHold);
-    CHECK(air.signals().empty());
+    void beacon(double at_s, int k, float power = 100, float lean_db = 0) { air.add({.mhz = 5755, .wifi = true, .frames = {{1, k, power, lean_db}}}, when(at_s)); }
+    void quiet(double at_s) { air.add({.mhz = step_mhz(0)}, when(at_s)); }
+    Time when(double s) const { return start + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(s)); }
+    // Every network from the lowest: a letter per 20 MHz, '#' heard lately, '.' silent. "0##.. 4#": 80 MHz from 5735 and 20 from 5815
+    std::string map() const {
+        std::vector<std::pair<int, std::string>> all;
+        for (const SignalView &s : air.signals()) {
+            std::string one;
+            for (int k = 0; k < std::lround(s.half_mhz / 10); k++) one += s.idle >> k & 1 ? '.' : '#';
+            all.emplace_back(static_cast<int>(std::lround((s.mhz - static_cast<double>(s.half_mhz) - 5735) / 20)), one);
+        }
+        std::sort(all.begin(), all.end());
+        std::string text;
+        for (const auto &[from, one] : all) text += (text.empty() ? "" : " ") + std::to_string(from) + one;
+        return text;
+    }
+    ChannelView at(const char *name) const { return air.channels()[static_cast<size_t>(channel(name))]; }
+};
+
+TEST("Wi-Fi network: without load everything but the beacon dims, then leaves; a new scan keeps the rest") {
+    Networks all;
+    for (size_t k = 0; k < kSteps; k++) all.air.add({.mhz = step_mhz(k)}, all.start);
+    all.load(0, 0, 4);
+    CHECK(all.map() == "0####");
+    for (double t = 15; t <= 165; t += 15) {
+        all.beacon(t, 1);
+        CHECK(all.map() == (t <= 45 ? "0####" : "0.#.."));
+    }
+    // F2 is where the beacon is, F1 is next to it, B1 is outside
+    CHECK(all.at("F2").state == VRX_CHANNEL_WIFI && !all.at("F2").idle);
+    CHECK(all.at("F1").state == VRX_CHANNEL_WIFI && all.at("F1").idle);
+    CHECK(all.at("B1").state == VRX_CHANNEL_QUIET && !all.at("B1").idle);
+    all.air.clear();
+    all.quiet(166);
+    CHECK(all.map() == "0.#.." && all.air.steps() == 1 && all.air.checked() == 0);
+    all.quiet(181);
+    CHECK(all.map() == "1#");
+    all.load(200, 0, 4);
+    CHECK(all.map() == "0####");  // the load is back
+    all.quiet(381);
+    CHECK(all.map().empty());
+    Networks one;  // an edge alone tells that its side is alive
+    one.load(0, 0, 4);
+    one.air.add({.mhz = 5730, .edges = {{1, 0, true, 100}}}, one.when(60));
+    CHECK(one.map() == "0#...");
+    one.air.add({.mhz = 5810, .edges = {{1, 4, false, 100}}}, one.when(120));
+    CHECK(one.map() == "0...#");
+}
+
+TEST("Wi-Fi network: neighbors do not grow into one, only the widths of the standard exist") {
+    const auto map = [](std::initializer_list<std::pair<int, int>> loads, double apart = 0.5) {
+        Networks all;
+        double at = 0;
+        for (const auto &[from, end] : loads) all.load(at, from, end), at += apart;
+        return all.map();
+    };
+    CHECK(map({{0, 1}}) == "0#" && map({{4, 6}}) == "4##" && map({{4, 8}}) == "4####" && map({{0, 8}}) == "0########");
+    // Side by side at the same time, in either order
+    CHECK(map({{0, 4}, {4, 6}}) == "0#### 4##" && map({{4, 6}, {0, 4}}) == "0#### 4##");
+    CHECK(map({{0, 1}, {1, 2}}) == "0# 1#" && map({{0, 2}, {2, 4}}) == "0## 2##" && map({{0, 4}, {4, 8}}) == "0#### 4####");
+    // 60 MHz is a network of 80 whose last part has not been heard; 40 in the wrong place are two of 20
+    CHECK(map({{0, 3}}) == "0###." && map({{1, 4}}) == "0.###" && map({{1, 3}}) == "1# 2#");
+    // Seen live: a beacon, then a stretch of 60 MHz, then of 100 over the end of it. It used to stay as one network of 140
+    Networks all;
+    all.beacon(3, 0, 10), all.load(100, 0, 3, 8000), all.load(200, 2, 7, 16000);
+    CHECK(all.map() == "0..## 4###.");
+    for (double t = 215; t < 400; t += 15) all.beacon(t, 0, 10);
+    CHECK(all.map() == "0#");
+}
+
+TEST("Wi-Fi network: a trace of a strong neighbor does not keep a silent one") {
+    for (const bool strong : {false, true}) {
+        Networks all;
+        all.beacon(0, 4, 1000);
+        for (double t = 15; t <= 165; t += 15) {
+            if (strong) all.air.add({.mhz = 5795, .wifi = true, .bursts = {{1, 3, 10000}}}, all.when(t));
+            all.beacon(t, 4, 1000, -8);
+        }
+        CHECK(all.map() == (strong ? "4." : "4#"));
+    }
 }
 
 TEST("interference over the whole step is not digital video, even if the neighboring steps are quiet") {

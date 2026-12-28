@@ -16,6 +16,12 @@ struct Heard {  // a signal from the last scan
     uint32_t kind;
     int channel;  // channel number on the map, -1: none
     double mhz, half, db, top;  // top: the highest point on the graph
+    uint32_t idle;              // as in vrx_signal
+    struct Span {
+        double from, to;  // MHz
+        bool idle;        // a Wi-Fi network has been silent here for long: drawn dimmed
+    };
+    QList<Span> spans() const;
 };
 
 class CoreBridge : public QObject {
@@ -65,13 +71,12 @@ class CoreBridge : public QObject {
     // Channel map and spectrum. A channel is a number everywhere here: 0..7 R1..R8, then F, A, B, E, L
     Q_PROPERTY(QStringList channelNames READ channelNames CONSTANT)
     Q_PROPERTY(QList<int> channelMhz READ channelMhz CONSTANT)
-    Q_PROPERTY(QStringList kinds MEMBER kinds_ NOTIFY mapped)      // "" not checked, quiet video near digital dnear wifi
+    Q_PROPERTY(QStringList kinds MEMBER kinds_ NOTIFY mapped)      // "" not checked, quiet video near digital dnear wifi idle (Wi-Fi silent for long)
     Q_PROPERTY(QList<int> levels MEMBER levels_ NOTIFY mapped)     // dB
-    Q_PROPERTY(QVariantList found READ found NOTIFY mapped)        // signals from the strongest: kind, channel, mhz, half, db, top
+    Q_PROPERTY(QVariantList found READ found NOTIFY mapped)        // signals from the strongest: kind, channel, mhz, half, db, top, spans
     Q_PROPERTY(int scanPasses READ scanPasses NOTIFY scanned)      // passes completed
     Q_PROPERTY(int scanChecked READ scanChecked NOTIFY scanned)    // channels already measured
     Q_PROPERTY(double scanDone MEMBER scan_done_ NOTIFY scanned)   // pass progress, from 0 to 1. Passes go one after another
-    Q_PROPERTY(double scanMhz MEMBER scan_mhz_ NOTIFY scanned)     // below this frequency the current pass has already updated everything
 
     // Connected adapters: id, port, usb3, used, wanted. Refreshed while watchAdapters
     Q_PROPERTY(QVariantList adapters MEMBER adapters_ NOTIFY adaptersChanged)
@@ -194,7 +199,7 @@ private:
     bool map_ = false, watch_adapters_ = false;
     QVariantList adapters_;
     int scan_passes_ = 0, scan_checked_ = 0;
-    double scan_done_ = 0, scan_mhz_ = 0;
+    double scan_done_ = 0;
     uint32_t scan_steps_ = 0;
     QTimer timer_;
 };

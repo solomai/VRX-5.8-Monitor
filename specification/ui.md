@@ -60,11 +60,12 @@ How the mode interacts with the channel, the map and recording: [session](archit
 | Adjacent channel of the same transmitter | Dull, ≈ |
 | Digital video | Purple, HD. Going to the channel shows an explanation that the app does not display it |
 | Wi-Fi | Amber, Wi-Fi icon |
+| Wi-Fi not heard for 45 s | Dull, the same icon; after 3 min the cell is quiet |
 | Quiet | Plain |
 | Not checked yet | Outline only |
 | Current channel | Blue border over any state |
 
-**Spectrum** is the second view of the map: level above noise in dB, channels at their frequencies below the graph, and a vertical cursor showing where the update is. The colors are the same. Only a video signal can be tapped: the channel names are too small for a finger. In a vertical smartphone window the graph is split in two. There is no waterfall, no peak hold and no graph settings.
+**Spectrum** is the second view of the map: level above noise in dB, channels at their frequencies below the graph. The colors and the progress bar are the same. Only a video signal can be tapped: the channel names are too small for a finger. In a vertical smartphone window the graph is split in two. There is no waterfall, no peak hold and no graph settings.
 
 ## Decoder settings
 
@@ -125,6 +126,7 @@ The values are set in `app/qml/Theme.qml`.
 | Signal, warning, recording | `#3FCF8E`, `#F5B544`, `#FF6B6B` |
 | Digital video, scan progress | `#B9A5FF`, `#8CC7B0` |
 | Cells: video, digital, Wi-Fi | `#17503A`, `#3A3163`, `#553C12` |
+| Silent Wi-Fi: icon, cell | `#A8854A`, `#372F20` |
 | Font | Inter 12 / 14 / 17, digits of equal width; the version 15, its commit 13 |
 | Spacing, corner radius | multiples of 4; 8 |
 | Element height | 44, 48 on Android |

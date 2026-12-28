@@ -311,6 +311,7 @@ typedef struct vrx_channel {
     uint32_t mhz;
     uint32_t state; /* vrx_channel_state */
     float level_db; /* signal to noise in the channel, while there is something to measure */
+    uint32_t idle;  /* 1: Wi-Fi that has not been heard here for 45 s */
 } vrx_channel;
 
 /* A signal on the spectrum */
@@ -321,6 +322,7 @@ typedef struct vrx_signal {
     float mhz;         /* middle */
     float half_mhz;    /* half of the width */
     float level_db;
+    uint32_t idle;     /* Wi-Fi: bit k: the k-th 20 MHz from the bottom have not been heard for 45 s */
 } vrx_signal;
 
 /* A connected adapter */

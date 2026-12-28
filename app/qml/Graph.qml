@@ -9,12 +9,11 @@ Item {
     property var rows: [0, 1, 2, 3, 4, 5]   // channel bands
     property real gutter: 84           // room for band names
     property real lane: 20
-    property real sweepMhz: 0          // to the left the graph has just been updated, to the right it is still the previous pass
     readonly property real plot: Math.max(120, height - 28 - lane * rows.length)
     readonly property real w: width - gutter
     readonly property real k: w / (hi - lo)
     property real span: 40             // dB at the top edge. A nearby transmitter raises it, it is not lowered back: the graph would jump
-    readonly property var tones: ({ video: Theme.ok, digital: Theme.digital, wifi: Theme.warn })
+    readonly property var tones: ({ video: Theme.ok, digital: Theme.digital, wifi: Theme.warn, idle: Theme.idle })
     readonly property var found: Core.found.filter(s => s.mhz + s.half > lo && s.mhz - s.half < hi)
     onFoundChanged: {
         for (const s of found) {
@@ -33,7 +32,7 @@ Item {
             const x = Math.min(Math.max(px(s.mhz) - wide / 2, gutter), width - wide)
             let y = py(s.top) - high - 6
             for (const p of placed) if (Math.abs(p.x - x) < wide - 14 && Math.abs(p.y - y) < high) y = p.y - high
-            placed.push({ x: x, y: Math.max(0, y), width: wide, kind: s.kind,
+            placed.push({ x: x, y: Math.max(0, y), width: wide, kind: s.spans.every(p => p.idle) ? "idle" : s.kind,
                           title: s.channel >= 0 ? Core.channelNames[s.channel] : "Wi-Fi",
                           text: s.kind === "video" ? qsTr("video") : s.kind === "digital" ? qsTr("digital") : Math.round(2 * s.half) + " MHz" })
         }
@@ -41,13 +40,12 @@ Item {
     }
 
     Repeater {   // the signal band passes through the channel rows
-        model: g.found
+        model: { const o = []; g.found.forEach((s, i) => { for (const p of s.spans) o.push({ kind: s.kind, at: i, from: p.from, to: p.to, idle: p.idle }) }); return o }
         Rectangle {
             required property var modelData
-            required property int index
-            readonly property real b: Math.min(g.px(modelData.mhz + modelData.half), g.width)
-            x: Math.max(g.px(modelData.mhz - modelData.half), g.gutter); width: Math.max(0, b - x); height: g.height
-            color: g.tones[modelData.kind]; opacity: index === hit.at ? 0.22 : 0.1
+            readonly property real b: Math.min(g.px(modelData.to), g.width)
+            x: Math.max(g.px(modelData.from), g.gutter); width: Math.max(0, b - x); height: g.height
+            color: g.tones[modelData.kind]; opacity: modelData.idle ? 0.04 : modelData.at === hit.at ? 0.22 : 0.1
         }
     }
     Repeater {
@@ -68,25 +66,12 @@ Item {
         core: Core; lo: g.lo; hi: g.hi; span: g.span
         line: Theme.muted; video: Theme.ok; digital: Theme.digital; wifi: Theme.warn
     }
-    Rectangle {   // where exactly the receiver is now
-        id: cursor
-        visible: g.sweepMhz > g.lo && g.sweepMhz < g.hi
-        x: g.px(g.sweepMhz); width: 2; height: g.plot; color: Theme.sweep
-        Rectangle {
-            anchors.right: parent.left; height: parent.height; width: Math.min(48, cursor.x - g.gutter)
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.alpha(Theme.sweep, 0) }
-                GradientStop { position: 1; color: Qt.alpha(Theme.sweep, 0.2) }
-            }
-        }
-    }
     Repeater {
         model: g.notes
         Column {
             required property var modelData
             x: modelData.x; y: modelData.y; width: modelData.width
-            Label { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; font.weight: Font.DemiBold }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.title; font.weight: Font.DemiBold; color: modelData.kind === "idle" ? Theme.muted : Theme.text }
             Label { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.text; font.pixelSize: Theme.small; color: g.tones[modelData.kind] }
         }
     }

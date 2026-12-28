@@ -163,12 +163,12 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 | Signal | Sign |
 |---|---|
 | Analog video | A hump of power in which the decoder's `LineSearch` found the line period. The frequency is the center of power |
-| Wi-Fi | A burst with an edge: present on one side of the channel boundary, absent on the other. Bursts alone are not enough: a strong transmitter outside the band gives them too. A channel that is 8 dB weaker than its neighbor and slopes away from it is a trace of a strong network |
+| Wi-Fi | A burst with an edge: present on one side of the channel boundary, absent on the other. Bursts alone are not enough: a strong transmitter outside the band gives them too. A channel that is 8 dB weaker than its neighbor and slopes away from it is a trace of a strong network. The width is 20, 40, 80 or 160 MHz at a multiple of itself, so networks side by side do not merge; 60 MHz is one of 80 with a part not heard yet |
 | Digital video | A flat steady block from 14 MHz without lines, both edges visible. HDZero and DJI are not told apart |
 | Trace of a strong transmitter | Dropped: 15 dB weaker at 40 MHz from it, or 30 dB weaker closer than 45 MHz |
 
 - **A shared list of signals** feeds both the map and the spectrum. The channel nearest to the transmitter gets “video”, the others within 9 MHz get “adjacent”.
-- **Aging:** video disappears when its frequency has been passed twice in a row without it; a lost step does not count as empty. A Wi-Fi network is kept for 60 s: when idle it is on air less than 1 % of the time.
+- **Aging:** video disappears when its frequency has been passed twice in a row without it; a lost step does not count as empty. When idle, a Wi-Fi network is on air less than 1 % of the time and only in one 20 MHz channel, so every 20 MHz age separately: after 45 s of silence they are dimmed, after 3 min they leave the network.
 
 ## Video to the screen
 

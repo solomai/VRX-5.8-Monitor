@@ -51,14 +51,7 @@ FocusScope {
     }
 
     Sweep {
-        id: sweep
-        readonly property real mhz: Core.scanMhz
-        property real shownMhz: 0
         x: map.pad; y: map.head - (map.low ? 5 : 8); width: parent.width - 2 * map.pad
-        onMhzChanged: { glideMhz.stop(); if (mhz > shownMhz) glideMhz.start(); else shownMhz = mhz }
-        NumberAnimation { id: glideMhz; target: sweep; property: "shownMhz"; to: sweep.mhz; duration: 60 }
-        // Above a single graph the right edge stands exactly above its cursor
-        Binding on head { when: chart.item && !map.tall; value: chart.item ? chart.item.px(sweep.shownMhz) + 2 : 0 }
     }
 
     Item {   // channels
@@ -108,17 +101,17 @@ FocusScope {
         height: parent.height - y - map.foot - (map.low ? 8 : 0)
         sourceComponent: map.tall ? twoGraphs : oneGraph
     }
-    Component { id: oneGraph; Graph { gutter: map.low ? 66 : 84; lane: 20; sweepMhz: sweep.shownMhz } }
+    Component { id: oneGraph; Graph { gutter: map.low ? 66 : 84; lane: 20 } }
     Component {
         id: twoGraphs
         Column {
             id: two
             readonly property real gh: (height - 2 * 24 - 18) / 2
             Label { height: 24; text: "5635–5960 MHz"; font.pixelSize: Theme.small; font.weight: Font.DemiBold }
-            Graph { width: parent.width; height: two.gh + 50; gutter: 0; lo: 5635; hi: 5960; rows: [0, 1, 2, 3, 4]; lane: 22; sweepMhz: sweep.shownMhz }
+            Graph { width: parent.width; height: two.gh + 50; gutter: 0; lo: 5635; hi: 5960; rows: [0, 1, 2, 3, 4]; lane: 22 }
             Item { width: 1; height: 18 }
             Label { height: 24; text: "Lowband, 5340–5635 MHz"; font.pixelSize: Theme.small; font.weight: Font.DemiBold }
-            Graph { width: parent.width; height: two.gh - 50; gutter: 0; lo: 5340; hi: 5635; rows: [5]; lane: 22; sweepMhz: sweep.shownMhz }
+            Graph { width: parent.width; height: two.gh - 50; gutter: 0; lo: 5340; hi: 5635; rows: [5]; lane: 22 }
         }
     }
 

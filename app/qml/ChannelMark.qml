@@ -6,10 +6,10 @@ Item {
     id: m
     property string kind
     property int value: 0
-    implicitWidth: kind === "video" ? bars.width : kind === "wifi" ? 16 : txt.implicitWidth
+    implicitWidth: kind === "video" ? bars.width : kind === "wifi" || kind === "idle" ? 16 : txt.implicitWidth
     implicitHeight: 16
     Bars { id: bars; visible: m.kind === "video"; value: m.value; offColor: "#4E7A68"; anchors.verticalCenter: parent.verticalCenter }
-    Glyph { visible: m.kind === "wifi"; icon: "wifi"; size: 16; color: Theme.warn }
+    Glyph { visible: m.kind === "wifi" || m.kind === "idle"; icon: "wifi"; size: 16; color: m.kind === "idle" ? Theme.idle : Theme.warn }
     Label {
         id: txt
         visible: text !== ""; anchors.verticalCenter: parent.verticalCenter
