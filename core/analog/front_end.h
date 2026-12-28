@@ -117,12 +117,13 @@ class Coupling {
 public:
     // z: whole parts, the leak already removed. turns_step: how much the middle of the band turns in it per sample
     void undo(Iq &z, double turns_step);
-    void cut() { sum_ = rest_ = {}; }
+    void cut() { sum_ = rest_ = {}, silent_ = 0; }
 
 private:
     using C = std::complex<float>;
     float share_ = 0, sure_ = 0;  // how well the share is known
     float power_ = 0;             // of the carrier
+    size_t silent_ = 0;           // blocks in a row without it
     C sum_, rest_;                // rest: what the sum is on average, from an error of the leak
 };
 

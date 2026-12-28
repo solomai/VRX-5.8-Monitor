@@ -458,6 +458,17 @@ TEST("fades: on the edge of reception the picture moves, without a transmitter t
         within(weak ? "weak signal, the transmitter is off: rows of snow" : "the transmitter is off: rows of snow", drawn({.hold_torn = 1, .weak_signal = weak}, 12, 20, 84, off, 1), 4);
 }
 
+TEST("fades: the high-pass filter of the receiver does not hide them") {
+    const Scene truth = [](int row, double x) { return Ire{row / 48 % 2 ? 30.f + 40 * static_cast<float>(x) / 720 : 55.f}; };
+    const Camera camera(2, false, [&](int, int row, double x) { return truth(row, x); });
+    const auto fade = [](int, int half) { return half % 100 >= 60 && half % 100 < 72; };  // 6 lines of 50
+    const auto error = [&](double offset_mhz) {
+        return camera.receive({.smooth_lines = 1, .hold_torn = 1}, 14, 30, {.faded = fade, .offset_mhz = offset_mhz, .charge = 0.21}).error(truth, 20, 556);
+    };
+    within("the transmitter on its channel: levels", error(0), 8);
+    within("1.6 MHz off it", error(1.6), 8);
+}
+
 TEST("the picture comes soon, wherever in the frame reception starts") {
     const Camera camera(2, false, bars_and_colours);
     for (const bool weak : {false, true}) {

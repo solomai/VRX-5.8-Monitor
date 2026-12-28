@@ -216,6 +216,10 @@ void Coupling::undo(Iq &z, double turns_step) {
     // of gray in the very middle of the band the filter leaves almost nothing
     const float rough_most = share_ > 0.003f ? 0.4f : 2;
     constexpr float kMost = 0.03f, kDoubt = 2000;
+    // Of a carrier in the middle of the band only the charge is left, but once per line the sync pulse is heard. After a longer
+    // silence it is gone, and held at a steady amplitude the charge alone would pass for it
+    constexpr float kHeard = 0.25f;  // of its power
+    constexpr size_t kSilence = 24;  // blocks, 77 µs
 
     // The middle of the band stands still after a turn by these. From block to block the sum turns instead
     alignas(32) std::array<float, kBlock> cos, sin;
@@ -228,9 +232,10 @@ void Coupling::undo(Iq &z, double turns_step) {
     struct Learned {
         V powers{}, along{}, alongs{}, both{};
     };
+    float off = 0, sure = 0, parts = 0, heard = 0;  // heard: the power without the charge
     // Returns the power
     const auto add_back = [&]<bool kLearning>(std::bool_constant<kLearning>, float *zi, float *zq, float over, Learned &learned) {
-        V sum_i = all(sum_.real() - rest_.real()), sum_q = all(sum_.imag() - rest_.imag()), power{}, pull_i{}, pull_q{};
+        V sum_i = all(sum_.real() - rest_.real()), sum_q = all(sum_.imag() - rest_.imag()), raw{}, power{}, pull_i{}, pull_q{};
         for (size_t k = 0; k < kBlock; k += kLanes) {
             const V c = load(&cos[k]), s = load(&sin[k]), x = load(zi + k), y = load(zq + k), i = x * c + y * s, q = y * c - x * s;
             const V upto_i = sums(i), upto_q = sums(q), at_i = sum_i - 0.5f * i + upto_i, at_q = sum_q - 0.5f * q + upto_q;
@@ -238,7 +243,7 @@ void Coupling::undo(Iq &z, double turns_step) {
             const V whole_i = i + share * at_i, whole_q = q + share * at_q, p = whole_i * whole_i + whole_q * whole_q;
             store(zi + k, whole_i * c - whole_q * s), store(zq + k, whole_i * s + whole_q * c);
             const V louder = least(p * over, all(2)) - 1;
-            power += p, pull_i += whole_i * louder, pull_q += whole_q * louder;
+            raw += i * i + q * q, power += p, pull_i += whole_i * louder, pull_q += whole_q * louder;
             if constexpr (kLearning) {
                 const V a = whole_i * at_i + whole_q * at_q;
                 learned.powers += p * p, learned.along += a, learned.alongs += a * a, learned.both += a * p;
@@ -247,9 +252,10 @@ void Coupling::undo(Iq &z, double turns_step) {
         const C sum(sum_i[0], sum_q[0]);
         sum_ = turn * (forget * (sum + rest_) - hold * C(total(pull_i), total(pull_q)));
         rest_ = turn * (rest_ + kRest * sum);
+        heard = total(raw) / kBlock;
+        silent_ = heard * over > kHeard ? 0 : silent_ + 1;
         return total(power);
     };
-    float off = 0, sure = 0, parts = 0;
     for (size_t part = 0; part + kPart <= z.size(); part += kPart) {
         const bool learning = part / kPart % kLearn == 0;
         const float over = power_ > 0 ? 1 / power_ : 0;
@@ -260,13 +266,18 @@ void Coupling::undo(Iq &z, double turns_step) {
             float *const zi = &z.i[block], *const zq = &z.q[block];
             p += kEach * (learning ? add_back(std::true_type{}, zi, zq, over, learned) : add_back(std::false_type{}, zi, zq, over, learned));
         }
+        if (silent_ > kSilence) {
+            cut(), power_ = heard;
+            continue;
+        }
         if (p <= 0) continue;
         power_ += (power_ > 0 ? 0.1f : 1) * (p - power_);
         if (!learning) continue;
         const float a = total(learned.along) * kEach, variance = total(learned.powers) * kEach - p * p;
         // Were the share too large by x, the power would go up by 2x per unit of what the sum has along the carrier
         if (const float rough = variance / (p * p); rough < rough_most) {
-            const float weight = 1 / ((rough + 0.02f) * p * p);
+            const float usual = std::max(p, power_);  // where the carrier is hardly heard, the sum is large next to p and would outweigh all the rest
+            const float weight = 1 / ((rough + 0.02f) * usual * usual);
             off += weight * (total(learned.both) * kEach - p * a), sure += weight * (total(learned.alongs) * kEach - a * a), parts++;
         }
     }
