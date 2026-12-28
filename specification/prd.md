@@ -69,7 +69,7 @@ Later launches open the last channel without any action.
 | C10 | During a scan the frozen frame is dimmed, with a warning and progress on top of it | M |
 | C11 | After auto search is turned off, even mid-scan, the last active channel stays; if no transmitter was found, the channel from before it was turned on. Choosing a channel manually turns auto search off. While the map is open, auto search does not change the channel | M |
 | C12 | While there is nothing to show, auto search scans without pauses: right after it is turned on and when there has been no signal for over 2 s. The app looks for a transmitter the same way on first launch, but the mode does not turn on after a find. If that search is stopped, R1 stays with no signal; it is not saved as the last channel (C3) | M |
-| C13 | Spectrum: the second view of the channel map. Level above noise in dB over 5340–5960 MHz without gaps, with channels at their frequencies below the graph. Video and Wi-Fi are labeled, a cursor shows where the update is. Tapping a video signal goes to its channel | M |
+| C13 | Spectrum: the second view of the channel map. Level above noise in dB over 5340–5960 MHz without gaps, with channels at their frequencies below the graph. Video and Wi-Fi are labeled. Tapping a video signal goes to its channel | M |
 
 ### Reception: analog
 

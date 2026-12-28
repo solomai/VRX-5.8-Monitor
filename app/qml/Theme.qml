@@ -20,6 +20,7 @@ QtObject {
     readonly property color rec: "#FF6B6B"
     readonly property color recDim: "#3A1D20"
     readonly property color digital: "#B9A5FF"
+    readonly property color idle: "#A8854A"      // Wi-Fi that has been silent for long
     readonly property color sweep: "#8CC7B0"     // scan progress. Paler than ok, so it does not look like a video signal
 
     readonly property color cellVideo: "#17503A"
@@ -27,6 +28,7 @@ QtObject {
     readonly property color cellDigital: "#3A3163"
     readonly property color cellDigitalNear: "#2A2640"
     readonly property color cellWifi: "#553C12"
+    readonly property color cellIdle: "#372F20"
 
     readonly property string family: "Inter"
     readonly property int small: 12

@@ -133,16 +133,16 @@ void CoreBridge::read_scan() {
         }
     };
     scan_steps_ = state_.scan_steps, scan_passes_ = int(state_.scan_passes), scan_checked_ = int(state_.scan_checked);
-    scan_done_ = double(state_.scan_done), scan_mhz_ = double(state_.scan_mhz);
+    scan_done_ = double(state_.scan_done);
     spectrum_.resize(VRX_SPECTRUM_POINTS);
     vrx_get_spectrum(core_, spectrum_.data(), VRX_SPECTRUM_POINTS);
     kinds_.clear(), levels_.clear(), heard_.clear();
-    for (const vrx_channel &c : channels()) kinds_ += name(c.state), levels_ += int(std::lround(c.level_db));
+    for (const vrx_channel &c : channels()) kinds_ += c.idle ? QStringLiteral("idle") : name(c.state), levels_ += int(std::lround(c.level_db));
     std::vector<vrx_signal> signals_now(64);
     signals_now[0].size = sizeof signals_now[0];
     signals_now.resize(vrx_get_signals(core_, signals_now.data(), uint32_t(signals_now.size())));
     for (const vrx_signal &s : signals_now) {
-        Heard h{s.kind, s.channel, double(s.mhz), double(s.half_mhz), double(s.level_db), 0};
+        Heard h{s.kind, s.channel, double(s.mhz), double(s.half_mhz), double(s.level_db), 0, s.idle};
         const auto at = [&](double mhz) { return std::clamp(qsizetype((mhz - VRX_SPECTRUM_LOW_MHZ) / VRX_SPECTRUM_STEP_MHZ), qsizetype(0), spectrum_.size() - 1); };
         for (qsizetype p = at(h.mhz - h.half); p <= at(h.mhz + h.half); p++) h.top = std::fmax(h.top, double(spectrum_[p]));
         heard_ += h;
@@ -151,11 +151,27 @@ void CoreBridge::read_scan() {
     emit scanned();
 }
 
+QList<Heard::Span> Heard::spans() const {
+    if (kind != VRX_CHANNEL_WIFI) return {{mhz - half, mhz + half, false}};
+    QList<Span> all;
+    const int parts = int(std::lround(half / 10));  // of 20 MHz
+    for (int k = 0; k < parts; k++) {
+        const double from = mhz - half + 20 * k;
+        const bool silent = idle >> k & 1;
+        if (all.isEmpty() || all.last().idle != silent) all += {from, from, silent};
+        all.last().to = from + 20;
+    }
+    return all;
+}
+
 QVariantList CoreBridge::found() const {
     QVariantList all;
-    for (const Heard &h : heard_)
+    for (const Heard &h : heard_) {
+        QVariantList spans;
+        for (const Heard::Span &s : h.spans()) spans += QVariantMap{{"from", s.from}, {"to", s.to}, {"idle", s.idle}};
         all += QVariantMap{{"kind", h.kind == VRX_CHANNEL_VIDEO ? "video" : h.kind == VRX_CHANNEL_DIGITAL ? "digital" : "wifi"},
-                           {"channel", h.channel}, {"mhz", h.mhz}, {"half", h.half}, {"db", h.db}, {"top", h.top}};
+                           {"channel", h.channel}, {"mhz", h.mhz}, {"half", h.half}, {"db", h.db}, {"top", h.top}, {"spans", spans}};
+    }
     return all;
 }
 
@@ -167,7 +183,7 @@ void CoreBridge::setMap(bool open) {
     if (!open) return;  // what was found stays: the arrows go by it
     kinds_.fill(QString()), levels_.fill(0), heard_.clear(), spectrum_.clear();
     scan_passes_ = scan_checked_ = 0, scan_steps_ = 0;
-    scan_done_ = scan_mhz_ = 0;
+    scan_done_ = 0;
     emit mapped();
     emit scanned();
 }

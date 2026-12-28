@@ -51,15 +51,21 @@ void SpectrumPlot::paint(QPainter *painter) {
     for (const Heard &s : core_->heard()) {
         const QColor tone = s.kind == VRX_CHANNEL_VIDEO ? video_ : s.kind == VRX_CHANNEL_DIGITAL ? digital_ : wifi_;
         constexpr double kSkirt = 2.5;  // MHz: the slopes on the sides belong to the signal too
-        for (const QPolygonF &piece : pieces(column(s.mhz - s.half - kSkirt), column(s.mhz + s.half + kSkirt))) {
-            if (piece.size() < 2) continue;
-            QPolygonF area = piece;
-            area << QPointF(piece.last().x(), height()) << QPointF(piece.first().x(), height());
-            painter->setPen(Qt::NoPen);
-            painter->setBrush(QColor(tone.red(), tone.green(), tone.blue(), 80));
-            painter->drawPolygon(area);
-            painter->setPen(QPen(tone, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            painter->drawPolyline(piece);
+        const QList<Heard::Span> spans = s.spans();
+        for (const Heard::Span &span : spans) {
+            const double before = &span == &spans.first() ? kSkirt : 0, after = &span == &spans.last() ? kSkirt : 0;
+            const QColor line = span.idle ? tone.darker(170) : tone;
+            const QColor fill(tone.red(), tone.green(), tone.blue(), span.idle ? 25 : 80);
+            for (const QPolygonF &piece : pieces(column(span.from - before), column(span.to + after))) {
+                if (piece.size() < 2) continue;
+                QPolygonF area = piece;
+                area << QPointF(piece.last().x(), height()) << QPointF(piece.first().x(), height());
+                painter->setPen(Qt::NoPen);
+                painter->setBrush(fill);
+                painter->drawPolygon(area);
+                painter->setPen(QPen(line, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                painter->drawPolyline(piece);
+            }
         }
     }
 }
