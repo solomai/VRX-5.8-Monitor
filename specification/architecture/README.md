@@ -265,7 +265,7 @@ Every package can be built on both Windows x64 and Ubuntu 24.04 x64: `build-{win
 
 ## Release
 
-Packages for users are built by GitHub Actions (`.github/workflows/release.yml`) with the same `dev.py` commands, from scratch every time. For now these are Windows and Ubuntu; Android joins after its end-to-end testing: uncomment its line in the workflow matrix and add the APK key.
+Packages for users are built by GitHub Actions (`.github/workflows/release.yml`) with the same `dev.py` commands, from scratch every time.
 
 | How to start | Version | When |
 |---|---|---|
@@ -280,7 +280,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 - **The version** exists only as a git tag `vX.Y.Z`, each number up to 999. `dev.py` takes it from the `VRX_VERSION` variable, on a developer's PC from the latest tag, and while there are no tags, from `CMakeLists.txt`.
 - **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, the log, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
 - **File names have no version,** so links to the latest packages are permanent: `https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/<file>`.
-- **The APK release key** (needed only for Android) is in the repository secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`. Without it an installed app cannot be updated, so a copy outside GitHub is needed.
+- **The APK release key** is in the repository secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`. Without them a release stops, and `build-only` signs the APK with a one-time test key. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
 - **A 403 refusal in `publish`** is possible if the commit changes `release.yml` itself and a newer one was pushed to the branch during the build. Start the release again.
 

@@ -1,5 +1,5 @@
-# Release: builds the packages for Windows and Ubuntu and publishes them on the Releases page.
-# Android is ready but switched off until its end-to-end testing is done: uncomment its line in the matrix below.
+# Release: builds the packages for Windows, Ubuntu and Android and publishes them on the Releases page.
+# Android needs the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD.
 # Button: Actions → Release → Run workflow. The version number is counted from the last tag; the release creates the new tag itself.
 # Tag: git tag v1.2.3, then git push origin v1.2.3. This way any number can be set.
 # Details: specification/architecture/README.md, section "Release".
@@ -67,8 +67,7 @@ jobs:
         include:
           - { target: windows, runner: windows-2025, python: python }
           - { target: ubuntu, runner: ubuntu-24.04, python: python3 }   # a .deb from a newer Ubuntu may not install on 24.04
-          # Needs the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD
-          # - { target: android, runner: ubuntu-24.04, python: python3 }
+          - { target: android, runner: ubuntu-24.04, python: python3 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:

@@ -154,7 +154,7 @@ What is needed:
 The first build downloads the rest (Qt, compilers, JDK, third-party code) into `.tools` and `third_party`. All three packages need ~11 GB of disk space. Intermediate files: `.build`.
 
 - **A newer Ubuntu:** a `.deb` built on it may not install on 24.04.
-- **Another PC:** the APK is signed with the test key `.tools/test.keystore`, which the first build creates. An APK with another key will not install over an installed one, so the key has to be copied.
+- **Another PC:** the APK is signed with the test key `.tools/test.keystore`, which the first build creates. An APK with another key will not install over an installed one, so the key has to be copied. The APK from Releases has its own key: uninstall your own build before installing it.
 
 Separate steps (`python3` on Ubuntu):
 
@@ -178,7 +178,7 @@ Environment checks: `tests\env\windows\*.cmd`, `tests/env/ubuntu/*.sh`. They do 
 
 ### Releases
 
-GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page; for now Windows and Ubuntu. Only the latest version is kept there. Pushing a tag starts both the build and the publication:
+GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page. Only the latest version is kept there. Pushing a tag starts both the build and the publication:
 
 ```sh
 git tag v0.1.0
