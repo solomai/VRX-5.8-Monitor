@@ -20,10 +20,12 @@ namespace fs = std::filesystem;
 namespace vrx::setup {
 namespace {
 
-// Tests substitute another folder for the root
+// Tests substitute another folder for the root, only in the development build
 fs::path at(const char *path) {
-    const char *const root = std::getenv("VRX_SETUP_ROOT");
-    return root && geteuid() == getuid() ? fs::path(root) / (path + 1) : fs::path(path);
+#ifdef VRX_DEV
+    if (const char *const root = std::getenv("VRX_SETUP_ROOT"); root && geteuid() == getuid()) return fs::path(root) / (path + 1);
+#endif
+    return path;
 }
 bool testing() { return at("/") != "/"; }
 

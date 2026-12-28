@@ -108,10 +108,12 @@ TEST("every line remembers when it was captured") {
     r.read(f);  // the size and the whole frame
     r.seen = 0;
     std::vector<Time> captured;
+    const double before = milliseconds(Clock::now() - late);
     CHECK(f.read(r.seen, r.pixels.data(), 720 * 4, r.rows, &captured) == VRX_ROWS_NEW);
+    const double after = milliseconds(Clock::now() - late);
     CHECK(captured.size() == 14);  // the empty lines below them have no time
     CHECK(captured.front() == early && captured.back() == late);
-    CHECK(r.rows.age_ms >= 10 && r.rows.age_ms < 29);
+    CHECK(r.rows.age_ms >= before && r.rows.age_ms <= after);  // the age of the newest line, however slow the computer is
 }
 
 TEST("a frame for recording: lines missing in a field stay from the previous one, a frame given away does not change") {

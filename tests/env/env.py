@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import dev  # noqa: E402
 
 WINDOWS, WSL = dev.HOST == "windows", dev.WSL
-DELAY_MS, DELAY_99_MS, AGE_MS = 10, 30, 30  # Q1, Q2
-LOSS = 0.001                                # as in core/session/usb_rules.h: below this the port counts as good
+DELAY_MS, DELAY_WHOLE_MS, DELAY_99_MS, AGE_MS = 10, 15, 30, 30  # Q1, Q1 with whole fields (V12), Q2
+LOSS = 0.001                                                    # as in core/session/usb_rules.h: below this the port counts as good
 
 TARGETS = ("windows", "android") if WINDOWS else ("ubuntu", "windows", "android")  # WSL builds Ubuntu from Windows
 problems = 0
@@ -111,7 +111,9 @@ def judge_picture(seen):
     if card:
         slow = re.search(r"llvmpipe|softpipe|Basic Render|WARP", card[1])
         note(f"the CPU draws ({card[1]}): install the graphics driver") if slow else good(f"graphics card: {card[1]}")
-    judge(delay <= DELAY_MS and delay_99 <= DELAY_99_MS, f"latency {delay} ms, up to {delay_99} ms in 99 % of frames (limits {DELAY_MS} and {DELAY_99_MS})",
+    whole = re.findall(r"whole fields (on|off)", journal)[-1:] == ["on"]
+    limit = DELAY_WHOLE_MS if whole else DELAY_MS
+    judge(delay <= limit and delay_99 <= DELAY_99_MS, f"latency {delay} ms, up to {delay_99} ms in 99 % of frames (limits {limit} and {DELAY_99_MS})",
           "close other programs that load the PC and check the graphics driver")
     return fields, loss
 
