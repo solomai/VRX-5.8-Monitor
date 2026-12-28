@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "analog/carrier.h"
+#include "analog/coupling.h"
 #include "vrx/core.h"
 
 namespace vrx::analog {
@@ -133,6 +134,7 @@ private:
     double centre_mhz_ = 0, turns_ = 0;
     Leak leak_;
     ChannelFilter filter_;
+    Coupling coupling_;
     Iq z_;
     CarrierFollower follower_;
     bool weak_ = false;

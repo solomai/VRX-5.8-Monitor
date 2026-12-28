@@ -94,6 +94,7 @@ struct Reception {
     double clock_ppm = 0;   // the camera's crystal
     double offset_mhz = 0;  // the transmitter is off its channel
     double hum_mhz = 0;     // its frequency sways this much 100 times a second, as from a noisy supply
+    double charge = 0;      // the high-pass filter of the receiver: what part of the signal it takes in per µs
     size_t from = 0;        // the sample at which reception starts
     size_t lose = 0;        // every 13th time this many banks disappear, or fewer
     std::function<void(const Frame &, double ms)> watch = {};  // after every bank; ms of signal so far
@@ -148,6 +149,7 @@ public:
         std::vector<uint64_t> words(kBankSamples);
         std::vector<float> video;
         uint32_t phase = 0;
+        std::array<float, 2> charged{};
         const auto turn = [](float mhz) { return static_cast<uint32_t>(static_cast<int32_t>(mhz * static_cast<float>(4294967296. / 40))); };
         const size_t all = size_t(fields) * kHalves * kHalf;
         for (size_t at = 0, bank = 0; at + kBankSamples <= all; at += kBankSamples, bank++) {
@@ -179,6 +181,11 @@ public:
                 };
                 piece(air.hole, [&](size_t k) { rails->ai[k] = rms * noise[k], rails->aq[k] = rms * noise[k + kPart]; });
                 piece(air.burst, [&](size_t k) { rails->ai[k] += 0.7f * level * pick_noise(), rails->aq[k] += 0.7f * level * pick_noise(); });
+                for (size_t k = 0; air.charge > 0 && k < kPart; k++)
+                    for (size_t r = 0; r < 2; r++) {
+                        float &v = (r == 0 ? rails->ai : rails->aq)[k];
+                        v -= charged[r], charged[r] += static_cast<float>(air.charge / 40) * v;
+                    }
                 rails->pack(&words[done], kPart);
             }
             front.process(words.data(), words.size(), {VRX_ANTENNA_A, p.weak_signal != 0, p.sparkles != 0}, hints, video);

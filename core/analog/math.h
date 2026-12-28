@@ -2,7 +2,9 @@
 // Small branch-free functions: the compiler processes several samples with them at once.
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
@@ -14,6 +16,17 @@
 namespace vrx::analog {
 
 constexpr double kTurn = 2 * std::numbers::pi;
+
+inline std::complex<double> phasor(double turns) { return std::polar(1.0, kTurn * std::fmod(turns, 1.0)); }
+
+// cos and sin of 0, 1, 2 … steps, a step in turns. Returns the rotation by all of them together
+template <size_t kCount>
+std::complex<double> rotations(double step, std::array<float, kCount> &cos, std::array<float, kCount> &sin) {
+    const std::complex<double> one = phasor(step);
+    std::complex<double> phase = 1;
+    for (size_t k = 0; k < kCount; k++, phase *= one) cos[k] = static_cast<float>(phase.real()), sin[k] = static_cast<float>(phase.imag());
+    return phase;
+}
 
 // Error up to 0.0015 radian
 inline simd::V fast_atan2(simd::V y, simd::V x) {

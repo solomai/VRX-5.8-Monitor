@@ -12,9 +12,9 @@
 <rect class="key" x="318" y="98" width="196" height="136" rx="8"/>
 <text class="t" x="332" y="123">demod</text>
 <text class="s" x="332" y="144">two antennas into one signal,</text>
-<text class="s" x="332" y="163">level, SNR, gain,</text>
-<text class="s" x="332" y="182">demodulation,</text>
-<text class="s" x="332" y="201">speck removal</text>
+<text class="s" x="332" y="163">leak and filter undone,</text>
+<text class="s" x="332" y="182">level, SNR, gain,</text>
+<text class="s" x="332" y="201">demodulation, specks</text>
 <rect class="key" x="598" y="98" width="196" height="136" rx="8"/>
 <text class="t" x="612" y="123">decode</text>
 <text class="s" x="612" y="144">sync, color,</text>
@@ -25,8 +25,8 @@
 <text class="t" x="992" y="123">render (Qt)</text>
 <text class="s" x="992" y="144">uploads only the new</text>
 <text class="s" x="992" y="163">lines; the shader does</text>
-<text class="s" x="992" y="182">correction, scaling and</text>
-<text class="s" x="992" y="201">dimming</text>
+<text class="s" x="992" y="182">correction and dimming,</text>
+<text class="s" x="992" y="201">Qt does the scaling</text>
 <path class="a" d="M234 156H316"/>
 <rect class="w" x="240" y="172" width="72" height="26" rx="13"/>
 <text class="l" x="276.0" y="189.5" text-anchor="middle">≤ 20 ms</text>

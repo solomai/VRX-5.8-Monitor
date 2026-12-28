@@ -143,17 +143,20 @@ void Picture::smooth(Yuv &line, const Row *above, const Row *before, float noise
 }
 
 // The line into its place in the frame, and how much its luma has changed there. The change keeps its sign until neighboring
-// points are added up: noise cancels out there, motion does not
+// points are added up: noise cancels out there, motion does not. A sharp edge trembles from frame to frame even where nothing
+// moves, so a shift by 0.4 of a pixel does not count
 void Picture::keep(const Yuv &line, Row &row) {
     constexpr float kMost = 240 * kUnit, kMostColour = 100 * kUnit;  // sums still fit 16 bits
     const auto whole = [](const float *from, float limit) {
         const auto one = [&](const float *x) { return least(most(load(x) * float{kUnit}, all(-limit)), all(limit)); };
         return narrow(one(from), one(from + kLanes));
     };
-    alignas(32) std::array<int16_t, kWidth + 2 * kWhole> change{};
+    alignas(32) std::array<int16_t, kWidth + 2 * kWhole> change{}, was{}, is{};  // halves, from the third element on
     for (size_t k = 0; k < kWidth; k += kWhole) {
         const S now = whole(&line.y[k], kMost);
-        store(&change[k + 2], S((now >> 1) - (load<S>(&row.now.y[k]) >> 1)));
+        const S old = load<S>(&row.now.y[k]);
+        store(&was[k + 2], old >> 1), store(&is[k + 2], now >> 1);
+        store(&change[k + 2], S((now >> 1) - (old >> 1)));
         store(&row.now.y[k], now);
     }
     for (size_t k = 0; k < kColourRoom; k += kWhole) store(&row.now.u[k], whole(&line.u[k], kMostColour)), store(&row.now.v[k], whole(&line.v[k], kMostColour));
@@ -162,29 +165,35 @@ void Picture::keep(const Yuv &line, Row &row) {
         for (size_t k = 0; k < kWidth; k += kWhole) {
             const auto at = [&](size_t offset) { return load<S>(&change[k + offset]); };
             const S three = (at(1) >> 2) + (at(2) >> 1) + (at(3) >> 2), five = (at(0) >> 2) + (at(4) >> 2) + (three >> 1);
-            store(&row.moved.by[k], S(most(distance(three, S{}), distance(five, S{})) << 1));
+            const auto slope = [&](const auto &x) {  // the steepest of three points
+                const auto y = [&](size_t offset) { return load<S>(&x[k + offset]); };
+                return most(distance(y(2), y(0)), most(distance(y(3), y(1)), distance(y(4), y(2))));
+            };
+            const S trembles = part_of(least(slope(was), slope(is)), all16(static_cast<int16_t>(0.4f * 32768)));
+            store(&row.moved.by[k], most(S((most(distance(three, S{}), distance(five, S{})) << 1) - trembles), S{}));
         }
     }
     row.filled = true;
 }
 
 // A line between two lines of the new field. What is still stays at full sharpness, and where there is motion, lines are drawn
-// along the most similar direction.
+// along the most similar direction. A wrong one would make bright and dark dots, so a point does not go beyond its neighbors
+// above and below
 void Picture::between(const Line &above, const Line &still, const Line &below, const Moved &moved, float noise, Line &out) {
     const int16_t *const a = above.y.data(), *const b = below.y.data();
-    // Two points opposite each other along every direction, four pixels aside at most: their difference and sum
+    // Two points opposite each other along every direction, four pixels aside at most: their difference and sum. The first is straight
     constexpr int kAside = 4;
     struct Direction {
         S penalty;
         alignas(32) std::array<int16_t, kRoom + 2 * kWhole> apart, sum;
     };
-    std::array<Direction, 2 * kAside> directions;
+    std::array<Direction, 2 * kAside + 1> directions;
     for (size_t n = 0; n < directions.size(); n++) {
         Direction &to = directions[n];
-        const int aside = static_cast<int>(n / 2) + 1, way = n % 2 ? -aside : aside;
-        to.penalty = all16(static_cast<int16_t>((4 * static_cast<float>(aside) + 3 * noise) * kUnit));
+        const int aside = static_cast<int>(n + 1) / 2, way = n % 2 ? aside : -aside;
+        to.penalty = n ? all16(static_cast<int16_t>((7 * static_cast<float>(aside) + 5 * noise) * kUnit)) : S{};
         for (size_t k = 0; k < 2 * kWhole; k += kWhole) store(&to.apart[k], S{}), store(&to.sum[k], S{});
-        for (int k = kAside; k < kWidth - kAside; k += static_cast<int>(kWhole)) {
+        for (int k = kAside; k < kWidth; k += static_cast<int>(kWhole)) {
             const S x = load<S>(a + k + way), y = load<S>(b + k - way);
             store(&to.apart[kWhole + static_cast<size_t>(k)], distance(x, y)), store(&to.sum[kWhole + static_cast<size_t>(k)], S(x + y));
         }
@@ -201,20 +210,24 @@ void Picture::between(const Line &above, const Line &still, const Line &below, c
     while (static_cast<int>(width) << (shift + 1) < 32768) shift++;
     const S limit = add_within(full, all16(static_cast<int16_t>(width))), most_still = all16(static_cast<int16_t>(width));
     const S to_share = all16(static_cast<int16_t>(16383.f * 32768 / static_cast<float>(static_cast<int>(width) << shift)));
+    const S beyond = all16(5 * kUnit);
     alignas(32) std::array<int16_t, kRoom + kWhole> weave{};
     for (size_t k = 0; k < kWidth; k += kWhole) {
-        const S x = load<S>(a + k), y = load<S>(b + k), straight = distance(x, y);
-        S best = add_within(add_within(straight, straight), straight) & load<S>(&kInside[k]), sum = x + y;
-        for (const Direction &way : directions) {
-            const int16_t *const apart = &way.apart[kWhole + k];
-            const S cost = add_within(add_within(load<S>(apart - 1), load<S>(apart)), add_within(load<S>(apart + 1), way.penalty));
-            sum = cost < best ? load<S>(&way.sum[kWhole + k]) : sum;
-            best = least(cost, best);
+        const auto cost = [&](const Direction &way) {
+            const auto apart = [&](size_t offset) { return load<S>(&way.apart[kWhole - 2 + k + offset]); };
+            return add_within(add_within(add_within(apart(0), apart(1)), add_within(apart(2), apart(3))), add_within(apart(4), way.penalty));
+        };
+        const S x = load<S>(a + k), y = load<S>(b + k);
+        S best = cost(directions[0]) & load<S>(&kInside[k]), sum = x + y;
+        for (size_t n = 1; n < directions.size(); n++) {
+            const S here = cost(directions[n]);
+            sum = here < best ? load<S>(&directions[n].sum[kWhole + k]) : sum;
+            best = least(here, best);
         }
         const S stays = least(most(S(limit - load<S>(&moved.by[k])), S{}), most_still);
         const S share = S(part_of(S(stays << shift), to_share) << 1);
         store(&weave[k], share);
-        const S value = sum >> 1;
+        const S value = least(most(S(sum >> 1), S(least(x, y) - beyond)), S(most(x, y) + beyond));
         store(&out.y[k], S(value + part_of(load<S>(&still.y[k]) - value, share)));
     }
     const auto colour = [&](const auto &x, const auto &old, const auto &y, auto &to) {

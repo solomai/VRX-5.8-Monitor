@@ -75,22 +75,28 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 
 ## Decoder
 
-All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the compiler does not vectorize well by itself: 8 numbers at once on x64, 4 on arm64.
+![From the signal to the screen](picture.svg)
+
+The signal is computed in float at 20 MS/s, the lines from “Grid” on at 13.5 MHz. `core/analog/simd.h` holds what the compiler does not vectorize well by itself: 8 numbers at once on x64, 4 on arm64.
 
 | Stage | How it works |
 |---|---|
 | Leak | Each receiver adds a constant of its own, a leak of its oscillator: it was only 16–21 dB below the carrier in one of them, at any gain. Beating with the carrier it covers the picture with a fine pattern and costs range. The carrier goes around a circle, and the leak is the center of that circle: this is right even for a transmitter in the middle of the band, where a mean would take the signal itself for the leak |
 | Channel | Frequency shift, ±9 MHz filter, 40 → 20 MS/s. The center of the video is brought to the center of the filter: cheap VTXs are off by 1–2 MHz |
 | Two receivers | They run sample for sample, no alignment is needed. The weights are the principal eigenvector of the power matrix. It is measured behind the channel filter on the last 64 of every 512 samples, so a transmitter beside does not matter; the receivers are added before the filter, which then runs once instead of twice |
+| Filter of the receiver | The chip has a high-pass filter of 26–43 kHz, another one at every gain. When the carrier crosses the middle of the band (sync pulses, black outlines of the OSD, gray on R2 and R7), the filter charges up, and for 5 µs the charge beats with the carrier: waves to the right of every sharp edge. The charge is added back; its size is learned from the signal in 5–20 ms, because with the right one the amplitude of an FM carrier is steady |
 | Demodulator | Phase difference of neighboring samples. Below 12 dB, if “Weak signal” is on, the Viterbi algorithm tracks the carrier frequency, followed by a narrow band. Back from 13 dB |
 | Specks | Only in the normal mode: Viterbi makes almost no extra turns |
 | Sync | The search sums lines with the NTSC and PAL periods: 48 lines, 200 on a weak signal. Then a Kalman filter tracks the phase. The decoder notices a standard change by itself; the new picture takes up to 100 ms |
+| Field | Its start is found by the broad pulses of vertical sync; where they are not heard, up to 50 fields are counted without them. An even number of half-lines in several fields in a row means a progressive camera: it gives every second line of the frame, the others are drawn or repeated |
 | Grid | The line is resampled to 13.5 MHz (BT.601) from the measured sync pulse |
 | Color | A Kalman filter tracks the subcarrier phase from the bursts, so color holds even after missing lines. One color sample per two pixels: its band is 1.1 MHz |
-| Picture | Levels, noise reduction, lost lines, in-between lines, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
-| Noise reduction | Similar neighbors in the line and the line above are averaged. Where nothing has changed since the previous frame, it counts as much as all of them together: this takes another third of the noise away. The change is averaged with its sign over nine points, so even faint motion leaves no trace |
-| In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen |
+| Luma and color | From a line to the next one of the field, in PAL to the second next, the subcarrier changes its sign and luma does not. So half the difference with these neighbors is color and the rest is luma; the more similar neighbor counts more. This takes one line of latency, two in PAL. Without “Clean text and color” everything near the subcarrier counts as color, and letters get colored fringes. In PAL the color of adjacent lines is also averaged, which removes a phase error |
+| Picture | In this order: noise reduction, lost lines, in-between lines, levels, RGBX. The frame is kept in 16-bit numbers of 1/64 IRE |
+| Noise reduction | Only together with “Clean text and color”. Similar neighbors in the line and the line above are averaged. Where nothing has changed since the previous frame, it counts as much as all of them together: this takes another third of the noise away. The change is averaged with its sign over nine points, so even faint motion leaves no trace |
+| In-between lines | What is still comes from the previous field at full sharpness, what moves is drawn between the lines above and below along the most similar direction. The change since the previous frame keeps its sign while five neighboring points are added up: noise cancels out, motion does not, so on a noisy signal motion is still seen. Sharp edges tremble from frame to frame, so a shift by 0.4 of a pixel does not count as motion. A drawn point stays within 5 IRE of the lines above and below: a wrong direction leaves no dots |
 | Lost lines | Drawn in the same way as soon as the next good line comes: up to 24 in a row, the one in the middle first. The lines that did come do not wait for this |
+| Levels | Black and white come from the histogram of a field after noise reduction and move by a twentieth of the way per field, so the brightness does not jump. Their limits give a dim camera more contrast but do not turn a dark scene into a bright one |
 
 - **The sign of a speck** is the distance of the signal from zero, not a brightness jump: OSD letters give jumps too. A spot of up to 12 samples is restored from its neighbors with a model of brightness and subcarrier, so color does not suffer.
 - **SNR:** the carrier level is taken from 12.8 µs parts separately, while noise is averaged over ~4 ms. Otherwise fading on a moving drone would look like noise.
@@ -174,7 +180,7 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 
 - **`VideoFeed`** holds one frame, and each line has the number of its write. `decode` overwrites lines; `render` copies those it has not seen yet and discards a line that changed meanwhile. When a field ends, the new lines are at both ends of the frame, and only these two bands go to the graphics card. There are no locks and no queues, so nothing can fall behind.
 - **Whole fields** (V12): the lines wait in `decode` for the end of their field and are written at once. If `render` meets such a write halfway, it shows nothing new: the core calls it again in less than a millisecond.
-- **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484).
+- **`VideoItem`** is a `QQuickRhiItem` with a permanent texture of the signal size (720×576 or 720×484). The shader draws in this size too, and Qt scales the result to the window.
 - **Drawing without the UI thread.** The core says “there is something new” at most once every 2 ms, `scheduleRenderJob` wakes `render`, and it draws without synchronizing with `gui`. Where Qt has no separate `render` thread, the update goes through `gui`.
 - **No waiting for vsync** (`swapInterval 0`).
 - **Direct3D 12 on Windows,** where the graphics card has it: 460 drawings per second take a third less CPU time than through 11, Qt's default. The start is 0.4 s longer. `QSG_RHI_BACKEND=d3d11` brings 11 back.

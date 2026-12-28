@@ -24,8 +24,6 @@ constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
 // alone. Below kSteadyDb noise alone makes it unsteady
 constexpr float kSteady = 0.65f, kSteadyDb = 8;
 
-inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog::kTurn * std::fmod(turns, 1.0)); }
-
 }  // namespace
 
 void Leak::listen(const uint64_t *words, size_t count) {
@@ -80,10 +78,7 @@ void ChannelFilter::cut() {
 void ChannelFilter::tune(double turns_step) {
     if (turns_step == step_) return;
     step_ = turns_step;
-    const std::complex<double> one = phasor(step_);
-    std::complex<double> phase = 1;
-    for (size_t k = 0; k < kTurn; k++, phase *= one) cos_[k] = static_cast<float>(phase.real()), sin_[k] = static_cast<float>(phase.imag());
-    next_ = phase;
+    next_ = rotations(step_, cos_, sin_);
 }
 
 // Whole groups of kLanes, so words, i and q need room up to a multiple of it. phase: of the reference oscillation, moves on
@@ -208,6 +203,7 @@ FrontEnd::FrontEnd(double sample_rate, double shift_hz)
 
 void FrontEnd::cut() {
     filter_.cut();
+    coupling_.cut();
     follower_.cut();
 }
 
@@ -218,6 +214,7 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
     leak_.listen(words, count);
     filter_.remove(leak_);
     filter_.process(words, count, mode.antenna, turns_, step, z_);
+    coupling_.undo(z_, step * sample_rate_ / (kVideoMhz * 1e6));
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();
     weak_ = mode.weak_signal && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details

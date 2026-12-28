@@ -128,7 +128,48 @@ TEST("smooth lines: full sharpness where still, no combing where moving") {
     Screen noisy(on, 7);
     const Scene rows = [](int row, double) { return Ire{row % 4 < 2 ? 70.f : 30.f}; };
     for (int f = 0; f < 8; f++) noisy.field(rows, kNoise);
-    within("noisy, still: detail one line high", noisy.frame.error(rows, 20, 550, 2), 19);
+    within("noisy, still: detail one line high", noisy.frame.error(rows, 20, 550, 2), 17.5);
+}
+
+TEST("smooth lines: no dots along slanted edges") {
+    // Narrow dark gaps between white, from almost upright to flat ones
+    const auto gaps = [](int row, double x) {
+        static constexpr double kSlopes[] = {0.4, 0.8, 1.5, 2.5};  // pixels per line
+        const double slope = kSlopes[static_cast<size_t>(std::clamp(x / 180, 0., 3.))];
+        const double aside = std::fabs(std::fmod(x + slope * row + 9000, 40) - 20) / std::hypot(1, slope);
+        return Ire{10 + 70 * static_cast<float>(std::clamp(aside - 1, 0., 1.))};
+    };
+    // Eight fields. A line of a real signal starts a little earlier or later every time
+    const auto show = [](const Scene &scene, double speed, uint64_t seed) {
+        Screen s({.smooth_lines = 1}, seed);
+        Noise tremble(seed + 100);
+        for (int f = 0; f < 8; f++) {
+            std::array<double, 576> late;
+            for (double &by : late) by = 0.15 * static_cast<double>(tremble());
+            s.field([&](int row, double x) { return scene(row, x + speed * (f - 7) + late[static_cast<size_t>(row)]); }, 1);
+        }
+        return s.frame;
+    };
+    const Scene net = [&](int row, double x) { return Ire{std::min(gaps(row, x).y, gaps(600 - row, x).y)}; };
+    within("still, crossed: levels", show(net, 0, 1).error(net, 20, 550, 2), 11);
+
+    // Points of the in-between lines unlike the lines above and below where the scene has nothing like that, out of 1000
+    const auto dots = [&](double speed, uint64_t seed) {
+        const Frame f = show(gaps, speed, seed);
+        const auto unlike = [](const auto &at, int row, int x) { return std::fabs(2 * at(row, x) - at(row - 1, x) - at(row + 1, x)) / 2; };
+        const auto shown = [&](int row, int x) { return static_cast<double>(f.at(row, x)); };
+        const auto truth = [&](int row, int x) { return kLevels * static_cast<double>(gaps(row, x).y); };
+        int found = 0, all = 0;
+        for (int row = 20; row < 550; row += 2)
+            for (int x = 24; x < 696; x++, all++) {
+                bool fine = false;
+                for (int k = 0; k < 9 && !fine; k++) fine = unlike(shown, row, x) <= unlike(truth, row + k / 3 - 1, x + k % 3 - 1) + 15;
+                found += !fine;
+            }
+        return 1000. * found / all;
+    };
+    within("moving slowly: dots out of 1000 points", dots(0.7, 2), 4);
+    within("moving: dots out of 1000 points", dots(3, 3), 4);
 }
 
 TEST("far outside the scale: white stays white, black stays black") {  // a weak signal with shallow sync looks like this
@@ -456,6 +497,17 @@ TEST("fades: on the edge of reception the picture moves, without a transmitter t
     const auto off = [](int field, int half) { return field > 4 || (field == 4 && half >= 100); };
     for (const bool weak : {false, true})
         within(weak ? "weak signal, the transmitter is off: rows of snow" : "the transmitter is off: rows of snow", drawn({.hold_torn = 1, .weak_signal = weak}, 12, 20, 84, off, 1), 4);
+}
+
+TEST("fades: the high-pass filter of the receiver does not hide them") {
+    const Scene truth = [](int row, double x) { return Ire{row / 48 % 2 ? 30.f + 40 * static_cast<float>(x) / 720 : 55.f}; };
+    const Camera camera(2, false, [&](int, int row, double x) { return truth(row, x); });
+    const auto fade = [](int, int half) { return half % 100 >= 60 && half % 100 < 72; };  // 6 lines of 50
+    const auto error = [&](double offset_mhz) {
+        return camera.receive({.smooth_lines = 1, .hold_torn = 1}, 14, 30, {.faded = fade, .offset_mhz = offset_mhz, .charge = 0.21}).error(truth, 20, 556);
+    };
+    within("the transmitter on its channel: levels", error(0), 8);
+    within("1.6 MHz off it", error(1.6), 8);
 }
 
 TEST("the picture comes soon, wherever in the frame reception starts") {
