@@ -15,9 +15,14 @@ target_include_directories(vrx_parts PUBLIC . include)
 target_compile_options(vrx_parts PRIVATE -Wall -Wextra ${VRX_CPU_OPTIONS})
 set_source_files_properties(record/look.cpp source/sim_air.cpp source/sim_signal.cpp PROPERTIES COMPILE_OPTIONS "-O3;-fno-math-errno")
 # Signal processing: the compiler may reorder additions, then it computes 8 samples at once
+set(signal_options -O3 -ffast-math)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+    # Instead of loading a sample again GCC moves it from register to register, and the filters take twice as long. x64 is better off as it is
+    list(APPEND signal_options -fno-predictive-commoning)
+endif()
 set_source_files_properties(analog/carrier.cpp analog/colour.cpp analog/coupling.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
     scan/spectrum.cpp
-    PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
+    PROPERTIES COMPILE_OPTIONS "${signal_options}")
 target_link_libraries(vrx_parts PUBLIC Threads::Threads PRIVATE vrx_zlib vrx_codecs)
 if(ANDROID)
     target_sources(vrx_parts PRIVATE record/mediacodec.cpp)
