@@ -30,6 +30,11 @@ struct Planes {
     uint32_t cut = 0;  // skip this many lines at the top and at the bottom, an even number
 };
 void to_yuv(const Frame &frame, const ColourMatrix &colour, const Planes &out);
+// Planes one after another, rows lines in the first: bytes up to the last pixel, without the rest of its line
+constexpr size_t yuv_bytes(size_t width, size_t height, size_t stride, size_t rows, bool interleaved) {
+    const size_t luma = stride * rows, above = height / 2 - 1;
+    return interleaved ? luma + above * stride + width : luma + luma / 4 + above * (stride / 2) + width / 2;
+}
 
 // A screenshot with square pixels: the lines are the same, the width changes. RGB without gaps
 struct Still {

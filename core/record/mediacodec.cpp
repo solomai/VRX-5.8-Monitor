@@ -54,11 +54,14 @@ public:
         if (at < 0) return log::add("encoder: no room for a frame: %d", static_cast<int>(at)), false;
         size_t room = 0;
         uint8_t *const to = AMediaCodec_getInputBuffer(codec_.get(), static_cast<size_t>(at), &room);
-        const size_t luma = static_cast<size_t>(stride_) * static_cast<size_t>(rows_), size = luma * 3 / 2;
-        if (!to || room < size) return false;
+        const size_t luma = static_cast<size_t>(stride_) * static_cast<size_t>(rows_);
+        // On Pixel lines are longer than the picture, and the buffer ends right at the last pixel
+        const size_t least = yuv_bytes(job_.width, height(), static_cast<size_t>(stride_), static_cast<size_t>(rows_), nv12_);
+        if (!to || room < least) return log::add("encoder: a frame takes %zu bytes, the buffer has %zu", least, to ? room : 0), false;
         if (nv12_) to_yuv(frame, colour, {to, to + luma, nullptr, stride_, stride_, true, cut_});
         else to_yuv(frame, colour, {to, to + luma, to + luma + luma / 4, stride_, stride_ / 2, false, cut_});
-        if (AMediaCodec_queueInputBuffer(codec_.get(), static_cast<size_t>(at), 0, size, static_cast<uint64_t>(micros(time)), 0) != AMEDIA_OK) return false;
+        if (const media_status_t error = AMediaCodec_queueInputBuffer(codec_.get(), static_cast<size_t>(at), 0, std::min(room, luma * 3 / 2), static_cast<uint64_t>(micros(time)), 0); error != AMEDIA_OK)
+            return log::add("encoder: does not take a frame: error %d", error), false;
         waiting_.push_back(time);
         return take(out, 0);
     }

@@ -395,6 +395,20 @@ TEST("height a multiple of 16: the outer NTSC lines do not get into the video, t
     CHECK(all(y, size_t{720} * 480, y.size(), 1, 7) && all(uv, size_t{720} * 240, uv.size(), 1, 7));
 }
 
+TEST("lines longer than the picture: a frame fits a buffer that ends at its last pixel, as on Pixel") {
+    constexpr size_t kLine = 768, kRows = 576;
+    CHECK(yuv_bytes(720, 576, kLine, kRows, true) == 663504);  // 48 less than whole lines take
+    CHECK(yuv_bytes(720, 576, 720, 576, true) == size_t{720} * 576 * 3 / 2 && yuv_bytes(720, 576, 720, 576, false) == size_t{720} * 576 * 3 / 2);
+    for (const bool interleaved : {true, false}) {
+        const size_t size = yuv_bytes(720, 576, kLine, kRows, interleaved), luma = kLine * kRows;
+        std::vector<uint8_t> all(size + 64, 7);
+        const int uv_line = interleaved ? kLine : kLine / 2;
+        to_yuv(flat(255, 0, 0), colour_matrix(0, 0, 0), {all.data(), &all[luma], interleaved ? nullptr : &all[luma + luma / 4], kLine, uv_line, interleaved});
+        CHECK(std::abs(all[size - 1] - 240) <= 1);  // the last pixel is red, and nothing is written after it
+        CHECK(std::all_of(all.begin() + static_cast<ptrdiff_t>(size), all.end(), [](uint8_t x) { return x == 7; }));
+    }
+}
+
 TEST("D5: the PNG has square pixels and the same colors as on screen") {
     struct Size {
         uint32_t height;

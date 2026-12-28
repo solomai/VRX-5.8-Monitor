@@ -58,6 +58,7 @@ std::vector<int16_t> tone() {
 #endif
 
 #ifndef __ANDROID__
+void add_to_gallery(const QString &) {}
 void share_file(const QString &) {}
 #endif
 
@@ -143,6 +144,7 @@ static void with_file(const char *what, const QString &path) {
                                        QNativeInterface::QAndroidApplication::context().object(), QJniObject::fromString(path).object<jstring>());
 }
 void show_file(const QString &path) { with_file("show", path); }
+void add_to_gallery(const QString &path) { with_file("add", path); }
 void share_file(const QString &path) { with_file("share", path); }
 void run_as_admin(const QString &, const QString &, QObject *, std::function<void(int)> done) { done(kNotStarted); }
 
