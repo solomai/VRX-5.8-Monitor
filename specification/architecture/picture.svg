@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1214 884" role="img" aria-label="From the signal to the screen"><style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#1c2733}.h{font-size:20px;font-weight:600}.t{font-size:15px;font-weight:600}.s{font-size:12.5px;fill:#4a5a6a}.l{font-size:12.5px;font-weight:600;fill:#4a5a6a}.b{fill:#fff;stroke:#b4c0cc;stroke-width:1.2}.base{fill:#e6eef9;stroke:#5b86bd;stroke-width:1.4}.key{fill:#dff1e6;stroke:#3f9463;stroke-width:1.6}.w{fill:#fbe3cf;stroke:#c47a35;stroke-width:1.2}.z{fill:#eef2f6;stroke:none}.a{stroke:#5a6a7a;stroke-width:1.6;fill:none;marker-end:url(#m)}.d{stroke:#5a6a7a;stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#m)}</style><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5a6a7a"/></marker></defs>
+<rect width="1214" height="884" fill="#fafbfc"/>
+<rect class="z" x="40" y="62" width="1134" height="184" rx="10"/>
+<rect class="z" x="40" y="266" width="1134" height="184" rx="10"/>
+<rect class="z" x="40" y="470" width="1134" height="184" rx="10"/>
+<rect class="z" x="40" y="674" width="838" height="184" rx="10"/>
+<rect class="z" x="896" y="674" width="278" height="184" rx="10"/>
+<text class="h" x="40" y="42">From the signal to the screen</text>
+<rect class="base" x="806" y="24" width="130" height="26" rx="13"/>
+<text class="l" x="871" y="41.5" text-anchor="middle">Setting</text>
+<text class="s" x="946" y="41">turns the block on or changes it</text>
+<path class="a" d="M24 147H56"/>
+<text class="l" x="58" y="86">SIGNAL · IQ BANKS TO VIDEO AT 20 MS/s · demod</text>
+<rect class="b" x="58" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="72" y="123">Leak</text>
+<text class="s" x="72" y="144">what each receiver</text>
+<text class="s" x="72" y="163">adds by itself is</text>
+<text class="s" x="72" y="182">taken away</text>
+<path class="a" d="M221 147H243"/>
+<rect class="b" x="245" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="259" y="123">Two receivers</text>
+<text class="s" x="259" y="144">one signal, the</text>
+<text class="s" x="259" y="163">better receiver</text>
+<text class="s" x="259" y="182">counts more</text>
+<rect class="base" x="245" y="204" width="163" height="26" rx="13"/>
+<text class="l" x="326.5" y="221.5" text-anchor="middle">Receivers</text>
+<path class="a" d="M408 147H430"/>
+<rect class="b" x="432" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="446" y="123">Channel</text>
+<text class="s" x="446" y="144">shift to the video,</text>
+<text class="s" x="446" y="163">±9 MHz filter,</text>
+<text class="s" x="446" y="182">40 → 20 MS/s</text>
+<path class="a" d="M595 147H617"/>
+<rect class="b" x="619" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="633" y="123">Receiver filter</text>
+<text class="s" x="633" y="144">its charge is added</text>
+<text class="s" x="633" y="163">back: no waves</text>
+<text class="s" x="633" y="182">behind letters</text>
+<path class="a" d="M782 147H804"/>
+<rect class="b" x="806" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="820" y="123">Demodulator</text>
+<text class="s" x="820" y="144">phase difference; at</text>
+<text class="s" x="820" y="163">a low SNR Viterbi</text>
+<text class="s" x="820" y="182">and a narrow band</text>
+<rect class="base" x="806" y="204" width="163" height="26" rx="13"/>
+<text class="l" x="887.5" y="221.5" text-anchor="middle">Weak signal</text>
+<path class="a" d="M969 147H991"/>
+<rect class="b" x="993" y="98" width="163" height="98" rx="8"/>
+<text class="t" x="1007" y="123">Specks</text>
+<text class="s" x="1007" y="144">restored from their</text>
+<text class="s" x="1007" y="163">neighbors, not in</text>
+<text class="s" x="1007" y="182">the Viterbi mode</text>
+<rect class="base" x="993" y="204" width="163" height="26" rx="13"/>
+<text class="l" x="1074.5" y="221.5" text-anchor="middle">Remove specks</text>
+<path class="a" d="M1156 147H1190V256H24V351H56"/>
+<text class="l" x="58" y="290">LINES · VIDEO TO Y, U, V · decode</text>
+<rect class="b" x="58" y="302" width="200.4" height="98" rx="8"/>
+<text class="t" x="72" y="327">Sync</text>
+<text class="s" x="72" y="348">line search, then tracking;</text>
+<text class="s" x="72" y="367">a line without a carrier</text>
+<text class="s" x="72" y="386">counts as lost</text>
+<path class="a" d="M258.4 351H280.4"/>
+<rect class="b" x="282.4" y="302" width="200.4" height="98" rx="8"/>
+<text class="t" x="296.4" y="327">Field</text>
+<text class="s" x="296.4" y="348">its start by the broad</text>
+<text class="s" x="296.4" y="367">pulses; interlaced</text>
+<text class="s" x="296.4" y="386">or progressive</text>
+<path class="a" d="M482.8 351H504.8"/>
+<rect class="b" x="506.8" y="302" width="200.4" height="98" rx="8"/>
+<text class="t" x="520.8" y="327">Grid</text>
+<text class="s" x="520.8" y="348">13.5 MHz from the sync</text>
+<text class="s" x="520.8" y="367">pulse, IRE from the</text>
+<text class="s" x="520.8" y="386">blanking level</text>
+<path class="a" d="M707.2 351H729.2"/>
+<rect class="b" x="731.2" y="302" width="200.4" height="98" rx="8"/>
+<text class="t" x="745.2" y="327">Color</text>
+<text class="s" x="745.2" y="348">subcarrier phase from</text>
+<text class="s" x="745.2" y="367">the bursts; without them</text>
+<text class="s" x="745.2" y="386">black and white</text>
+<path class="a" d="M931.6 351H953.6"/>
+<rect class="b" x="955.6" y="302" width="200.4" height="98" rx="8"/>
+<text class="t" x="969.6" y="327">Luma and color</text>
+<text class="s" x="969.6" y="348">told apart by the</text>
+<text class="s" x="969.6" y="367">neighboring lines</text>
+<text class="s" x="969.6" y="386">of the field</text>
+<rect class="base" x="955.6" y="408" width="200.4" height="26" rx="13"/>
+<text class="l" x="1055.8" y="425.5" text-anchor="middle">Clean text and color</text>
+<path class="a" d="M1156 351H1190V460H24V555H56"/>
+<text class="l" x="58" y="494">PICTURE · LINES TO A FRAME · decode</text>
+<rect class="b" x="58" y="506" width="256.5" height="98" rx="8"/>
+<text class="t" x="72" y="531">Noise reduction</text>
+<text class="s" x="72" y="552">similar neighbors and what has</text>
+<text class="s" x="72" y="571">not changed since the previous</text>
+<text class="s" x="72" y="590">frame are averaged</text>
+<rect class="base" x="58" y="612" width="256.5" height="26" rx="13"/>
+<text class="l" x="186.25" y="629.5" text-anchor="middle">Noise reduction</text>
+<path class="a" d="M314.5 555H336.5"/>
+<rect class="b" x="338.5" y="506" width="256.5" height="98" rx="8"/>
+<text class="t" x="352.5" y="531">Lost lines</text>
+<text class="s" x="352.5" y="552">from the lines around them and</text>
+<text class="s" x="352.5" y="571">the previous frame, up to 24</text>
+<text class="s" x="352.5" y="590">in a row</text>
+<rect class="base" x="338.5" y="612" width="256.5" height="26" rx="13"/>
+<text class="l" x="466.75" y="629.5" text-anchor="middle">Hide glitches</text>
+<path class="a" d="M595 555H617"/>
+<rect class="b" x="619" y="506" width="256.5" height="98" rx="8"/>
+<text class="t" x="633" y="531">In-between lines</text>
+<text class="s" x="633" y="552">still things from the previous</text>
+<text class="s" x="633" y="571">field, moving ones along the</text>
+<text class="s" x="633" y="590">most similar direction</text>
+<rect class="base" x="619" y="612" width="256.5" height="26" rx="13"/>
+<text class="l" x="747.25" y="629.5" text-anchor="middle">Smooth lines</text>
+<path class="a" d="M875.5 555H897.5"/>
+<rect class="b" x="899.5" y="506" width="256.5" height="98" rx="8"/>
+<text class="t" x="913.5" y="531">Levels, RGBX</text>
+<text class="s" x="913.5" y="552">black and white by the</text>
+<text class="s" x="913.5" y="571">histogram of the last fields,</text>
+<text class="s" x="913.5" y="590">then conversion to RGB</text>
+<rect class="base" x="899.5" y="612" width="256.5" height="26" rx="13"/>
+<text class="l" x="1027.75" y="629.5" text-anchor="middle">Automatic levels</text>
+<path class="a" d="M1156 555H1190V664H24V759H56"/>
+<path class="a" d="M1120 664V708"/>
+<text class="l" x="58" y="698">TO THE SCREEN · decode, then render (Qt)</text>
+<rect class="b" x="58" y="710" width="182.5" height="98" rx="8"/>
+<text class="t" x="72" y="735">Whole field</text>
+<text class="s" x="72" y="756">the lines wait for the</text>
+<text class="s" x="72" y="775">end of their field;</text>
+<text class="s" x="72" y="794">10 ms of latency</text>
+<rect class="base" x="58" y="816" width="182.5" height="26" rx="13"/>
+<text class="l" x="149.25" y="833.5" text-anchor="middle">No break in motion</text>
+<path class="a" d="M240.5 759H262.5"/>
+<rect class="b" x="264.5" y="710" width="182.5" height="98" rx="8"/>
+<text class="t" x="278.5" y="735">VideoFeed</text>
+<text class="s" x="278.5" y="756">one frame, no queue;</text>
+<text class="s" x="278.5" y="775">only the new lines go to</text>
+<text class="s" x="278.5" y="794">the graphics card</text>
+<path class="a" d="M447 759H469"/>
+<rect class="b" x="471" y="710" width="182.5" height="98" rx="8"/>
+<text class="t" x="485" y="735">Shader</text>
+<text class="s" x="485" y="756">correction by a 3×4</text>
+<text class="s" x="485" y="775">matrix, dimming of a</text>
+<text class="s" x="485" y="794">frozen frame</text>
+<rect class="base" x="471" y="816" width="182.5" height="26" rx="13"/>
+<text class="l" x="562.25" y="833.5" text-anchor="middle">Brightness, contrast…</text>
+<path class="a" d="M653.5 759H675.5"/>
+<rect class="b" x="677.5" y="710" width="182.5" height="98" rx="8"/>
+<text class="t" x="691.5" y="735">Scaling</text>
+<text class="s" x="691.5" y="756">by Qt, from the signal</text>
+<text class="s" x="691.5" y="775">size to the window</text>
+<rect class="base" x="677.5" y="816" width="182.5" height="26" rx="13"/>
+<text class="l" x="768.75" y="833.5" text-anchor="middle">Format</text>
+<text class="l" x="914" y="698">TO FILES · encode, writer</text>
+<rect class="b" x="914" y="710" width="242" height="98" rx="8"/>
+<text class="t" x="928" y="735">Recording, screenshots</text>
+<text class="s" x="928" y="756">a frame per field, the same</text>
+<text class="s" x="928" y="775">correction; H.264 or PNG</text>
+<rect class="base" x="914" y="816" width="242" height="26" rx="13"/>
+<text class="l" x="1035" y="833.5" text-anchor="middle">Brightness, contrast…, format</text></svg>
