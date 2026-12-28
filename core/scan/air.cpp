@@ -185,7 +185,7 @@ void Air::hear_wifi(const StepResult &step, Time now) {
         const auto edge = [&](const auto &edges, int k, int inner) {
             const Seen &e = edges[static_cast<size_t>(k)];
             if (!fresh(e)) return false;
-            return inner < 0 || inner > n || !fresh(edges[static_cast<size_t>(inner)]) || edges[static_cast<size_t>(inner)].power < 6 * e.power;
+            return inner > n || !fresh(edges[static_cast<size_t>(inner)]) || edges[static_cast<size_t>(inner)].power < 6 * e.power;
         };
         const auto at = [&](int c) { return c >= 0 && c < n && fresh(m.burst[static_cast<size_t>(c)]) ? m.burst[static_cast<size_t>(c)] : Seen{}; };
         const auto trace = [&](int k, float power, float lean_db) { return is_trace(power, lean_db, at(k - 1).power, at(k + 1).power); };
