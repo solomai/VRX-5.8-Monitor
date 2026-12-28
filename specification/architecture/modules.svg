@@ -66,7 +66,7 @@
 <rect class="z" x="40" y="510" width="430" height="122" rx="10"/>
 <text class="l" x="58" y="620">EXTERNAL CODE third_party/ · PINNED COMMITS</text>
 <rect class="b" x="58" y="526" width="190" height="72" rx="8"/>
-<text class="t" x="72" y="551">wifi-sdr</text>
+<text class="t" x="72" y="551">waybeam-sdr</text>
 <text class="s" x="72" y="572">devourer, libusb;</text>
 <text class="s" x="72" y="591">chip program firmware/</text>
 <rect class="b" x="262" y="526" width="190" height="72" rx="8"/>

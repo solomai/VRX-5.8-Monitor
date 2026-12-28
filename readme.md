@@ -19,7 +19,7 @@ A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Andro
 
 ## Adapters
 
-The app needs the raw radio signal, while an ordinary Wi-Fi adapter delivers only finished packets. The RTL8812BU has a built-in logic analyzer that records the signal straight from the ADC, and USB 3, over which this recording flows without pauses: up to 40 MS/s, that is a band of ~40 MHz, while the video signal takes 15–20 MHz. Chips with similar names are not suitable: the RTL8812AU lacks the required block, and in the tests of the [wifi-sdr](https://github.com/snokvist/wifi-sdr) project the RTL8812CU and RTL8812EU worked only over USB 2, where the band is too narrow.
+The app needs the raw radio signal, while an ordinary Wi-Fi adapter delivers only finished packets. The RTL8812BU has a built-in logic analyzer that records the signal straight from the ADC, and USB 3, over which this recording flows without pauses: up to 40 MS/s, that is a band of ~40 MHz, while the video signal takes 15–20 MHz. Chips with similar names are not suitable: the RTL8812AU lacks the required block, and in the tests of the [waybeam-sdr](https://github.com/snokvist/waybeam-sdr) project the RTL8812CU and RTL8812EU worked only over USB 2, where the band is too narrow.
 
 | Adapter | USB ID | Works |
 |---|---|---|
@@ -193,4 +193,4 @@ Details: [Release](specification/architecture/README.md#release).
 
 The project is distributed under the GPL-2.0-only license, full text: [LICENSE](LICENSE). © 2026 Andrii Solomai, developed with the help of Claude Code (Opus 5.6).
 
-The app relies on third-party open source code: wifi-sdr, devourer and libusb for reception from the adapter, FFmpeg with encoders for video recording, zlib for screenshots, Qt 6 for the interface. wifi-sdr and devourer are licensed under GPL-2.0-only, so it applies to the whole project. The license, systems and purpose of each module: [Third-party code](third_party/README.md).
+The app relies on third-party open source code: waybeam-sdr, devourer and libusb for reception from the adapter, FFmpeg with encoders for video recording, zlib for screenshots, Qt 6 for the interface. waybeam-sdr and devourer are licensed under GPL-2.0-only, so it applies to the whole project. The license, systems and purpose of each module: [Third-party code](third_party/README.md).

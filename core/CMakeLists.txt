@@ -29,7 +29,7 @@ endif()
 # Adapter through wifi-sdr
 add_library(vrx_radio STATIC source/wifi_radio.cpp source/usb_link.cpp)
 target_compile_options(vrx_radio PRIVATE -Wall -Wextra ${VRX_CPU_OPTIONS})
-target_link_libraries(vrx_radio PUBLIC vrx_parts vrx_wifi_sdr)
+target_link_libraries(vrx_radio PUBLIC vrx_parts vrx_waybeam_sdr)
 
 add_library(vrxcore SHARED core.cpp)
 target_include_directories(vrxcore INTERFACE include)

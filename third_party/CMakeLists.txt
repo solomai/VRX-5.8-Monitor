@@ -1,5 +1,5 @@
 # Third-party libraries. Commits are pinned in tools/pins.json, tools/dev.py downloads the code, there are no edits in it.
-foreach(d wifi-sdr/external/devourer libusb zlib)
+foreach(d waybeam-sdr/external/devourer libusb zlib)
     if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${d}/README.md AND NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${d}/README)
         message(FATAL_ERROR "No third_party/${d}. First run: python tools/dev.py setup <system>")
     endif()
@@ -65,7 +65,7 @@ foreach(chip JAGUAR2_8822B JAGUAR3_8822C JAGUAR3_8822E)
     set(DEVOURER_${chip} ON CACHE BOOL "" FORCE)
 endforeach()
 list(PREPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
-add_subdirectory(wifi-sdr/external/devourer devourer EXCLUDE_FROM_ALL SYSTEM)
+add_subdirectory(waybeam-sdr/external/devourer devourer EXCLUDE_FROM_ALL SYSTEM)
 set(DRIVER_LOG "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include \"${CMAKE_CURRENT_SOURCE_DIR}/config/driver_log.h\">")
 target_compile_options(devourer PRIVATE ${DRIVER_LOG})
 if(ANDROID)   # PUBLIC: Logger is in a header, and the linker takes any of its copies
@@ -84,21 +84,21 @@ set(CHIP ${CMAKE_CURRENT_BINARY_DIR}/chip)
 vrx_chip_program(stream8822b ${PROJECT_SOURCE_DIR}/firmware/stream8822b.bin ${CHIP})
 file(CONFIGURE OUTPUT ${CHIP}/stream8822c.h CONTENT
 "// RTL8812CU is not supported\nunsigned char stream8822c_bin[] = {0};\nunsigned int stream8822c_bin_len = 0;\n")
-set(SDR ${CMAKE_CURRENT_SOURCE_DIR}/wifi-sdr/src)
-add_library(vrx_wifi_sdr STATIC ${SDR}/rtlreg.cpp ${SDR}/session.cpp ${SDR}/la88xx.cpp ${SDR}/cpu88xx.cpp
+set(SDR ${CMAKE_CURRENT_SOURCE_DIR}/waybeam-sdr/src)
+add_library(vrx_waybeam_sdr STATIC ${SDR}/rtlreg.cpp ${SDR}/session.cpp ${SDR}/la88xx.cpp ${SDR}/cpu88xx.cpp
     ${SDR}/c2h88xx.cpp ${SDR}/stream88xx.cpp ${SDR}/cpu8822c.cpp ${SDR}/stream_cu.cpp ${SDR}/receiver.cpp ${SDR}/receiver_mt7922.cpp
     ${SDR}/usbmode.cpp ${SDR}/recording.cpp)
-target_include_directories(vrx_wifi_sdr SYSTEM PUBLIC ${SDR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/wifi-sdr/external/devourer/examples/common ${CHIP})
-target_link_libraries(vrx_wifi_sdr PUBLIC devourer)
-target_compile_options(vrx_wifi_sdr PRIVATE ${DRIVER_LOG})
+target_include_directories(vrx_waybeam_sdr SYSTEM PUBLIC ${SDR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/waybeam-sdr/external/devourer/examples/common ${CHIP})
+target_link_libraries(vrx_waybeam_sdr PUBLIC devourer)
+target_compile_options(vrx_waybeam_sdr PRIVATE ${DRIVER_LOG})
 if(WIN32)
     set_source_files_properties(${SDR}/recording.cpp PROPERTIES
         COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/config/windows/recording_compat.h")
     set_source_files_properties(${SDR}/receiver.cpp PROPERTIES COMPILE_OPTIONS "-include;io.h")  # close(): it is in unistd.h elsewhere
-    target_compile_options(vrx_wifi_sdr PRIVATE ${EXACT_SLEEP})
-    target_sources(vrx_wifi_sdr PRIVATE config/windows/raw_io.cpp)
+    target_compile_options(vrx_waybeam_sdr PRIVATE ${EXACT_SLEEP})
+    target_sources(vrx_waybeam_sdr PRIVATE config/windows/raw_io.cpp)
     # For all files, not only for the stream: transfers are submitted by a class from a header, and the linker takes any
     # of its copies. If even one is without the substitution, RAW_IO silently does not turn on
-    target_compile_definitions(vrx_wifi_sdr PRIVATE libusb_open=vrx_usb_open libusb_submit_transfer=vrx_usb_submit)
+    target_compile_definitions(vrx_waybeam_sdr PRIVATE libusb_open=vrx_usb_open libusb_submit_transfer=vrx_usb_submit)
 endif()

@@ -2,17 +2,17 @@
 
 `tools/dev.py` downloads the code of the modules at the commits from `tools/pins.json`; it does not get into the repository and is not modified. Everything else in this folder is ours and has the project's license: `codecs/` builds the encoders, `cmake/` and `config/` adapt third-party code to the build.
 
-- **[wifi-sdr](https://github.com/snokvist/wifi-sdr)** · GPL-2.0-only · Windows, Ubuntu, Android
+- **[waybeam-sdr](https://github.com/snokvist/waybeam-sdr)** · GPL-2.0-only · Windows, Ubuntu, Android
 
-  Turns an RTL8812BU adapter into a radio receiver. Loads the program from `firmware/` into the chip's embedded processor and reads a stream of IQ samples from it over USB, up to 40 MS/s. From this stream the VRX core itself extracts the video, the spectrum and the channel levels. We take only the files from `src/`.
+  Turns an RTL8812BU adapter into a radio receiver. Loads the program from `firmware/` into the chip's embedded processor and reads a stream of IQ samples from it over USB, up to 40 MS/s. From this stream the VRX core itself extracts the video, the spectrum and the channel levels. We take only the files from `src/` and one header from `mediatek/` that they include.
 
-- **[devourer](https://github.com/OpenIPC/devourer)** (inside wifi-sdr) · GPL-2.0-only · Windows, Ubuntu, Android
+- **[devourer](https://github.com/OpenIPC/devourer)** (inside waybeam-sdr) · GPL-2.0-only · Windows, Ubuntu, Android
 
-  A Realtek Wi-Fi driver that runs in the app itself and not in the OS kernel. Starts the chip, sets the frequency and gain; wifi-sdr is built on it. We build only the part for the 8822B, 8822C and 8822E chips, without which wifi-sdr does not build. The code of other chips, some of whose files are under BSD-3-Clause, does not get into the build.
+  A Realtek Wi-Fi driver that runs in the app itself and not in the OS kernel. Starts the chip, sets the frequency and gain; waybeam-sdr is built on it. We build only the part for the 8822B, 8822C and 8822E chips, without which waybeam-sdr does not build. The code of other chips, some of whose files are under BSD-3-Clause, does not get into the build.
 
 - **[libusb](https://github.com/libusb/libusb)** · LGPL-2.1-or-later · Windows, Ubuntu, Android
 
-  Access to the adapter over USB: through WinUSB on Windows, through usbfs on Ubuntu and Android. devourer and wifi-sdr work through it. We build our own static copy, because we need the RAW_IO mode for Windows, which is available only since version 1.0.30, and libusb in Ubuntu 24.04 is older.
+  Access to the adapter over USB: through WinUSB on Windows, through usbfs on Ubuntu and Android. devourer and waybeam-sdr work through it. We build our own static copy, because we need the RAW_IO mode for Windows, which is available only since version 1.0.30, and libusb in Ubuntu 24.04 is older.
 
 - **[FFmpeg](https://github.com/FFmpeg/FFmpeg)** · LGPL-2.1-or-later, and in the Windows and Ubuntu build, together with x264, GPL-2.0-or-later · Windows, Ubuntu, Android
 

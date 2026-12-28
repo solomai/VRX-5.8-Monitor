@@ -7,8 +7,8 @@ How the app that meets the requirements in [prd.md](../prd.md) is built. Externa
 | # | Decision | Why | Rejected |
 |---|---|---|---|
 | 1 | One process: the Qt UI and the core in a dynamic library behind a C ABI | IQ (~320 MB/s) and frames are passed by pointer. The core can be built with a different compiler than the UI, which Windows arm64 needs | The core as a separate process: isolates failures but transfers every frame |
-| 2 | Our own demodulator, decoder, gain control, scanning and session. The only third-party libraries are the chip driver (`wifi-sdr`), libusb and FFmpeg | Speck removal, the channel map and the latency limits need changes inside the decoder | A decoder from another app: we do not control its releases |
-| 3 | The hardware boundary runs along IQ banks, not USB | A bank is the same for the adapter, a file and the simulator, and `wifi-sdr` handles libusb itself | Our own USB transport interface |
+| 2 | Our own demodulator, decoder, gain control, scanning and session. The only third-party libraries are the chip driver (`waybeam-sdr`), libusb and FFmpeg | Speck removal, the channel map and the latency limits need changes inside the decoder | A decoder from another app: we do not control its releases |
+| 3 | The hardware boundary runs along IQ banks, not USB | A bank is the same for the adapter, a file and the simulator, and `waybeam-sdr` handles libusb itself | Our own USB transport interface |
 | 4 | Session rules know nothing about threads, clocks and hardware: a command, an event and the time go in, an action comes out | Rules C7–C12, D9, D10 and V11 affect each other. This way they are tested without an adapter and without waiting | Rules in threads and callbacks |
 | 5 | Queues are limited by the age of the data, not by count | A direct expression of T1 and Q2, independent of the stream rate | A queue of N banks |
 | 6 | Video goes to the screen in lines, and the UI thread takes no part | V1. Opening a panel or the map does not delay the picture | Frames through Qt signals |
@@ -47,7 +47,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 
 | Thread | Priority | Input limit | What it loses when it cannot keep up |
 |---|---|---|---|
-| `usb` | highest | `wifi-sdr` transfers: 256, on a phone 768 | nothing: only copies the bank and never waits |
+| `usb` | highest | `waybeam-sdr` transfers: 256, on a phone 768 | nothing: only copies the bank and never waits |
 | `demod` | high | 20 ms | the oldest banks |
 | `decode` | high, sleeps while `demod` keeps up | 26 ms | the oldest blocks |
 | `scan` | high, only during a scan | 1 step | a step it did not take in time |
@@ -102,7 +102,7 @@ All video is computed in float at 20 MS/s. `core/analog/simd.h` holds what the c
 
 The `BankSource` interface has three implementations: `AdapterSource`, `FileSource` (recordings made by `vrx-cli adapter --record`) and `SimSource` (only with `VRX_DEV`). `AdapterSource` reaches the hardware through the narrow `Radio` interface, which tests replace with a fake.
 
-- **Finding the adapter** (A1). `core/source/adapters.txt` gives the candidates; the build also makes the INF, the udev rule and the Android filter from it. After opening, a register with the ID confirms the chip. The other way round is impossible: without WinUSB, Windows does not let the chip be queried. A new adapter is a line in the list, provided `wifi-sdr` knows its ID too. The USB list is read twice a second; no OS events are needed.
+- **Finding the adapter** (A1). `core/source/adapters.txt` gives the candidates; the build also makes the INF, the udev rule and the Android filter from it. After opening, a register with the ID confirms the chip. The other way round is impossible: without WinUSB, Windows does not let the chip be queried. A new adapter is a line in the list, provided `waybeam-sdr` knows its ID too. The USB list is read twice a second; no OS events are needed.
 - **Several adapters** (A5). The RTL8812BU has no serial number, so an adapter is recognized by its connector. In USB 2 and USB 3 modes the same connector has different port numbers, and the ID holds both. If the chosen adapter is absent, whichever is present works; when the chosen one returns, the picture does not jump to it by itself.
 - **USB 2 → 3** (A2). The adapter disappears from the bus and appears again. In the “Opening” state this is not a disconnection: `source` waits up to 14 s. First comes a normal request, then a forced one, and on Linux and Android also a port reset. There are no further attempts, otherwise on a port without USB 3 the adapter would switch forever.
 - **Failure reason:** no adapter, no driver or no rights, busy, USB 2 only, does not start (three failed starts in a row). As soon as the cause is gone, reception starts by itself. For the first 2 s after connection no errors are shown: the OS is still setting the device up.
@@ -111,7 +111,7 @@ The `BankSource` interface has three implementations: `AdapterSource`, `FileSour
 - **Auto rate** (N3): 40 → 20 MS/s when 3 of 5 seconds have over 2 % losses, when there were 3 restarts in 10 s, or when the CPU constantly cannot keep up. It does not go back by itself, because the picture would blink. What returns it to 40: a choice in the settings, a good or fair port check, another port, reconnection, a new launch.
 - **Android** hands over the device only through `UsbManager`: `app` passes three functions to the core (`vrx_usb_host`), and the core gets a descriptor. The system asks for the permission, and asks again after USB 2 → 3 unless “Always” is chosen: to it, this is a new device. Android does not name the connector, so the adapter's place is the bus and the order on it. In the background reception stops.
 
-Changes in the behavior of `wifi-sdr` and devourer that the build makes, because we do not edit their code:
+Changes in the behavior of `waybeam-sdr` and devourer that the build makes, because we do not edit their code:
 
 - **RAW_IO on Windows** is turned on by a substituted function (`third_party/config/windows/raw_io.cpp`). The substitution must cover the whole library: if even one file is built without it, the linker may take its copy, and the mode silently stays off. Then a bank takes 225 µs instead of 162, and at 40 MS/s only 205 are available.
 - **Short pauses on Windows** (`exact_sleep.h`): devourer asks for 1 µs, the system gives 15.6 ms, and opening the adapter would take over 40 s instead of 1.5.
@@ -287,7 +287,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | `rules_test` | The [session](#session) event table |
 | `queue_test`, `feed_test` | Age, order and gaps in the queues; passing lines to the screen (T1–T3, Q2) |
 | `adapter_source_test` | A fake `Radio`: connection, USB 2 → 3, rights, hangs, sleep, losses, two adapters (A1–A3, A5, C5, N3, U5) |
-| `adapter_test` | The `wifi-sdr` build with our substitutions, the adapter list, Android access |
+| `adapter_test` | The `waybeam-sdr` build with our substitutions, the adapter list, Android access |
 | `signal_test` | Before the picture: the error of the demodulated frequency, two receivers, line search, no memory allocated during reception |
 | `analog_test`, `decode_test` | Colors, standard, frequency offset, losses, noise, fading |
 | `picture_test` | Picture quality: what every filter and setting leaves of its own defect (V9, V10), weak signal, lines in place, how soon the picture comes |
@@ -317,8 +317,8 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | A phone with USB 3 receives and keeps up with processing 40 MS/s, also in the “Weak signal” mode. This also gives the Q6 target for Android | A phone, the adapter, a VTX, a USB-C converter with USB 3 lines | Auto goes to 20 MS/s; then fast cores only, splitting `demod` into two threads |
 | The driver stays after switching USB 2 → 3 and after a restart | A PC with the VRX package: unplug the adapter for 10 s, then restart the PC | `UpdateDriverForPlugAndPlayDevices` for each port or a higher `FeatureScore` |
 | Reception recovers after PC sleep (A3) | Laptop sleep during reception | Changes in `AdapterSource` |
-| The first hang fits into Q4: up to 200 ms to detect and ~250 ms to restart. This is a calculation | A port on which the stream hangs | Change Q4 or the detection time in `wifi-sdr` |
-| The chip program from `firmware/` is no worse than the newer one from `wifi-sdr`, which starts sending a bank ~3 µs earlier | The losses of both on the same port | Take the newer one |
+| The first hang fits into Q4: up to 200 ms to detect and ~250 ms to restart. This is a calculation | A port on which the stream hangs | Change Q4 or the detection time in `waybeam-sdr` |
+| The chip program from `firmware/` is no worse than the newer one from `waybeam-sdr`, which starts sending a bank ~3 µs earlier | The losses of both on the same port | Take the newer one |
 | The decoder shows a real NTSC camera no worse than a synthetic signal. Confirmed for PAL | A VTX with an NTSC camera | Improve `core/analog` using an IQ recording |
 | The 9 dB threshold warns in time as the drone moves away. Confirmed on recordings with added noise | A VTX behind 2–3 walls | Another V11 threshold |
 | The 6 dB threshold keeps two VTXs from replacing each other on every pass | Two identical VTXs | Another C8 threshold |
