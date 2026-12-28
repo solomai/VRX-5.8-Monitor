@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import dev  # noqa: E402
 
 RUNS = 6
-PARTS = ["analog/carrier", "analog/colour", "analog/decoder", "analog/front_end", "analog/picture", "analog/sparkles", "analog/sync", "record/look",
+PARTS = ["analog/carrier", "analog/colour", "analog/coupling", "analog/decoder", "analog/front_end", "analog/picture", "analog/sparkles", "analog/sync", "record/look",
          "scan/spectrum", "source/sim_signal"]
 
 
@@ -54,6 +54,8 @@ def main():
         """All the parts with the flags of the real build."""
         objects = []
         for part in [*PARTS, "speed"]:
+            if part != "speed" and not Path(f"{core}/{part}.cpp").exists():  # an older version may not have it yet
+                continue
             own = f"{here}/{part}.cpp"
             cmd = list(commands[own if part != "speed" else f"{here}/analog/decoder.cpp"])
             at = cmd.index("-c")

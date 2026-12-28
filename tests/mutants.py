@@ -25,7 +25,7 @@ import dev  # noqa: E402
 # Which tests judge a file, the fastest first. After a program: only the cases with this word in the name
 SIGNAL = (("signal_test",), ("picture_test",), ("analog_test",))
 PICTURE, COLOUR, DECODER, FRONT, SPECKS = "analog/picture", "analog/colour", "analog/decoder", "analog/front_end", "analog/sparkles"
-WEAK, SYNC, SPECTRUM = "analog/carrier", "analog/sync", "scan/spectrum"
+WEAK, SYNC, SPECTRUM, COUPLING = "analog/carrier", "analog/sync", "scan/spectrum", "analog/coupling"
 PIPELINE, FEED, LOOK, RECORDER = "pipeline/pipeline", "pipeline/video_feed", "record/look", "record/recorder"
 TESTS = {
     WEAK: (*SIGNAL, ("decode_test", "holds video")),
@@ -81,7 +81,7 @@ BROKEN = [
     ("channel filter: 9 -> 4.5 MHz at 20 MS/s", FRONT, "kHalfBandMhz * 1e6 / sample_rate, 3.5)", "(sample_rate > 30e6 ? 1 : 0.5) * kHalfBandMhz * 1e6 / sample_rate, 3.5)"),
     ("channel filter: odd samples one later", FRONT, "store(&odd_[m], odds(a, b));", "store(&odd_[m], odds(load(in + 2 * m + 2), load(in + 2 * m + kLanes + 2)));"),
     ("frequency shift: starts over in every bank", FRONT, "turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);", "turns_ = 0;"),
-    ("frequency shift: drifts between parts of 64", FRONT, "next_ = phase;", "next_ = phase * phasor(-0.001 * kTurn * step_);"),
+    ("frequency shift: drifts between parts of 64", FRONT, "next_ = rotations(step_, cos_, sin_);", "next_ = rotations(step_, cos_, sin_) * phasor(-0.001 * kTurn * step_);"),
     ("two receivers: B is the same as A", FRONT, "br * r.bi - bx * r.bq, im += br * r.bq + bx * r.bi;", "br * r.ai - bx * r.aq, im += br * r.aq + bx * r.ai;"),
     ("two receivers: only the stronger one", FRONT, "if (length > 0) wa /= length, wb /= length;", "if (length > 0) wa = half >= 0 ? 1 : 0, wb = half >= 0 ? 0 : 1;"),
     ("two receivers: the phase of the sum jumps", FRONT, "if (size > 1e-6f) wa *=", "if (false) wa *="),
@@ -90,10 +90,10 @@ BROKEN = [
     ("leak of the receiver: stays", FRONT, "    filter_.remove(leak_);\n", ""),
     ("leak of the receiver: a gray picture is taken for it", FRONT, "centre = C(static_cast<float>((ip * qq - qp * iq) / (2 * size)), static_cast<float>((qp * ii - ip * iq) / (2 * size)));", "centre = C(static_cast<float>(i), static_cast<float>(q)); (void)ip, (void)qp;"),
     ("filter of the receiver: not undone", FRONT, "    coupling_.undo(z_, step * sample_rate_ / (kVideoMhz * 1e6));\n", ""),
-    ("filter of the receiver: the first gain for good", FRONT, "sure_ * std::max(0.f, 1 - parts / kMemory) + sure;", "sure_ + sure;"),
-    ("filter of the receiver: the sum does not turn with the band", FRONT, "sum_ = turn * (forget", "sum_ = (forget"),
-    ("filter of the receiver: goes on without a carrier", FRONT, "if (silent_ > kSilence) {", "if (false) {"),
-    ("filter of the receiver: the sum is not held", FRONT, "hold = 30 * share_;", "hold = 0 * share_;"),
+    ("filter of the receiver: the first gain for good", COUPLING, "sure_ * std::max(0.f, 1 - lesson.parts / kMemory) + lesson.sure;", "sure_ + lesson.sure;"),
+    ("filter of the receiver: the sum does not turn with the band", COUPLING, "sum_ = turn * (forget", "sum_ = (forget"),
+    ("filter of the receiver: goes on without a carrier", COUPLING, "if (silent_ > kSilence) {", "if (false) {"),
+    ("filter of the receiver: the sum is not held", COUPLING, "kHold = 30;", "kHold = 0;"),
     ("transmitter off the channel: not followed", FRONT, "centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);", ""),
     ("fading: never noticed", FRONT, "? kBroken : low ? kLow : kHere", "? kHere : kHere"),
     ("fading: a hole of 6 µs not noticed", FRONT, "steady_[piece] < least_steady", "steady_[piece] < 0 * least_steady"),
@@ -180,9 +180,9 @@ BETTER = [
     ("lost lines: motion looked at closer", PICTURE, "kAround = 16", "kAround = 8"),
     ("specks: found a little further", SPECKS, "kNear = 0.2f", "kNear = 0.25f"),
     ("leak of the receiver: averaged four times longer", FRONT, "std::min(heard_ + 1, kMost)", "std::min(heard_ + 1, 4 * kMost)"),
-    ("filter of the receiver: learned twice slower", FRONT, "kMemory = 40;", "kMemory = 80;"),
-    ("filter of the receiver: waits half a line longer for the carrier", FRONT, "kSilence = 24;", "kSilence = 34;"),
-    ("filter of the receiver: the sum is held more firmly", FRONT, "hold = 30 * share_;", "hold = 45 * share_;"),
+    ("filter of the receiver: learned twice slower", COUPLING, "kMemory = 40;", "kMemory = 80;"),
+    ("filter of the receiver: waits half a line longer for the carrier", COUPLING, "kSilence = 24;", "kSilence = 34;"),
+    ("filter of the receiver: the sum is held more firmly", COUPLING, "kHold = 30;", "kHold = 45;"),
     ("two receivers: weights in steps", FRONT, "{a, (to.a - a) * scale}, {b, (to.b - b) * scale}", "{to.a}, {to.b}"),
     ("two receivers: weights from four times more samples", FRONT, "kListen = 64;", "kListen = 256;"),
     ("weak signal: without the previous lines", WEAK, "known.line > 1200 && known.line < 1350;", "false;"),

@@ -24,8 +24,6 @@ constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
 // alone. Below kSteadyDb noise alone makes it unsteady
 constexpr float kSteady = 0.65f, kSteadyDb = 8;
 
-inline std::complex<double> phasor(double turns) { return std::polar(1.0, analog::kTurn * std::fmod(turns, 1.0)); }
-
 }  // namespace
 
 void Leak::listen(const uint64_t *words, size_t count) {
@@ -80,10 +78,7 @@ void ChannelFilter::cut() {
 void ChannelFilter::tune(double turns_step) {
     if (turns_step == step_) return;
     step_ = turns_step;
-    const std::complex<double> one = phasor(step_);
-    std::complex<double> phase = 1;
-    for (size_t k = 0; k < kTurn; k++, phase *= one) cos_[k] = static_cast<float>(phase.real()), sin_[k] = static_cast<float>(phase.imag());
-    next_ = phase;
+    next_ = rotations(step_, cos_, sin_);
 }
 
 // Whole groups of kLanes, so words, i and q need room up to a multiple of it. phase: of the reference oscillation, moves on
@@ -201,88 +196,6 @@ const Combiner::Weights &Combiner::listen(const float *ai, const float *aq, cons
     weights_ = {wa, wb};
     known_ = true;
     return weights_;
-}
-
-void Coupling::undo(Iq &z, double turns_step) {
-    constexpr size_t kPart = FrontEnd::kPart, kBlock = FrontEnd::kPiece;
-    // The slow noise of the receiver and the error of the leak are added up too, so the sum forgets: in 64 µs until the share is
-    // known, then the amplitude holds it and 0.5 ms are enough
-    const float forget = 1 - kBlock / (1280 + 8e5f * share_);
-    const float hold = 30 * share_;   // how strongly the steady amplitude holds the sum in place, within ~20 µs
-    constexpr float kRest = 0.0025f;  // ~1 ms
-    constexpr size_t kLearn = 4;      // from every fourth part: that is enough
-    constexpr float kMemory = 40;     // of them, 2 ms: after a change of the gain the share is another one
-    // Variance of the power from which this is noise, ~7 dB: it would spoil what is already known. Before that anything will do:
-    // of gray in the very middle of the band the filter leaves almost nothing
-    const float rough_most = share_ > 0.003f ? 0.4f : 2;
-    constexpr float kMost = 0.03f, kDoubt = 2000;
-    // Of a carrier in the middle of the band only the charge is left, but once per line the sync pulse is heard. After a longer
-    // silence it is gone, and held at a steady amplitude the charge alone would pass for it
-    constexpr float kHeard = 0.25f;  // of its power
-    constexpr size_t kSilence = 24;  // blocks, 77 µs
-
-    // The middle of the band stands still after a turn by these. From block to block the sum turns instead
-    alignas(32) std::array<float, kBlock> cos, sin;
-    const std::complex<double> one = phasor(turns_step);
-    std::complex<double> phase = 1;
-    for (size_t k = 0; k < kBlock; k++, phase *= one) cos[k] = static_cast<float>(phase.real()), sin[k] = static_cast<float>(phase.imag());
-    const C turn(phase);
-
-    const V share = all(share_);
-    struct Learned {
-        V powers{}, along{}, alongs{}, both{};
-    };
-    float off = 0, sure = 0, parts = 0, heard = 0;  // heard: the power without the charge
-    // Returns the power
-    const auto add_back = [&]<bool kLearning>(std::bool_constant<kLearning>, float *zi, float *zq, float over, Learned &learned) {
-        V sum_i = all(sum_.real() - rest_.real()), sum_q = all(sum_.imag() - rest_.imag()), raw{}, power{}, pull_i{}, pull_q{};
-        for (size_t k = 0; k < kBlock; k += kLanes) {
-            const V c = load(&cos[k]), s = load(&sin[k]), x = load(zi + k), y = load(zq + k), i = x * c + y * s, q = y * c - x * s;
-            const V upto_i = sums(i), upto_q = sums(q), at_i = sum_i - 0.5f * i + upto_i, at_q = sum_q - 0.5f * q + upto_q;
-            sum_i += last(upto_i), sum_q += last(upto_q);
-            const V whole_i = i + share * at_i, whole_q = q + share * at_q, p = whole_i * whole_i + whole_q * whole_q;
-            store(zi + k, whole_i * c - whole_q * s), store(zq + k, whole_i * s + whole_q * c);
-            const V louder = least(p * over, all(2)) - 1;
-            raw += i * i + q * q, power += p, pull_i += whole_i * louder, pull_q += whole_q * louder;
-            if constexpr (kLearning) {
-                const V a = whole_i * at_i + whole_q * at_q;
-                learned.powers += p * p, learned.along += a, learned.alongs += a * a, learned.both += a * p;
-            }
-        }
-        const C sum(sum_i[0], sum_q[0]);
-        sum_ = turn * (forget * (sum + rest_) - hold * C(total(pull_i), total(pull_q)));
-        rest_ = turn * (rest_ + kRest * sum);
-        heard = total(raw) / kBlock;
-        silent_ = heard * over > kHeard ? 0 : silent_ + 1;
-        return total(power);
-    };
-    for (size_t part = 0; part + kPart <= z.size(); part += kPart) {
-        const bool learning = part / kPart % kLearn == 0;
-        const float over = power_ > 0 ? 1 / power_ : 0;
-        Learned learned;
-        constexpr float kEach = 1.f / kPart;
-        float p = 0;
-        for (size_t block = part; block < part + kPart; block += kBlock) {
-            float *const zi = &z.i[block], *const zq = &z.q[block];
-            p += kEach * (learning ? add_back(std::true_type{}, zi, zq, over, learned) : add_back(std::false_type{}, zi, zq, over, learned));
-        }
-        if (silent_ > kSilence) {
-            cut(), power_ = heard;
-            continue;
-        }
-        if (p <= 0) continue;
-        power_ += (power_ > 0 ? 0.1f : 1) * (p - power_);
-        if (!learning) continue;
-        const float a = total(learned.along) * kEach, variance = total(learned.powers) * kEach - p * p;
-        // Were the share too large by x, the power would go up by 2x per unit of what the sum has along the carrier
-        if (const float rough = variance / (p * p); rough < rough_most) {
-            const float usual = std::max(p, power_);  // where the carrier is hardly heard, the sum is large next to p and would outweigh all the rest
-            const float weight = 1 / ((rough + 0.02f) * usual * usual);
-            off += weight * (total(learned.both) * kEach - p * a), sure += weight * (total(learned.alongs) * kEach - a * a), parts++;
-        }
-    }
-    sure_ = sure_ * std::max(0.f, 1 - parts / kMemory) + sure;
-    share_ = std::clamp(share_ - off / (2 * (sure_ + kDoubt)), 0.f, kMost);
 }
 
 FrontEnd::FrontEnd(double sample_rate, double shift_hz)

@@ -140,7 +140,7 @@ inline V totals(const V (&rows)[kLanes]) {
 }
 
 // Element k: the sum of x[0] … x[k]
-inline V sums(V x) {
+inline V running_sum(V x) {
     const V zero{};
 #if defined(__AVX2__)
     x += __builtin_shufflevector(zero, x, 0, 8, 9, 10, 4, 12, 13, 14);  // the halves apart: this is cheaper
@@ -158,7 +158,7 @@ inline V last(V x) {  // in all of them
     return __builtin_shufflevector(x, x, 3, 3, 3, 3);
 #endif
 }
-inline float total(V x) {
+inline float sum_of(V x) {
 #if defined(__AVX2__)
     const __m128 half = _mm_add_ps(_mm256_castps256_ps128(x), _mm256_extractf128_ps(x, 1)), two = _mm_add_ps(half, _mm_movehl_ps(half, half));
     return _mm_cvtss_f32(_mm_add_ss(two, _mm_movehdup_ps(two)));

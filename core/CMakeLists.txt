@@ -1,6 +1,6 @@
 # Core parts separate from the library: tests check them directly, not through the C ABI
 add_library(vrx_parts STATIC
-    analog/carrier.cpp analog/colour.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
+    analog/carrier.cpp analog/colour.cpp analog/coupling.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
     pipeline/pipeline.cpp pipeline/video_feed.cpp
     log/crash.cpp log/log.cpp log/losses.cpp
     platform/files.cpp platform/threads.cpp
@@ -15,7 +15,7 @@ target_include_directories(vrx_parts PUBLIC . include)
 target_compile_options(vrx_parts PRIVATE -Wall -Wextra ${VRX_CPU_OPTIONS})
 set_source_files_properties(record/look.cpp source/sim_air.cpp source/sim_signal.cpp PROPERTIES COMPILE_OPTIONS "-O3;-fno-math-errno")
 # Signal processing: the compiler may reorder additions, then it computes 8 samples at once
-set_source_files_properties(analog/carrier.cpp analog/colour.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
+set_source_files_properties(analog/carrier.cpp analog/colour.cpp analog/coupling.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
     scan/spectrum.cpp
     PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
 target_link_libraries(vrx_parts PUBLIC Threads::Threads PRIVATE vrx_zlib vrx_codecs)
