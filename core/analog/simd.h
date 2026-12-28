@@ -139,6 +139,36 @@ inline V totals(const V (&rows)[kLanes]) {
 #endif
 }
 
+// Element k: the sum of x[0] … x[k]
+inline V sums(V x) {
+    const V zero{};
+#if defined(__AVX2__)
+    x += __builtin_shufflevector(zero, x, 0, 8, 9, 10, 4, 12, 13, 14);  // the halves apart: this is cheaper
+    x += __builtin_shufflevector(zero, x, 0, 1, 8, 9, 4, 5, 12, 13);
+    return x + __builtin_shufflevector(zero, x, 0, 1, 2, 3, 11, 11, 11, 11);
+#else
+    x += __builtin_shufflevector(zero, x, 0, 4, 5, 6);
+    return x + __builtin_shufflevector(zero, x, 0, 1, 4, 5);
+#endif
+}
+inline V last(V x) {  // in all of them
+#if defined(__AVX2__)
+    return __builtin_shufflevector(x, x, 7, 7, 7, 7, 7, 7, 7, 7);
+#else
+    return __builtin_shufflevector(x, x, 3, 3, 3, 3);
+#endif
+}
+inline float total(V x) {
+#if defined(__AVX2__)
+    const __m128 half = _mm_add_ps(_mm256_castps256_ps128(x), _mm256_extractf128_ps(x, 1)), two = _mm_add_ps(half, _mm_movehl_ps(half, half));
+    return _mm_cvtss_f32(_mm_add_ss(two, _mm_movehdup_ps(two)));
+#elif defined(__aarch64__)
+    return vaddvq_f32(x);
+#else
+    return x[0] + x[1] + x[2] + x[3];
+#endif
+}
+
 // 16-bit fixed point: |a - b|; a + b that stops at the limits; a · b with b in units of 2⁻¹⁵, rounded
 inline S distance(S a, S b) {
 #if defined(__AVX2__)

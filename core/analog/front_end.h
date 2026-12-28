@@ -108,6 +108,24 @@ private:
     Rail even_, odd_;
 };
 
+// Behind the oscillator the chip has a high-pass filter of 26–43 kHz, another one at every gain. The carrier comes through the
+// middle of the band at sync pulses and black outlines, and on R2 and R7 gray is right there. The filter charges up, and for the
+// next 5 µs this charge beats with the carrier: waves to the right of every sharp edge. The charge is the sum of all that has
+// come out of the filter, times its share per sample, so it can be added back. The share is found from the signal itself: with
+// the right one the amplitude of an FM carrier is steady. A receiver without such a filter gets a share of 0.
+class Coupling {
+public:
+    // z: whole parts, the leak already removed. turns_step: how much the middle of the band turns in it per sample
+    void undo(Iq &z, double turns_step);
+    void cut() { sum_ = rest_ = {}; }
+
+private:
+    using C = std::complex<float>;
+    float share_ = 0, sure_ = 0;  // how well the share is known
+    float power_ = 0;             // of the carrier
+    C sum_, rest_;                // rest: what the sum is on average, from an error of the leak
+};
+
 class FrontEnd {
 public:
     // shift_hz: transmitter relative to the band center
@@ -133,6 +151,7 @@ private:
     double centre_mhz_ = 0, turns_ = 0;
     Leak leak_;
     ChannelFilter filter_;
+    Coupling coupling_;
     Iq z_;
     CarrierFollower follower_;
     bool weak_ = false;

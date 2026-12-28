@@ -53,6 +53,7 @@ struct Path {
     float known_mhz = 0;  // how far from the channel the decoder says the transmitter is
     double beside = 0;    // strength of another transmitter, 18 MHz above. The receivers hear it in opposite phases
     std::array<double, 4> leak = {};  // what the receivers add themselves: I and Q of A, then of B
+    std::function<double(double us)> charge = {};  // their high-pass filter: what part of the signal it takes in per µs
     std::function<std::array<Receiver, 2>(double us)> ears = [](double) { return std::array{Receiver{900, 0}, Receiver{700, 0.16}}; };
 
     std::vector<float> demodulate(const Wave &wave) const {
@@ -63,6 +64,7 @@ struct Path {
         std::vector<uint64_t> words(kBankSamples);
         std::vector<float> video, all;
         double phase = 0;
+        std::array<double, 4> charged{};
         for (size_t n = 0, bank = 0; bank < static_cast<size_t>(banks); bank++) {
             for (uint64_t &word : words) {
                 const double us = static_cast<double>(n++) / rate * 1e6;
@@ -74,6 +76,10 @@ struct Path {
                     const double other = kTurns * (std::fmod((shift_mhz + 18) * us, 1.0) + heard[r].turns + 0.5 * static_cast<double>(r));
                     v[2 * r] = static_cast<float>(heard[r].strength * std::cos(a) + beside * std::cos(other));
                     v[2 * r + 1] = static_cast<float>(heard[r].strength * std::sin(a) + beside * std::sin(other));
+                }
+                for (size_t r = 0; charge && r < 4; r++) {
+                    v[r] -= static_cast<float>(charged[r]);
+                    charged[r] += charge(us) / (rate * 1e-6) * static_cast<double>(v[r]);
                 }
                 for (size_t r = 0; r < 4; r++) v[r] += static_cast<float>(leak[r] + (noise > 0 ? noise * static_cast<double>(random()) : 0));
                 word = pack_word(v[0], v[1], v[2], v[3]);
@@ -117,6 +123,35 @@ TEST("the leak of the receiver's own oscillator does not get into the video") {
     const Wave gray = [](double us) { const double off = (std::fmod(us, 64) - 4) / 1.5; return -1.85 * std::exp(-off * off); };
     within("gray in the middle of the band, no leak", error({}, gray), 0.02);
     within("gray in the middle of the band", error({.leak = leak, .ears = weaker}, gray), 0.06);
+}
+
+TEST("the high-pass filter of the receiver leaves no waves behind letters") {
+    // Lines of gray with white letters in black outlines, MHz. As measured on a real adapter: 0.17, 0.21 or 0.27 per µs
+    const Wave lines = [](double us) {
+        const double at = std::fmod(us, 64), in = std::fmod(at, 8);
+        const auto between = [](double x, double from, double to) { return 0.5 * (std::tanh((x - from) * 8) - std::tanh((x - to) * 8)); };
+        return 0.5 - 3.2 * between(at, 1, 5.7) - 1.6 * between(at, 5.7, 10) + (at > 11 ? 3 * between(in, 5, 6) - 2 * between(in, 4, 5) - 2 * between(in, 6, 7) : 0);
+    };
+    const std::array<double, 4> leak = {23, 31, 20, 5};
+    const auto error = [&](Path p) {  // of the last 20 ms
+        p.leak = leak, p.banks = static_cast<int>(60e-3 * p.rate / kBankSamples);
+        const auto got = p.demodulate(lines);
+        const auto with = [&](double delay, size_t step) {
+            Error e;
+            for (size_t k = got.size() * 2 / 3; k < got.size(); k += step) e.add(static_cast<double>(got[k]) - lines((static_cast<double>(k) - delay) / kVideoMhz));
+            return e.rms();
+        };
+        double best = 60;
+        for (double delay = 60; delay < 80; delay += 0.25)
+            if (with(delay, 101) < with(best, 101)) best = delay;
+        return with(best, 1);
+    };
+    const auto share = [](double x) { return [x](double) { return x; }; };
+    // Channels are 2 MHz from the center of the band at most. On R2 and R7 gray is right in it
+    within("2 MHz above the center: error, MHz", error({.shift_mhz = 2, .charge = share(0.21)}), 0.04);
+    within("2 MHz below it, 20 MS/s", error({.rate = 20e6, .shift_mhz = -2, .charge = share(0.27)}), 0.04);
+    within("gray in the center, two receivers", error({.shift_mhz = -0.45, .antenna = VRX_ANTENNA_COMBINED, .charge = share(0.27)}), 0.04);
+    within("another gain at the start of these 20 ms", error({.shift_mhz = 2, .charge = [](double us) { return us < 40000 ? 0.27 : 0.17; }}), 0.04);
 }
 
 TEST("two receivers in flight: each fades in turn, the phase between them changes") {
