@@ -354,7 +354,7 @@ PC: Windows, i7-11700K, RTX 3060, 60 Hz. T3U Plus adapter on an Intel USB 3.20 p
 - **Resizing the window** is the only case where the 99 % latency goes beyond the target: 51 ms.
 - **Ubuntu** installs and receives on a real 24.04 PC; latency was not measured there. In WSL, in a 400×300 window under load, there are losses without RealtimeKit and none with it.
 - **Windows installation:** the adapter goes from Wi-Fi to WinUSB and back without reconnection. On a clean Windows 11 (Windows Sandbox) uninstalling removes everything of ours and nothing else.
-- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the system request and the H.264 encoder work, but there has been no reception yet: the adapter stayed in USB 2 because of a faulty converter.
+- **Android:** the permission, USB 2 → 3, recording, folders and the log were tried on an emulator. On a Pixel 8 Pro (Android 17) the adapter switches to USB 3, reception and screenshots work. Recording is still to be checked there: its encoder gives a buffer without the end of the last line, which the emulator does not do.
 
 ### CPU load
 
