@@ -184,7 +184,7 @@ The numbers are targets. Status: [measurements](architecture/README.md#measureme
 | Pre-recording encodes all the time | Pre-recording is off by default |
 | H.264 patents may require licenses for distribution | Find out before the public release |
 | SmartScreen and Defender may block an unsigned installer | Certificate (I6) |
-| Dependence on a single chip and on `wifi-sdr`, which changes often | IQ source interface, pinned commit |
+| Dependence on a single chip and on `waybeam-sdr`, which changes often | IQ source interface, pinned commit |
 | HDZero: closed codec, unknown position of the rights holder | [Further analysis](constraints.md#hdzero) before any decision |
 
 ## 7. Release 1 acceptance

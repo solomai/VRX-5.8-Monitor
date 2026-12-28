@@ -1,8 +1,8 @@
 {
  "sources": {
-  "wifi-sdr": {
-   "git": "https://github.com/snokvist/wifi-sdr",
-   "commit": "777d0dddbd164216a6d82b79475a897cbfa6d43f",
+  "waybeam-sdr": {
+   "git": "https://github.com/snokvist/waybeam-sdr",
+   "commit": "95ff7b694386ed8a09af50410d113c32235e48d1",
    "submodules": [
     "external/devourer"
    ]

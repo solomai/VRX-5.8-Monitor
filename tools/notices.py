@@ -47,7 +47,7 @@ def make(folder, target, version, qt_folder, codecs):
     shutil.rmtree(folder, ignore_errors=True)
     shutil.copytree(codecs / "licenses", folder)
     for source, name in {
-        third / "wifi-sdr" / "external" / "devourer" / "LICENSE": "GPL-2.0",
+        third / "waybeam-sdr" / "external" / "devourer" / "LICENSE": "GPL-2.0",
         third / "libusb" / "COPYING": "libusb",
         third / "zlib" / "LICENSE": "zlib",
         ROOT / "app" / "assets" / "fonts" / "LICENSE.txt": "Inter",
@@ -70,12 +70,12 @@ def make(folder, target, version, qt_folder, codecs):
     for library in folder.parent.glob("lib/libicudata.so.*"):  # Ubuntu: the ICU Qt was built with
         standard("ICU", f"ICU {library.name.split('.so.')[1]}, https://icu.unicode.org", "Unicode-DFS-2016")
     if android:  # the phone itself provides the encoders
-        sources = {name: sources[name] for name in ("wifi-sdr", "libusb", "ffmpeg", "zlib")}
+        sources = {name: sources[name] for name in ("waybeam-sdr", "libusb", "ffmpeg", "zlib")}
     lines = [f"VRX 5.8 Monitor {version}", f"Source code: {HOME}", "",
              "VRX is free software under the GNU General Public License, version 2 only: see GPL-2.0.txt.",
              "It comes with ABSOLUTELY NO WARRANTY.", "", "Built from these sources:", ""]
     lines += [f"{name}: {pin['git']} {pin['commit']}" for name, pin in sources.items()]
     lines += [f"Qt: https://download.qt.io/official_releases/qt/{qt_version.rsplit('.', 1)[0]}/{qt_version}/single/",
-              "", "wifi-sdr and devourer are GPL-2.0-only. The firmware of the adapter's chip belongs to Realtek: see Realtek-firmware.txt.",
+              "", "waybeam-sdr and devourer are GPL-2.0-only. The firmware of the adapter's chip belongs to Realtek: see Realtek-firmware.txt.",
               "Texts of the other licenses are in this folder."]
     (folder / "README.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

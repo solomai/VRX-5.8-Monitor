@@ -18,7 +18,7 @@ External facts that the [requirements](prd.md) and the [architecture](architectu
 
 - **The chip buffer holds less than 0.5 ms.** The host has to read data without pauses, while a thread pause on Windows can reach 15.6 ms. Hence the long USB transfer queue, the high thread priority, and a Q2 limit of 30 ms and not less.
 - **The adapter always starts in USB 2.** After switching it reappears on the bus; after PC sleep everything starts over.
-- **Stream hangs depend on the port.** wifi-sdr on one PC: 9 hangs in 240 s on one port and none on the next one.
+- **Stream hangs depend on the port.** waybeam-sdr on one PC: 9 hangs in 240 s on one port and none on the next one.
 - **No default rate is best for everyone.** PlayRX and PitScope recommend 20 MS/s for Windows, while fpv-display hangs more often at 20 than at 40. That is why there is an Auto mode (N3).
 
 ## Radio environment
@@ -74,7 +74,7 @@ Our own load: [measurements](architecture/README.md#cpu-load).
 
 ## Licenses
 
-- **GPL-2.0-only** for the whole product: that is the license of `wifi-sdr` and `devourer`.
+- **GPL-2.0-only** for the whole product: that is the license of `waybeam-sdr` and `devourer`.
 - **Incompatible with it** are GPL-3.0 and, [according to the FSF](https://www.apache.org/licenses/GPL-compatibility.html), Apache-2.0. So we do not take Aviateur code, the Qt Graphs and Qt Virtual Keyboard modules, Material Symbols icons or prebuilt FFmpeg. We build our own FFmpeg without `--enable-version3`. In the APK only AndroidX and Kotlin are under Apache-2.0; the Qt template brings them in.
 - **The Realtek firmware** is distributed unmodified together with the text of its license.
 - **H.264 patents:** FFmpeg [gives no guarantees](https://ffmpeg.org/legal.html).
@@ -100,11 +100,11 @@ What the analysis has to find out:
 
 ## Related projects
 
-All of them descend from `devourer` and `wifi-sdr`. They serve as references: apart from those two libraries, none of their code is in the project.
+All of them descend from `devourer` and `waybeam-sdr`. They serve as references: apart from those two libraries, none of their code is in the project.
 
 | Project | What it is useful for |
 |---|---|
-| [wifi-sdr](https://github.com/snokvist/wifi-sdr), [devourer](https://github.com/OpenIPC/devourer) | The chip driver we use; USB measurements in `FINDINGS.md` |
+| [waybeam-sdr](https://github.com/snokvist/waybeam-sdr), [devourer](https://github.com/OpenIPC/devourer) | The chip driver we use; USB measurements in `FINDINGS.md` |
 | [fpvDROID](https://github.com/Auburn/fpvDROID) | Android, weak signal, spectrum, HDZero |
 | [Snowcatcher](https://github.com/Astro-Pete/fpv-snowcatcher) | Speck removal, pre-recording, channel map, Windows driver |
 | [PlayRX](https://github.com/scerstt/PlayRX) | Several adapters, OBS / RTMP |

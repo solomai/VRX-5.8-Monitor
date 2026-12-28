@@ -7,7 +7,7 @@ third_party/libusb/
 third_party/libva/
 third_party/libvpl/
 third_party/nv-codec-headers/
-third_party/wifi-sdr/
+third_party/waybeam-sdr/
 third_party/x264/
 third_party/zlib/
 __pycache__/
