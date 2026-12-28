@@ -523,12 +523,20 @@
         <translation>Valoda</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filtri</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Tīrs teksts un krāsa</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Bez krāsainām apmalēm ap burtiem</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Uzlabojumi</translation>
     </message>
     <message>
         <source>Smooth lines</source>

@@ -522,12 +522,20 @@
         <translation>Taal</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filters</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Heldere tekst en kleur</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Geen gekleurde randen rond letters</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Verbeteringen</translation>
     </message>
     <message>
         <source>Smooth lines</source>

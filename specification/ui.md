@@ -15,7 +15,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 
 - **Channel** shows the name, frequency and level; tapping it opens the [map](#channel-map).
 - **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
-- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
+- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, recording quality and diagnostics open in the same panel. On every page a line separates the groups. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
 - **Narrow or vertical window:** the control bar has two rows.
 - **Full screen:** the controls appear for 3 s on mouse movement or touch. The indicators sit on the black bars next to the picture; if there are no bars, only the recording counter and warnings remain, as a badge at the bottom. The “Indicators” switch hides everything except warnings.
 
@@ -71,18 +71,19 @@ How the mode interacts with the channel, the map and recording: [session](archit
 
 Labels describe the result, not the algorithm.
 
-| Label | Field in `core.h` |
-|---|---|
-| Clean text and color | `comb` |
-| Smooth lines | `smooth_lines` |
-| Noise reduction | `noise_filter`, unavailable without `comb` |
-| Remove specks | `sparkles` |
-| Weak signal | `weak_signal`, the most expensive for the CPU |
-| Hide glitches | `hold_torn` |
-| No break in motion | `whole_fields`, 10 ms of latency |
-| Automatic levels | `auto_levels` |
+Three groups with a heading each, a line between them. Filters take out what does not belong in the picture, enhancements make a good picture look better, reception sets up the receiver.
 
-Gain, receivers and stream rate are in the same place.
+| Group | Label | Field in `core.h` |
+|---|---|---|
+| Filters | Clean text and color | `comb` |
+| | Noise reduction | `noise_filter`, unavailable without `comb`, so it comes right after it |
+| | Remove specks | `sparkles` |
+| | Weak signal | `weak_signal`, the most expensive for the CPU |
+| | Hide glitches | `hold_torn` |
+| Enhancements | Smooth lines | `smooth_lines` |
+| | No break in motion | `whole_fields`, 10 ms of latency |
+| | Automatic levels | `auto_levels` |
+| Reception | Gain, receivers, stream rate | |
 
 ## States without a picture
 

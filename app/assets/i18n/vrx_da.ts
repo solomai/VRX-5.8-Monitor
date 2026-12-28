@@ -522,12 +522,20 @@
         <translation>Sprog</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filtre</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Ren tekst og farve</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Ingen farvede kanter omkring bogstaver</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Forbedringer</translation>
     </message>
     <message>
         <source>Smooth lines</source>

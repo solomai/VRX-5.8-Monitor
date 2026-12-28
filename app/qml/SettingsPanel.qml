@@ -13,6 +13,7 @@ Rectangle {
         return parts.slice(-2).join(" / ")
     }
     function place(folder) { return short(Host.folderName(folder)) }   // the name on the disk: it does not depend on the app language
+    component Line: Rectangle { Layout.fillWidth: true; Layout.topMargin: 8; Layout.bottomMargin: 8; implicitHeight: 1; color: Theme.line }
     MouseArea { anchors.fill: parent }
 
     Item {
@@ -63,7 +64,7 @@ Rectangle {
         ColumnLayout {
             spacing: 0
             RowLayout {
-                Head { text: qsTr("Picture"); Layout.fillWidth: true; Layout.topMargin: 0 }
+                Head { text: qsTr("Picture"); Layout.fillWidth: true }
                 Btn { quiet: true; text: qsTr("Reset"); ink: Theme.accent; implicitHeight: 32; Layout.rightMargin: -14; font.pixelSize: Theme.small; onClicked: Store.resetPicture() }
             }
             SetRow { title: qsTr("Format"); Segmented { implicitWidth: 130; options: ["4:3", "16:9"]; current: Store.wide ? 1 : 0; onChosen: i => Store.wide = i === 1 } }
@@ -73,6 +74,7 @@ Rectangle {
             LinkRow { text: qsTr("Decoder"); onClicked: Store.page = "decoder" }
             SetRow { title: qsTr("Indicators"); help: qsTr("In full screen, on the black bars"); Toggle { checked: Store.indicators; onToggled: Store.indicators = checked } }
 
+            Line {}
             Head { text: qsTr("Recording") }
             LinkRow { text: qsTr("Quality"); value: [qsTr("High"), qsTr("Medium"), qsTr("Low")][Store.quality]; onClicked: Store.page = "quality" }
             SetRow {
@@ -83,12 +85,14 @@ Rectangle {
             LinkRow { enabled: Host.folders; text: qsTr("Video"); value: panel.place(Store.recorder.video); onClicked: folders.pick(true) }
             LinkRow { enabled: Host.folders; text: qsTr("Screenshots"); value: panel.place(Store.recorder.shots); onClicked: folders.pick(false) }
 
+            Line {}
             Head { text: qsTr("Reception") }
             SetRow { title: qsTr("Auto search every, s") }
             Segmented { Layout.fillWidth: true; Layout.topMargin: -4; options: Store.intervals; current: Store.intervals.indexOf(Store.interval); onChosen: i => Store.interval = Store.intervals[i] }
             Label { visible: Store.interval <= 5; Layout.fillWidth: true; Layout.topMargin: 8; wrapMode: Text.Wrap; font.pixelSize: Theme.small; color: Theme.warn; text: qsTr("The picture will pause often") }
             SetRow { visible: Host.sound; Layout.topMargin: 6; title: qsTr("Warning sound"); help: qsTr("Beeps when reception is weak"); Toggle { checked: Store.weakSound; onToggled: Store.weakSound = checked } }
 
+            Line {}
             Head { text: qsTr("Adapter") }
             SetRow {
                 title: Store.receiving ? qsTr("USB 3 · all good") : Store.adapterProblem ? qsTr("Not ready") : qsTr("Starting")
@@ -104,8 +108,10 @@ Rectangle {
             }
             LinkRow { text: qsTr("Diagnostics"); onClicked: Store.page = "diagnostics" }
 
-            Loader { Layout.fillWidth: true; visible: active; active: Host.devPanel.toString() !== ""; source: Host.devPanel }
+            Line { visible: dev.active }
+            Loader { id: dev; Layout.fillWidth: true; visible: active; active: Host.devPanel.toString() !== ""; source: Host.devPanel }
 
+            Line {}
             Head { text: qsTr("Language") }
             Choice {
                 Layout.fillWidth: true; Layout.topMargin: 4
@@ -113,7 +119,7 @@ Rectangle {
                 onChosen: i => Host.language = Host.languages[i].code
             }
 
-            Rectangle { Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 12; implicitHeight: 1; color: Theme.line }
+            Line { Layout.topMargin: 24; Layout.bottomMargin: 12 }
             Repeater {   // "0.1.0 (fcae7c9, modified)": the number, below it the commit. A release has only the number
                 model: ("VRX 5.8 Monitor " + Application.version).replace(")", "").split(" (")
                 Label { required property string modelData; required property int index; Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; font.pixelSize: index ? 13 : 15; color: Theme.muted; text: modelData }
@@ -130,15 +136,19 @@ Rectangle {
                 property string key
                 Toggle { enabled: !opt.dim; checked: Store[opt.key]; onToggled: Store[opt.key] = checked }
             }
+            Head { text: qsTr("Filters") }
             Opt { key: "comb"; title: qsTr("Clean text and color"); help: qsTr("No colored fringes around letters") }
-            Opt { key: "smoothLines"; title: qsTr("Smooth lines"); help: qsTr("Even diagonals without steps") }
             Opt { key: "denoise"; title: qsTr("Noise reduction"); help: Store.comb ? qsTr("Less grain and fewer color blotches") : qsTr("Needs clean text and color"); dim: !Store.comb }
             Opt { key: "sparkle"; title: qsTr("Remove specks"); help: qsTr("Paints over white and black specks of a weak signal") }
             Opt { key: "carrier"; title: qsTr("Weak signal"); help: qsTr("Pulls outlines out of the noise, loads the processor") }
             Opt { key: "holdTorn"; title: qsTr("Hide glitches"); help: qsTr("A broken line is restored from the lines around it") }
+            Line {}
+            Head { text: qsTr("Enhancements") }
+            Opt { key: "smoothLines"; title: qsTr("Smooth lines"); help: qsTr("Even diagonals without steps") }
             Opt { key: "wholeFields"; title: qsTr("No break in motion"); help: qsTr("The picture is shown whole, 10 ms later") }
             Opt { key: "autoLevels"; title: qsTr("Automatic levels"); help: qsTr("More contrast from a dull camera") }
-            Item { implicitHeight: 12 }
+            Line {}
+            Head { text: qsTr("Reception") }
             SetRow {
                 title: qsTr("Gain"); help: Store.manualGain ? qsTr("%1 dB").arg(Math.round(Store.gain)) : ""
                 Segmented {
@@ -200,7 +210,7 @@ Rectangle {
                                                   3: ["triangle-alert", Theme.warn, qsTr("The port loses a little data"), qsTr("Short glitches are possible. Another USB 3 port may be better")],
                                                   4: ["triangle-alert", Theme.warn, qsTr("The port is not good enough"), qsTr("Try another USB 3 port without a hub")] })[Core.usb]
                 id: usb
-                Head { text: qsTr("USB check"); Layout.topMargin: 0 }
+                Head { text: qsTr("USB check") }
                 Label { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; color: Theme.muted; text: qsTr("Takes about 20 s and tells whether this port is good enough"); lineHeight: 1.3 }
                 Btn { visible: Core.usb !== 1; enabled: Store.receiving && Core.scan === ""; Layout.fillWidth: true; Layout.topMargin: 12; text: qsTr("Check the port"); onClicked: Core.checkUsb() }
                 Rectangle {
@@ -210,7 +220,8 @@ Rectangle {
                 Row { visible: !!usb.verdict; Layout.topMargin: 12; spacing: 8; Glyph { icon: usb.verdict ? usb.verdict[0] : ""; color: usb.verdict ? usb.verdict[1] : Theme.muted } Label { text: usb.verdict ? usb.verdict[2] : ""; anchors.verticalCenter: parent.verticalCenter } }
                 Label { visible: !!usb.verdict && text !== ""; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; font.pixelSize: Theme.small; color: Theme.muted; text: usb.verdict ? usb.verdict[3] : "" }
             }
-            Head { text: qsTr("Right now"); Layout.topMargin: 18 }
+            Line { Layout.topMargin: 16 }
+            Head { text: qsTr("Right now") }
             component Fact: SetRow { id: fact; property string value; implicitHeight: 32; Label { digits: true; text: fact.value; font.weight: Font.DemiBold } }
             Fact { title: qsTr("Level above noise"); value: Store.live ? d.number(Core.snr, 0) + " dB" : "–" }
             Fact { title: qsTr("Standard"); value: Core.standard || "–" }
@@ -223,6 +234,7 @@ Rectangle {
             Fact { title: qsTr("Processor losses"); value: d.number(Core.cpuLoss, 1) + " %" }
             Fact { title: qsTr("Recording encoder"); value: Core.encoder || "–" }
             Fact { title: qsTr("Frames missing from the recording"); value: Core.recordLost }
+            Line {}
             Head { text: qsTr("Log") }
             Label { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; color: Theme.muted; text: qsTr("One file without personal data, for when something goes wrong") }
             Btn { Layout.fillWidth: true; Layout.topMargin: 12; glyph: "file-down"; text: Host.dialogs ? qsTr("Save the log") : qsTr("Share the log"); onClicked: Host.dialogs ? logs.item.ask() : Store.shareLog() }

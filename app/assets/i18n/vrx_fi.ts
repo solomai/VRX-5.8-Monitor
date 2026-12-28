@@ -522,12 +522,20 @@
         <translation>Kieli</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Suodattimet</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Selkeä teksti ja väri</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Ei värillisiä reunoja kirjainten ympärillä</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Parannukset</translation>
     </message>
     <message>
         <source>Smooth lines</source>

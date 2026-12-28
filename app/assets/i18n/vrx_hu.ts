@@ -521,12 +521,20 @@
         <translation>Nyelv</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Szűrők</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Tiszta szöveg és szín</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Nincsenek színes szegélyek a betűk körül</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Képjavítás</translation>
     </message>
     <message>
         <source>Smooth lines</source>

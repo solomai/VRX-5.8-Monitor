@@ -522,12 +522,20 @@
         <translation>Language</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filters</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Clean text and color</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>No colored fringes around letters</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Enhancements</translation>
     </message>
     <message>
         <source>Smooth lines</source>

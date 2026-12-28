@@ -522,12 +522,20 @@
         <translation>Γλώσσα</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Φίλτρα</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Καθαρό κείμενο και χρώμα</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Χωρίς χρωματιστά περιγράμματα γύρω από τα γράμματα</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Βελτιώσεις</translation>
     </message>
     <message>
         <source>Smooth lines</source>

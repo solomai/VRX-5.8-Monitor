@@ -523,12 +523,20 @@
         <translation>Kalba</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filtrai</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Švarus tekstas ir spalvos</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Be spalvotų apvadų aplink raides</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Patobulinimai</translation>
     </message>
     <message>
         <source>Smooth lines</source>

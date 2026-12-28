@@ -523,12 +523,20 @@
         <translation>Jazyk</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Filtre</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Čistý text a farby</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Bez farebných okrajov okolo písmen</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Vylepšenia</translation>
     </message>
     <message>
         <source>Smooth lines</source>

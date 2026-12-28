@@ -522,12 +522,20 @@
         <translation>Език</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Филтри</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Чист текст и цвят</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Без цветни ивици около буквите</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Подобрения</translation>
     </message>
     <message>
         <source>Smooth lines</source>

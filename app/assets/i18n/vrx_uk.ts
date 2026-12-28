@@ -523,12 +523,20 @@
         <translation>Мова</translation>
     </message>
     <message>
+        <source>Filters</source>
+        <translation>Фільтри</translation>
+    </message>
+    <message>
         <source>Clean text and color</source>
         <translation>Чистий текст і колір</translation>
     </message>
     <message>
         <source>No colored fringes around letters</source>
         <translation>Без кольорових облямівок біля літер</translation>
+    </message>
+    <message>
+        <source>Enhancements</source>
+        <translation>Покращення</translation>
     </message>
     <message>
         <source>Smooth lines</source>
