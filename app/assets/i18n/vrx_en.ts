@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>loss %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Indicators</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>In full screen, on the black bars</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Recording</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Noise reduction</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>On</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Less grain and fewer color blotches</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Stream rate</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Show on screen</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Next to the picture</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Next to the picture, key I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Channel</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Name and frequency</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signal level</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Bars and dB above the noise</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL or NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Stream</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Frames shown per second</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>From the adapter to the screen, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Over the last second, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

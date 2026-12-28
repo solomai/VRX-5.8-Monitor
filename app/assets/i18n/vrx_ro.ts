@@ -142,6 +142,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>pierderi %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -431,10 +438,6 @@
         <translation>Indicatori</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Pe ecran complet, pe benzile negre</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Înregistrare</translation>
     </message>
@@ -551,6 +554,10 @@
         <translation>Reducerea zgomotului</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Da</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Mai puțină granulație și mai puține pete de culoare</translation>
     </message>
@@ -621,6 +628,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Viteza fluxului</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Afișare pe ecran</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Lângă imagine</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Lângă imagine, tasta I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Semnal</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Canal</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Nume și frecvență</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Nivelul semnalului</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Bare și dB peste zgomot</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL sau NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Flux</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Cadre afișate pe secundă</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>De la adaptor la ecran, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>În ultima secundă, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

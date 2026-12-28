@@ -53,6 +53,7 @@ class CoreBridge : public QObject {
     Q_PROPERTY(QString encoder READ encoder NOTIFY changed)       // "": still being checked, or no recording
     Q_PROPERTY(int recordSeconds READ recordSeconds NOTIFY counted)  // including the pre-record
     // Metrics: 4 times a second
+    Q_PROPERTY(double fieldRate READ fieldRate NOTIFY measured)  // fields per second
     Q_PROPERTY(double snr READ snr NOTIFY measured)              // dB
     Q_PROPERTY(double sampleRate READ sampleRate NOTIFY measured)  // MS/s
     Q_PROPERTY(double gain READ gain NOTIFY measured)            // dB, < 0: unknown
@@ -93,6 +94,7 @@ public:
     QString standard() const;
     int frameWidth() const { return int(state_.width); }
     int frameHeight() const { return int(state_.height); }
+    double fieldRate() const { return state_.field_rate; }
     double snr() const { return state_.snr_db; }
     double sampleRate() const { return state_.sample_rate / 1e6; }
     double gain() const { return state_.gain_db; }

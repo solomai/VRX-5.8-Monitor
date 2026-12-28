@@ -140,6 +140,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>veszteség %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -429,10 +436,6 @@
         <translation>Kijelzések</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Teljes képernyőn, a fekete sávokon</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Felvétel</translation>
     </message>
@@ -549,6 +552,10 @@
         <translation>Zajcsökkentés</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Be</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Kevesebb szemcse és színes folt</translation>
     </message>
@@ -619,6 +626,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Adatfolyam sebessége</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Megjelenítés a képernyőn</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>A kép mellett</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>A kép mellett, I billentyű</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Jel</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Csatorna</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Név és frekvencia</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Jelszint</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Sávok és dB a zaj felett</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL vagy NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Adatfolyam</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Megjelenített képkockák másodpercenként</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Az adaptertől a képernyőig, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Az utolsó másodpercben, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

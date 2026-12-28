@@ -142,6 +142,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>zudumi %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -431,10 +438,6 @@
         <translation>Rādītāji</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Pilnekrānā, uz melnajām joslām</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Ierakstīšana</translation>
     </message>
@@ -551,6 +554,10 @@
         <translation>Trokšņu mazināšana</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Iesl.</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Mazāk graudu un krāsu plankumu</translation>
     </message>
@@ -621,6 +628,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Plūsmas ātrums</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Rādīt ekrānā</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Blakus attēlam</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Blakus attēlam, taustiņš I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signāls</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanāls</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Nosaukums un frekvence</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signāla līmenis</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Joslas un dB virs trokšņa</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL vai NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Plūsma</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Parādītie kadri sekundē</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>No adaptera līdz ekrānam, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Pēdējā sekundē, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

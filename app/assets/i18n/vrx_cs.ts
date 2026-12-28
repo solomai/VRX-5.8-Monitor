@@ -142,6 +142,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>ztráty %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -431,10 +438,6 @@
         <translation>Ukazatele</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Na celé obrazovce, na černých pruzích</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Nahrávání</translation>
     </message>
@@ -551,6 +554,10 @@
         <translation>Potlačení šumu</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Zap.</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Méně zrnění a barevných skvrn</translation>
     </message>
@@ -621,6 +628,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Rychlost toku</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Zobrazit na obrazovce</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Vedle obrazu</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Vedle obrazu, klávesa I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signál</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanál</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Název a frekvence</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Úroveň signálu</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Čárky a dB nad šumem</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL nebo NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Tok</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Zobrazené snímky za sekundu</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Od adaptéru po obrazovku, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Za poslední sekundu, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

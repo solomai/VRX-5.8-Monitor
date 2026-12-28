@@ -141,6 +141,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>απώλειες %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -430,10 +437,6 @@
         <translation>Ενδείξεις</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Σε πλήρη οθόνη, στις μαύρες λωρίδες</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Εγγραφή</translation>
     </message>
@@ -550,6 +553,10 @@
         <translation>Μείωση θορύβου</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Ναι</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Λιγότερος κόκκος και λιγότερες κηλίδες χρώματος</translation>
     </message>
@@ -620,6 +627,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Ρυθμός ροής</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Εμφάνιση στην οθόνη</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Δίπλα στην εικόνα</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Δίπλα στην εικόνα, πλήκτρο I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Σήμα</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Κανάλι</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Όνομα και συχνότητα</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Στάθμη σήματος</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Μπάρες και dB πάνω από τον θόρυβο</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL ή NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Ροή</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Καρέ που εμφανίζονται ανά δευτερόλεπτο</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Από τον προσαρμογέα ως την οθόνη, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Στο τελευταίο δευτερόλεπτο, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

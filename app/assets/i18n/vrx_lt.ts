@@ -142,6 +142,13 @@
     </message>
 </context>
 <context>
+    <name>Indicators</name>
+    <message>
+        <source>loss %1 %</source>
+        <translation>nuostoliai %1 %</translation>
+    </message>
+</context>
+<context>
     <name>Legend</name>
     <message>
         <source>video</source>
@@ -431,10 +438,6 @@
         <translation>Rodikliai</translation>
     </message>
     <message>
-        <source>In full screen, on the black bars</source>
-        <translation>Visame ekrane, ant juodų juostų</translation>
-    </message>
-    <message>
         <source>Recording</source>
         <translation>Įrašymas</translation>
     </message>
@@ -551,6 +554,10 @@
         <translation>Triukšmo mažinimas</translation>
     </message>
     <message>
+        <source>On</source>
+        <translation>Taip</translation>
+    </message>
+    <message>
         <source>Less grain and fewer color blotches</source>
         <translation>Mažiau grūdėtumo ir spalvotų dėmių</translation>
     </message>
@@ -621,6 +628,58 @@
     <message>
         <source>Stream rate</source>
         <translation>Srauto sparta</translation>
+    </message>
+    <message>
+        <source>Show on screen</source>
+        <translation>Rodyti ekrane</translation>
+    </message>
+    <message>
+        <source>Next to the picture</source>
+        <translation>Šalia vaizdo</translation>
+    </message>
+    <message>
+        <source>Next to the picture, key I</source>
+        <translation>Šalia vaizdo, klavišas I</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signalas</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanalas</translation>
+    </message>
+    <message>
+        <source>Name and frequency</source>
+        <translation>Pavadinimas ir dažnis</translation>
+    </message>
+    <message>
+        <source>Signal level</source>
+        <translation>Signalo lygis</translation>
+    </message>
+    <message>
+        <source>Bars and dB above the noise</source>
+        <translation>Juostelės ir dB virš triukšmo</translation>
+    </message>
+    <message>
+        <source>PAL or NTSC</source>
+        <translation>PAL arba NTSC</translation>
+    </message>
+    <message>
+        <source>Stream</source>
+        <translation>Srautas</translation>
+    </message>
+    <message>
+        <source>Frames shown per second</source>
+        <translation>Rodomi kadrai per sekundę</translation>
+    </message>
+    <message>
+        <source>From the adapter to the screen, ms</source>
+        <translation>Nuo adapterio iki ekrano, ms</translation>
+    </message>
+    <message>
+        <source>Over the last second, %</source>
+        <translation>Per paskutinę sekundę, %</translation>
     </message>
     <message>
         <source>%1 Mb/s · ~%2 GB per hour</source>

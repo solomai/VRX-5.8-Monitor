@@ -60,7 +60,7 @@ Window {
             const map = view => Store.mapOpen && Store.mapView === view ? Store.back() : Store.openMap(view)
             const act = { F: () => Store.fullscreen = !Store.fullscreen, A: () => Store.toggleSearch(),
                           C: () => map(0), G: () => map(1),
-                          R: () => Store.toggleRecord(), S: () => Store.shot() }[Host.letter(e.nativeScanCode)]
+                          I: () => Store.indicators = !Store.indicators, R: () => Store.toggleRecord(), S: () => Store.shot() }[Host.letter(e.nativeScanCode)]
             if (e.key === Qt.Key_F11) Store.fullscreen = !Store.fullscreen
             else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Back && (Store.mapOpen || Store.panel || Store.fullscreen)) Store.back()
             else if (e.key === Qt.Key_Up) Store.step(-1)
@@ -76,7 +76,7 @@ Window {
             id: pic
             visible: Store.hasPicture
             width: parent.width - (app.side ? app.panelWidth : 0)
-            height: app.tall && Store.panel ? Math.round(width * 3 / 4) : parent.height - app.barSpace - strip.height
+            height: app.tall && Store.panel ? Math.round(width * 3 / 4) + (Store.wide ? 0 : lineHeight) : parent.height - app.barSpace - strip.height
         }
         Item {
             anchors.fill: pic
