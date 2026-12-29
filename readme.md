@@ -55,6 +55,8 @@ You need Windows 10 (1809 or newer) or 11, a 4th generation or newer Intel Core 
 
 **The adapter no longer works as Wi-Fi.** To bring Wi-Fi back, uninstall VRX in Settings → Apps. Your settings and recordings stay.
 
+<img src="specification/assets/windows-settings.png" width="640" alt="VRX 5.8 Monitor on Windows: the settings are open, no signal on R8">
+
 ## Installing on Ubuntu
 
 You need Ubuntu 24.04 or newer, a 4th generation or newer Intel Core or an AMD Ryzen (any x64 processor with AVX2 will do), and a USB 3 port.
@@ -70,9 +72,16 @@ You need Ubuntu 24.04 or newer, a 4th generation or newer Intel Core or an AMD R
 
 **The adapter no longer works as Wi-Fi,** other Wi-Fi adapters are not affected. To bring Wi-Fi back, run `sudo apt remove vrx`. Your settings and recordings stay.
 
+<img src="specification/assets/ubuntu-channel-map.png" width="640" alt="VRX 5.8 Monitor on Ubuntu: the channel map with a transmitter on R8 and Wi-Fi networks">
+
+
 ## Installing on Android
 
-You need Android 9 or newer, a 64-bit ARM device with USB 3, and a USB-C converter that also supports USB 3.
+You need Android 9 or newer and a 64-bit ARM device with USB 3.
+
+**If the phone has USB-C and the adapter has a USB-A plug,** connect them with a USB-A to USB-C converter. It must support USB 3.x: many converters carry only USB 2, and VRX receives no video through them.
+
+<img src="specification/assets/android-adapter.jpg" width="480" alt="A Wi-Fi adapter with a USB-A plug connected to a phone through a USB-A to USB-C converter, VRX shows the spectrum">
 
 1. On the device, download [`vrx-5.8-monitor-android-arm64.apk`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) and open it. Android may ask you to allow installation from this source.
 2. Plug in the adapter, allow access to it and start VRX 5.8 Monitor.
