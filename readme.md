@@ -25,6 +25,7 @@ Stack: C++20, Qt 6 Quick.
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
 - [Development environment and build](#development-environment-and-build)
+- [Releases](#releases)
 - [Documentation](#documentation)
 - [License and third-party code](#license-and-third-party-code)
 
@@ -201,6 +202,12 @@ gdb --args .build/ubuntu-debug/app/vrx --sim
 | `computer` | CPU, GPU and encoder speed | The development version: `dev.py build` |
 | `adapter` | Driver or access, USB 3 port, losses | VRX, the adapter |
 | `picture` | Reception, latency, losses | VRX, the adapter, a powered VTX |
+
+## Releases
+
+The [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page holds only the latest version. GitHub Actions builds the packages from scratch and publishes them only if the tests pass and every package is built.
+
+A new release: Actions → Release → Run workflow → `patch`, `minor` or `major`. `build-only` checks the build and publishes nothing. Details: [Release](specification/architecture/README.md#release).
 
 ## Documentation
 
