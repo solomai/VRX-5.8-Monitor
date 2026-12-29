@@ -494,9 +494,24 @@ TEST("fades: on the edge of reception the picture moves, without a transmitter t
         return rows;
     };
     within("the edge of reception, 10 fields: rows drawn less than twice, %", 100 - drawn({.hold_torn = 1, .sparkles = 1}, 16, -2.5, 120, {}, 2) / 5.76, 2);
+    within("weak signal, -9 dB, 10 fields: rows drawn less than twice, %", 100 - drawn({.hold_torn = 1, .weak_signal = 1}, 20, -9, 200, {}, 2) / 5.76, 2);
     const auto off = [](int field, int half) { return field > 4 || (field == 4 && half >= 100); };
     for (const bool weak : {false, true})
         within(weak ? "weak signal, the transmitter is off: rows of snow" : "the transmitter is off: rows of snow", drawn({.hold_torn = 1, .weak_signal = weak}, 12, 20, 84, off, 1), 4);
+}
+
+TEST("fades: noise is not taken for a weak signal, the picture stays in place") {
+    const Scene truth = [](int row, double x) { return Ire{(row / 48 + static_cast<int>(x / 120)) % 2 ? 70.f : 30.f}; };  // a jump is visible both ways
+    const Camera camera(2, false, [&](int, int row, double x) { return truth(row, x); });
+    // No carrier for an eighth of the time, 2.6 ms at once, each time in another place. When it hides the vertical sync, some fields are lost anyway
+    const auto fade = [](int field, int half) { return field >= 3 && Noise(static_cast<uint64_t>(field * 1000 + half / 80)).next() % 8 == 0; };
+    int fields = 0, spoiled = 0;
+    const auto look = [&, next = 100.](const Frame &f, double ms) mutable {  // once per field
+        if (ms < next) return;
+        spoiled += f.error(truth, 20, 556) > 30, fields++, next += 20;
+    };
+    camera.receive({.hold_torn = 1, .weak_signal = 1, .sparkles = 1}, 200, 30, {.faded = fade, .watch = look});
+    within("a strong signal in fades: spoiled fields, %", 100. * spoiled / fields, 14);
 }
 
 TEST("fades: the high-pass filter of the receiver does not hide them") {

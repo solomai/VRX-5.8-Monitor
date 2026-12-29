@@ -81,7 +81,7 @@ void Decoder::decode(const float *mhz, size_t count, const std::vector<uint8_t> 
 void Decoder::search() {
     if (samples_.end() - searched_ < kSearchEvery) return;
     searched_ = samples_.end();
-    const auto found = search_.find();
+    const auto found = search_.find(++searches_ % 4 == 0);
     if (!found) return;
     if (standard_ == found->standard) {  // whether this is the same sync we are already tracking
         const double off = std::remainder(found->at - tracker_.at(), tracker_.period());

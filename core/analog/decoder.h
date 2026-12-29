@@ -56,6 +56,7 @@ private:
     Samples samples_;
     LineSearch search_;
     int64_t searched_ = 0;
+    uint32_t searches_ = 0;
     const Standard *standard_ = nullptr;
     LineTracker tracker_;
     FieldTracker field_;

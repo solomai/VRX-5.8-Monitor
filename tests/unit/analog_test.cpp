@@ -7,6 +7,7 @@
 #include <memory>
 #include <numbers>
 #include <random>
+#include <thread>
 #include <vector>
 
 #include "analog/colour.h"
@@ -256,6 +257,35 @@ TEST("a line corrected right after a gap: the decoder does not read outside the 
                 }
     CHECK(outside == 0);
     CHECK(lost == 0);  // an ordinary correction does not cost a line
+}
+
+TEST("the line rate drifts away from the standard: the decoder does not follow it without end") {
+    // The checks of the buffer count on lines of about the usual length: when they got a quarter shorter, it was read past the end
+    std::array<double, 2> followed{};  // how far, %
+    std::array<bool, 2> found{};
+    const auto drift = [&](size_t n) {
+        Hints hints;
+        const auto decoder = std::make_unique<Decoder>([](const Decoder::Rows &) {}, hints);
+        std::vector<float> video(4096);
+        double length = 1280, at = 0;
+        while (std::fabs(length - 1280) < 64) {  // 5 %
+            for (float &v : video) {
+                v = at < 94 ? -4.f : -1.6f;
+                if (++at >= length) at -= length, length += n ? 0.0002 : -0.0002;  // faster than this it is lost by itself
+            }
+            decoder->decode(video.data(), video.size(), {}, 0, false);
+            const auto s = decoder->stats();
+            if (!s.standard) continue;
+            found[n] = found[n] || (s.standard == &kPal && s.sync_snr > 20);
+            followed[n] = std::max(followed[n], 100 * std::fabs(s.line_us / s.standard->line_us - 1));
+        }
+    };
+    std::thread longer(drift, 1);
+    drift(0);
+    longer.join();
+    CHECK(found[0] && found[1]);
+    within("lines get shorter: followed this far, %", followed[0], 4);
+    within("lines get longer: followed this far, %", followed[1], 4);
 }
 
 TEST("losses: lines stay in place, the picture is whole") {

@@ -121,9 +121,10 @@ std::optional<LineSearch::Found> LineSearch::fold(const Standard &s, int lines) 
     return f;
 }
 
-std::optional<LineSearch::Found> LineSearch::find() const {
+std::optional<LineSearch::Found> LineSearch::find(bool weak) const {
     // A strong signal is visible after 48 lines (3 ms), a weak one after 200 (13 ms)
     for (const int lines : {48, 200}) {
+        if (lines > 48 && !weak) break;
         const auto ntsc = fold(kNtsc, lines), pal = fold(kPal, lines);
         const auto &best = !pal || (ntsc && ntsc->sureness > pal->sureness) ? ntsc : pal;
         if (best && best->sureness > kSure) return best;
@@ -134,7 +135,7 @@ std::optional<LineSearch::Found> LineSearch::find() const {
 void LineTracker::start(const LineSearch::Found &f) {
     // The last line that started at the found place; decode will catch up with the next ones
     at_ = f.at;
-    period_ = f.standard->line_us * kVideoMhz;
+    period_ = usual_ = f.standard->line_us * kVideoMhz;
     p_at_ = 16, p_both_ = 0, p_period_ = 0.02;
     error_ = 4;
     tip_ = f.tip, blank_ = f.blank;
@@ -201,7 +202,7 @@ bool LineTracker::measure(const Samples &samples, bool plain, bool faded) {
     error_ += 0.03 * (std::clamp(used * used - p_at_, 0.002, 60.0) - error_);
     const double gain = p_at_ / expected, gain_period = p_both_ / expected;
     at_ += gain * used;
-    period_ += gain_period * used;
+    period_ = std::clamp(period_ + gain_period * used, 0.98 * usual_, 1.02 * usual_);  // the checks of the buffer count on it
     p_period_ -= gain_period * p_both_;
     p_both_ -= gain * p_both_;
     p_at_ -= gain * p_at_;
