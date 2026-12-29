@@ -70,7 +70,7 @@ Rectangle {
     }
     component FullButton: Btn {
         quiet: true; glyph: Store.fullscreen ? "minimize" : "maximize"
-        tip: Store.fullscreen ? qsTr("Exit full screen (Esc)") : qsTr("Full screen (F11)")
+        tip: Store.fullscreen ? qsTr("Exit full screen (Esc)") : qsTr("Full screen (F11)").replace("F11", Qt.platform.os === "osx" ? "F" : "F11")   // macOS itself takes F11
         onClicked: Store.fullscreen = !Store.fullscreen
     }
     component SetButton: Btn {

@@ -4,7 +4,7 @@ name: Tests
 
 on:
   push:
-    branches: ["**", "!macos"]   # a tag starts the Release workflow, it runs the same tests
+    branches: ["**"]   # a tag starts the Release workflow, it runs the same tests
     paths-ignore: ["**.md", "specification/**"]
 
 permissions:
