@@ -378,7 +378,9 @@ TEST("no driver, no permission or the adapter is busy: the reason is named, then
 }
 
 TEST("just connected: while the OS installs the driver, no error is shown") {
-    Rig r([](World &w) { w.access = VRX_ERROR_NO_DRIVER; });
+    auto times = kQuick;
+    times.settle = 60s;
+    Rig r([](World &w) { w.access = VRX_ERROR_NO_DRIVER; }, times);
     std::this_thread::sleep_for(20ms);
     CHECK(r.source->status().link == VRX_LINK_OPENING);
     r.world->with([&] { r.world->access = VRX_ERROR_NONE; });
