@@ -188,12 +188,12 @@
         <translation>Свържете адаптера</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Свържете адаптера RTL8812BU към телефона. Телефонът и преходникът към USB-C трябва да поддържат USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Свържете адаптера RTL8812BU/8822B към телефона. Телефонът и преходникът към USB-C трябва да поддържат USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Свържете адаптера RTL8812BU към порт USB 3: той е син или е означен със SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Свържете адаптера RTL8812BU/8822B към порт USB 3: той е син или е означен със SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Инсталиране</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>След инсталирането адаптерите RTL8812BU на този компютър вече няма да работят като Wi-Fi</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>След инсталирането адаптерите RTL8812BU/8822B на този компютър вече няма да работят като Wi-Fi</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Разрешаване</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>След разрешаването адаптерите RTL8812BU на този компютър вече няма да работят като Wi-Fi. Системата ще поиска паролата еднократно</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>След разрешаването адаптерите RTL8812BU/8822B на този компютър вече няма да работят като Wi-Fi. Системата ще поиска паролата еднократно</translation>
     </message>
     <message>
         <source>Waiting…</source>

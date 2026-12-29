@@ -35,7 +35,7 @@ const char *const kUsage =
     "  vrx-cli sim  [options]                synthetic transmitter: --pal, --snr dB, --offset MHz, --muted (default NTSC, 30 dB)\n"
 #endif
     "  vrx-cli file FILE [options]           IQ recording: .cs16 or .u64 with .json next to it\n"
-    "  vrx-cli adapter CHANNEL [options]     RTL8812BU: R1..R8, F, A, B, E, L or a frequency in MHz\n"
+    "  vrx-cli adapter CHANNEL [options]     RTL8812BU/8822B: R1..R8, F, A, B, E, L or a frequency in MHz\n"
     "  vrx-cli scan " ADAPTER " [options]    scan all channels\n"
     "  vrx-cli search " ADAPTER " [options]  look for the strongest transmitter, as on the first run, then auto search\n\n"
     "  --seconds N    how long to run (default 5)\n"
@@ -112,7 +112,7 @@ const char *link_text(const vrx_state &s) {
     switch (s.error) {
     case VRX_ERROR_FILE_OPEN: return "the file or its .json does not open";
     case VRX_ERROR_FILE_FORMAT: return "unknown recording format";
-    case VRX_ERROR_NO_ADAPTER: return "RTL8812BU adapter is not connected";
+    case VRX_ERROR_NO_ADAPTER: return "RTL8812BU/8822B adapter is not connected";
     case VRX_ERROR_NO_DRIVER: return "the adapter is there, but without the WinUSB driver";
     case VRX_ERROR_NO_ACCESS: return "no permission for the adapter";
     case VRX_ERROR_BUSY: return "the adapter is busy with another program";

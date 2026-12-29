@@ -1,6 +1,6 @@
 # Business Requirements Document
 
-Product: a 5.8 GHz video receiver (VRX) based on the RTL8812BU USB adapter (TP-Link Archer T3U Plus).
+Product: a 5.8 GHz video receiver (VRX) based on the RTL8812BU/8822B USB adapter (TP-Link Archer T3U Plus).
 
 ## How to read the requirements
 

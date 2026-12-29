@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-A receiver app (VRX) for analog 5.8 GHz FPV video based on the RTL8812BU USB adapter.
+A receiver app (VRX) for analog 5.8 GHz FPV video based on the RTL8812BU/8822B USB adapter.
 
 Source of requirements: [brd.md](brd.md). How it is built: [architecture](architecture/README.md). Look and behavior: [UI](ui.md). External facts: [constraints](constraints.md).
 
@@ -28,7 +28,7 @@ Terms: **FPV** – flying by the picture from the drone's camera; **VTX** – th
 | **Potential** (accounted for in the architecture) | macOS; Raspberry Pi 5 |
 | **Out of scope** | Other digital systems (DJI, Walksnail, OpenIPC); transmitting; using the adapter as Wi-Fi during reception; automatic recording on signal; Raspberry Pi 4 |
 
-Other RTL8812BU adapters have the same chip and will probably work, but release 1 is tested only on the T3U Plus.
+Other RTL8812BU/8822B adapters have the same chip. The ones [listed in the readme](../readme.md#adapters) receive analog video in similar projects, but release 1 is tested only on the T3U Plus.
 
 ## 3. Main scenario
 

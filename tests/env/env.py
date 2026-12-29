@@ -211,7 +211,7 @@ def access():
     if count is None:
         bad(f"vrx-setup did not answer (code {code})", text.strip())
     elif count == 0:
-        bad("RTL8812BU adapter is not connected", "WSL does not see USB: run tests\\env\\windows\\adapter.cmd on Windows" if WSL
+        bad("RTL8812BU/8822B adapter is not connected", "WSL does not see USB: run tests\\env\\windows\\adapter.cmd on Windows" if WSL
             else "plug it into a USB 3 port: it is blue or marked SS")
     elif code:
         bad("the adapter is there, but VRX has no access to it: it works as Wi-Fi now", "install VRX from build or press the Install button in it" if WINDOWS

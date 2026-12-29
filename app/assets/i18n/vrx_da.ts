@@ -188,12 +188,12 @@
         <translation>Tilslut adapteren</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Sæt RTL8812BU-adapteren i telefonen. Telefonen og konverteren til USB-C skal understøtte USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Sæt RTL8812BU/8822B-adapteren i telefonen. Telefonen og konverteren til USB-C skal understøtte USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Sæt RTL8812BU-adapteren i en USB 3-port: den er blå eller mærket SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Sæt RTL8812BU/8822B-adapteren i en USB 3-port: den er blå eller mærket SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Installer</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Når den er installeret, virker RTL8812BU-adaptere på denne pc ikke længere som Wi-Fi</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Når den er installeret, virker RTL8812BU/8822B-adaptere på denne pc ikke længere som Wi-Fi</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Tillad</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Når det er tilladt, virker RTL8812BU-adaptere på denne pc ikke længere som Wi-Fi. Systemet beder om din adgangskode én gang</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Når det er tilladt, virker RTL8812BU/8822B-adaptere på denne pc ikke længere som Wi-Fi. Systemet beder om din adgangskode én gang</translation>
     </message>
     <message>
         <source>Waiting…</source>

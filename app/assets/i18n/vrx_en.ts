@@ -188,12 +188,12 @@
         <translation>Connect the adapter</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Install</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Allow</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</translation>
     </message>
     <message>
         <source>Waiting…</source>

@@ -6,10 +6,10 @@ Column {
     id: m
     readonly property var texts: ({
         starting: ["usb", qsTr("Starting the adapter"), qsTr("This takes a few seconds"), ""],
-        noadapter: ["usb", qsTr("Connect the adapter"), Host.mobile ? qsTr("Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3")
-                                                                    : qsTr("Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS"), ""],
-        driver: ["shield-check", qsTr("Driver needed"), online + qsTr("Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi"), Access.busy ? qsTr("Installing…") : qsTr("Install")],
-        access: ["lock-keyhole", qsTr("No access to the adapter"), Host.mobile ? qsTr("Allow it in the system window. With the box ticked there, the phone will not ask again") : online + qsTr("Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once"), Access.busy ? qsTr("Waiting…") : qsTr("Allow")],
+        noadapter: ["usb", qsTr("Connect the adapter"), Host.mobile ? qsTr("Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3")
+                                                                    : qsTr("Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS"), ""],
+        driver: ["shield-check", qsTr("Driver needed"), online + qsTr("Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi"), Access.busy ? qsTr("Installing…") : qsTr("Install")],
+        access: ["lock-keyhole", qsTr("No access to the adapter"), Host.mobile ? qsTr("Allow it in the system window. With the box ticked there, the phone will not ask again") : online + qsTr("Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once"), Access.busy ? qsTr("Waiting…") : qsTr("Allow")],
         replug: ["usb", qsTr("Reconnect the adapter"), qsTr("Unplug it for 10 seconds, then plug it in again. If that does not help, restart the PC"), ""],
         usb2: ["usb", qsTr("The adapter runs as USB 2"), Host.mobile ? qsTr("Video needs USB 3, but many USB-A to USB-C converters carry only USB 2. Use one rated for USB 3. Phones that have only USB 2 will not work") : qsTr("Unplug it for 10 seconds, then plug it into a USB 3 port without a hub"), ""],
         busy: ["usb", qsTr("The adapter is busy"), qsTr("Close the other program that receives video through it"), ""],

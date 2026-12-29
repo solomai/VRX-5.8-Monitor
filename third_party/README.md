@@ -4,7 +4,7 @@
 
 - **[waybeam-sdr](https://github.com/snokvist/waybeam-sdr)** · GPL-2.0-only · Windows, Ubuntu, Android
 
-  Turns an RTL8812BU adapter into a radio receiver. Loads the program from `firmware/` into the chip's embedded processor and reads a stream of IQ samples from it over USB, up to 40 MS/s. From this stream the VRX core itself extracts the video, the spectrum and the channel levels. We take only the files from `src/` and one header from `mediatek/` that they include.
+  Turns an RTL8812BU/8822B adapter into a radio receiver. Loads the program from `firmware/` into the chip's embedded processor and reads a stream of IQ samples from it over USB, up to 40 MS/s. From this stream the VRX core itself extracts the video, the spectrum and the channel levels. We take only the files from `src/` and one header from `mediatek/` that they include.
 
 - **[devourer](https://github.com/OpenIPC/devourer)** (inside waybeam-sdr) · GPL-2.0-only · Windows, Ubuntu, Android
 

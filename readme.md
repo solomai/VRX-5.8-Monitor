@@ -1,8 +1,18 @@
 # <img src="app/assets/logo/app.svg" width="48" align="absmiddle" alt="VRX 5.8 Monitor logo">&nbsp;&nbsp;VRX 5.8 Monitor
 
-A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Android, based on a USB adapter with the [RTL8812BU](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
+A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Android, based on a USB adapter with the [RTL8812BU/8822B](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
 
-48 channels, channel map and spectrum, auto search for the strongest signal, H.264 recording, PNG screenshots. Stack: C++20, Qt 6 Quick. License: GPL-2.0-only. Documentation: [requirements](specification/prd.md), [architecture](specification/architecture/README.md).
+48 channels, channel map and spectrum, auto search for the strongest signal, H.264 recording, PNG screenshots.
+
+Filters clean the picture: a comb filter removes colored fringes around the OSD letters, others reduce noise, remove specks, restore broken lines and pull a weak signal out of the noise. Enhancements smooth diagonals, show motion without a break and set the black and white levels automatically.
+
+Stack: C++20, Qt 6 Quick.
+
+**Download the latest version from [GitHub Releases](https://github.com/solomai/VRX-5.8-Monitor/releases):**
+
+- [Windows 10 and 11](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) (`.exe`)
+- [Ubuntu 24.04+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-ubuntu-x64.deb) (`.deb`)
+- [Android 9+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) (`.apk`)
 
 ![VRX 5.8 Monitor main window](specification/assets/main-window.png)
 
@@ -15,82 +25,62 @@ A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Andro
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
 - [Development environment and build](#development-environment-and-build)
+- [Documentation](#documentation)
 - [License and third-party code](#license-and-third-party-code)
 
 ## Adapters
 
-The app needs the raw radio signal, while an ordinary Wi-Fi adapter delivers only finished packets. The RTL8812BU has a built-in logic analyzer that records the signal straight from the ADC, and USB 3, over which this recording flows without pauses: up to 40 MS/s, that is a band of ~40 MHz, while the video signal takes 15–20 MHz. Chips with similar names are not suitable: the RTL8812AU lacks the required block, and in the tests of the [waybeam-sdr](https://github.com/snokvist/waybeam-sdr) project the RTL8812CU and RTL8812EU worked only over USB 2, where the band is too narrow.
+You need a USB 3 adapter with the RTL8812BU/8822B chip. It can hand over the raw radio signal, while an ordinary Wi-Fi adapter gives only finished packets. These adapters receive analog video:
 
-| Adapter | USB ID | Works |
-|---|---|---|
-| TP-Link Archer T3U Plus | `2357:0138` | yes, tested |
-| TP-Link Archer T5U Plus | `2357:0116` | should work, the same chip |
-| TP-Link Archer T4U v3 | `2357:0115` | should work, the same chip |
-| TP-Link Archer T3U | `2357:012d` | should work, the same chip |
-| Others with Realtek's own ID, e.g. Cudy AC1300 | `0bda:b812` | should work, the same chip |
+- **TP-Link Archer T3U Plus** (`2357:0138`): VRX is developed and tested on it
+- **TP-Link Archer T3U** (`2357:012d`)
+- **TP-Link Archer T4U v3** (`2357:0115`), but not v1 or v2: they have another chip
+- **TP-Link Archer T5U Plus** (`2357:0116`)
+- **Cudy AC1300** and others with Realtek's own ID (`0bda:b812`)
 
-The USB ID is what matters, not the name: revisions with different chips are sold under the same name. For example, the Archer T4U v1 (`2357:0101`) and v2 (`2357:010d`) have the RTL8812AU and do not work. The app does not see an adapter with another ID. Where to find the ID:
+**If VRX does not see the adapter,** check its USB ID: the same name can hide another chip, and VRX works only with the IDs above. On Windows: Device Manager → the adapter → Properties → Details → Hardware Ids. On Ubuntu: `lsusb`.
 
-- **Windows:** Device Manager → the adapter → Properties → Details → Hardware Ids. For the T3U Plus it is `USB\VID_2357&PID_0138`.
-- **Ubuntu:** the `lsusb` command.
+**Not suitable:** adapters with built-in Bluetooth or with the RTL8812AU, RTL8812CU or RTL8812EU chip ([why](specification/constraints.md#chip-and-adapter)).
 
-A USB 3 port is mandatory: the adapter sends up to 320 MB/s, while USB 2 carries at most 60 MB/s. It is better to plug the adapter straight into the port, without a hub.
+**Plug the adapter straight into a USB 3 port,** without a hub. USB 2 is too slow for the raw signal.
 
 ## Installing on Windows
 
-Requirements: Windows 10 1809+ or Windows 11, x64, a CPU with AVX2, a USB 3 port.
+You need Windows 10 (1809 or newer) or 11, a 4th generation or newer Intel Core or an AMD Ryzen (any x64 processor with AVX2 will do), and a USB 3 port.
 
-1. Run `vrx-5.8-monitor-windows-x64.exe`. The installer has no purchased signature: if SmartScreen stops it, choose More info → Run anyway.
-2. On the “Adapter driver” page leave “Install the driver” selected. The adapters [on the list](#adapters) will switch to WinUSB and will not work as Wi-Fi, and the VRX certificate will become trusted on this PC.
-3. Plug the adapter into a USB 3 port.
-4. Start VRX 5.8 Monitor from the Start menu.
+1. Download [`vrx-5.8-monitor-windows-x64.exe`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) and run it. If SmartScreen stops it, choose More info → Run anyway: the installer has no purchased signature.
+2. Leave “Install the driver” selected.
+3. Plug the adapter into a USB 3 port and start VRX 5.8 Monitor.
 
-Without dialogs: `vrx-5.8-monitor-windows-x64.exe /S`, together with the driver `/S /DRIVER`.
-
-Settings are stored in `%LOCALAPPDATA%\VRX\settings.ini`, separately for each Windows user. They stay after uninstalling.
-
-Uninstalling: Settings → Apps → VRX 5.8 Monitor. The driver and the certificate are removed, and the adapter works as Wi-Fi again.
+**The adapter no longer works as Wi-Fi.** To bring Wi-Fi back, uninstall VRX in Settings → Apps. Your settings and recordings stay.
 
 ## Installing on Ubuntu
 
-Requirements: Ubuntu 24.04+ x64, a CPU with AVX2, a USB 3 port.
+You need Ubuntu 24.04 or newer, a 4th generation or newer Intel Core or an AMD Ryzen (any x64 processor with AVX2 will do), and a USB 3 port.
 
-1. Install the package:
+1. Download [`vrx-5.8-monitor-ubuntu-x64.deb`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-ubuntu-x64.deb) and install it from the folder it is in:
 
    ```sh
    sudo apt install ./vrx-5.8-monitor-ubuntu-x64.deb
    ```
 
-2. Plug the adapter into a USB 3 port.
-3. Start VRX 5.8 Monitor from the applications menu or with the `vrx` command.
-4. Press “Allow” and enter the password. The app will create the file `/etc/modprobe.d/vrx.conf`, and the Wi-Fi driver will no longer take the adapters [on the list](#adapters). They will not work as Wi-Fi; other Wi-Fi adapters are not affected.
+2. Plug the adapter into a USB 3 port and start VRX 5.8 Monitor.
+3. Press “Allow” and enter your password. This is needed only once.
 
-Settings are stored in `~/.config/VRX/settings.ini`, separately for each user. They stay after uninstalling.
-
-Uninstalling: `sudo apt remove vrx`. The file `/etc/modprobe.d/vrx.conf` is removed too, and the adapter works as Wi-Fi again.
+**The adapter no longer works as Wi-Fi,** other Wi-Fi adapters are not affected. To bring Wi-Fi back, run `sudo apt remove vrx`. Your settings and recordings stay.
 
 ## Installing on Android
 
-Requirements: Android 9+, arm64, USB 3 both in the device and in the USB-C converter.
+You need Android 9 or newer, a 64-bit ARM device with USB 3, and a USB-C converter that also supports USB 3.
 
-1. Install the APK: open the file on the device and allow installation from this source, or run
+1. On the device, download [`vrx-5.8-monitor-android-arm64.apk`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) and open it. Android may ask you to allow installation from this source.
+2. Plug in the adapter, allow access to it and start VRX 5.8 Monitor.
 
-   ```sh
-   adb install -r vrx-5.8-monitor-android-arm64.apk
-   ```
+Or install it from a PC: `adb install -r vrx-5.8-monitor-android-arm64.apk`.
 
-2. Plug in the adapter and allow access to it in the system window.
-3. Start VRX 5.8 Monitor if the system has not opened it by itself.
+**Videos and screenshots** are in the gallery, in the `VRX` album. In Google Photos: Collections → On this device. To save them elsewhere, for example on an SD card, choose a folder in Settings → Recording. Android does not allow `Download` itself, but a folder inside it is fine.
 
-Settings are stored in the app's internal storage, `/data/data/org.vrx.app/files/settings/settings.ini`. File managers do not see this file, and it is deleted together with the app.
-
-Where videos and screenshots are saved:
-
-- **By default:** `Movies/VRX` and `Pictures/VRX`. On Android 9 and 10 it is the app's folder `Android/data/org.vrx.app/files`, which is deleted together with the app.
-- **In the gallery** they are in the `VRX` album. Google Photos keeps it under Collections → On this device, not among the camera's photos.
-- **Another folder,** also on an SD card: Settings → Recording → Video or Screenshots.
-- **System limitation:** since Android 11 the root of the storage or SD card, `Download` itself and `Android` cannot be chosen. A nested folder, for example `Download/VRX`, is fine.
-- **The folder rows are inactive** if the device has no system window for choosing a folder. The default folders are used then.
+**Android 9 and 10:** by default the files are not in the gallery but in `Android/data/org.vrx.app/files`, and they are deleted together with the app. Copy them before uninstalling.
 
 ## Usage
 
@@ -108,7 +98,7 @@ On first launch the app looks for the strongest transmitter by itself; after tha
 | Previous or next found transmitter | ↑ ↓ |
 | Close the map or settings, exit full screen | Esc |
 
-The letter keys also work in the Ukrainian keyboard layout. The same actions are available from the bottom bar and the channel map, so no keyboard is needed on Android.
+The letter keys also work in the Ukrainian keyboard layout. No keyboard is needed on Android: the same actions are on the bottom bar and the channel map, and the indicators are in Settings → Indicators.
 
 - **Channel map and spectrum.** Tap a channel or a signal to go to it. While the map is open, the video is paused, and recording stops and is saved.
 - **Auto search.** Every 30 s (the interval is changed in the settings) it scans all channels and goes to a transmitter that is stronger by at least 6 dB. During a scan the picture freezes. While recording, auto search is paused.
@@ -134,7 +124,29 @@ If the problem remains, save the log: Settings → Diagnostics → Save the log,
 
 ## Development environment and build
 
-All packages can be built on both Windows and Ubuntu:
+### Preparing the PC
+
+You need an x64 PC and up to 11 GB of disk space: that is enough for all three packages.
+
+- **Windows:** Python 3.10+ and [Git](https://git-scm.com/downloads/win).
+- **Ubuntu 24.04:**
+
+  ```sh
+  sudo apt install git g++ make nasm libgl-dev libxkbcommon-dev zlib1g-dev
+  ```
+
+Then get the code:
+
+```sh
+git clone https://github.com/solomai/VRX-5.8-Monitor
+cd VRX-5.8-Monitor
+```
+
+The scripts download the rest themselves on the first run: Qt, compilers, JDK, third-party code. It all stays in the project folder, or in `~/.cache/vrx` if you build in WSL from a Windows drive, so the system does not change. To see whether the PC is ready, run `tests\env\windows\build-tools.cmd` or `bash tests/env/ubuntu/build-tools.sh`.
+
+### Building the packages
+
+Each package has its own script. It does everything and leaves one ready file:
 
 | Target | On Windows | On Ubuntu | Result |
 |---|---|---|---|
@@ -142,56 +154,58 @@ All packages can be built on both Windows and Ubuntu:
 | Ubuntu x64 | `build-ubuntu.cmd` (in WSL) | `bash build-ubuntu.sh` | `build/ubuntu/vrx-5.8-monitor-ubuntu-x64.deb` |
 | Android arm64 | `build-android.cmd` | `bash build-android.sh` | `build/android/vrx-5.8-monitor-android-arm64.apk` |
 
-What is needed:
+**The Ubuntu package on Windows** is built in WSL: run `wsl --install -d Ubuntu-24.04` and install the Ubuntu packages above in it.
 
-- **Windows x64:** Python 3.10+ and Git. For the Ubuntu package also Ubuntu 24.04 in WSL (`wsl --install -d Ubuntu-24.04`) with the packages below installed in it.
-- **Ubuntu 24.04 x64:** the packages
+**Your own APK** is signed with a different key than the one from Releases. Uninstall one before installing the other.
 
-  ```sh
-  sudo apt install git g++ make nasm libgl-dev libxkbcommon-dev zlib1g-dev
-  ```
+### Development and debugging
 
-The first build downloads the rest (Qt, compilers, JDK, third-party code) into `.tools` and `third_party`. All three packages need ~11 GB of disk space. Intermediate files: `.build`.
+The development version has a simulator of a video transmitter, so you need neither the adapter nor a drone. Run the commands in the project folder.
 
-- **A newer Ubuntu:** a `.deb` built on it may not install on 24.04.
-- **Another PC:** the APK is signed with the test key `.tools/test.keystore`, which the first build creates. An APK with another key will not install over an installed one, so the key has to be copied. The APK from Releases has its own key: uninstall your own build before installing it.
+Windows, PowerShell:
 
-Separate steps (`python3` on Ubuntu):
+```powershell
+python tools/dev.py setup windows    # once: downloads the tools, the debugger too
+$t = "$PWD\.tools"
+$env:PATH = "$t\cmake\bin;$t\ninja;$t\llvm-mingw\bin;$t\llvm-mingw\x86_64-w64-mingw32\bin;$t\qt\bin;$env:PATH"
 
-```sh
-python tools/dev.py setup windows              # only download the dependencies
-python tools/dev.py build windows              # development version: with the simulator and tests, in .build/windows-dev
-python tools/dev.py test windows               # build it and run the tests (only on Windows); also available for ubuntu
-python tools/dev.py package android-emulator   # APK for the x86_64 emulator, also with the simulator
+cmake --preset windows -B .build/windows-debug -DVRX_DEV=ON -DCMAKE_BUILD_TYPE=Debug
+cmake --build .build/windows-debug
+lldb .build/windows-debug/bin/vrx.exe -- --sim
 ```
 
-The simulator exists only in the development version. The packages made by `build-*` do not have it.
+Ubuntu:
 
-Environment checks: `tests\env\windows\*.cmd`, `tests/env/ubuntu/*.sh`. They do not change the system.
+```sh
+sudo apt install gdb
+python3 tools/dev.py setup ubuntu    # once: downloads the tools
+export PATH="$PWD/.tools/cmake/bin:$PWD/.tools/ninja:$PATH"
+
+cmake --preset ubuntu -B .build/ubuntu-debug -DVRX_DEV=ON -DCMAKE_BUILD_TYPE=Debug
+cmake --build .build/ubuntu-debug
+gdb --args .build/ubuntu-debug/app/vrx --sim
+```
+
+- **With the real adapter:** the same without `--sim`. On Ubuntu, first install the `.deb` package and press “Allow” in the installed app: only the package gives access to the adapter.
+- **Without a debugger:** run `.build/windows-debug/bin/vrx.exe --sim` or `.build/ubuntu-debug/app/vrx --sim` in the same terminal. On Windows the app finds the Qt libraries only through this `PATH`.
+- **Unit tests:** `python tools/dev.py test windows` or `python3 tools/dev.py test ubuntu`. They need no hardware.
+- **Android emulator:** `python tools/dev.py package android-emulator` builds an APK with the simulator.
+- **Log:** `%LOCALAPPDATA%\VRX\log` or `~/.local/share/VRX/log`. [What to look for in it](specification/architecture/README.md#log).
+
+### Checking the hardware
+
+`tests\env\windows\*.cmd` and `tests/env/ubuntu/*.sh` tell whether this PC and adapter are good enough. They do not change the system.
 
 | Check | What it checks | What it needs |
 |---|---|---|
-| `build-tools` | Whether the PC is ready for building | – |
 | `computer` | CPU, GPU and encoder speed | The development version: `dev.py build` |
 | `adapter` | Driver or access, USB 3 port, losses | VRX, the adapter |
 | `picture` | Reception, latency, losses | VRX, the adapter, a powered VTX |
 
-### Releases
+## Documentation
 
-GitHub Actions builds the packages, runs the tests and publishes them on the [Releases](https://github.com/solomai/VRX-5.8-Monitor/releases) page. Only the latest version is kept there.
-
-To start: Actions → Release → Run workflow, branch `main`, then choose what to release:
-
-| Choice | Version |
-|---|---|
-| `patch` | 1.2.3 → 1.2.4 |
-| `minor` | 1.2.3 → 1.3.0 |
-| `major` | 1.2.3 → 2.0.0 |
-| `build-only` | Only a check of the build, without a release |
-
-A failed build publishes nothing. Re-run failed jobs, or fix the error and start the workflow again.
-
-Details: [Release](specification/architecture/README.md#release).
+- [Requirements](specification/prd.md)
+- [Architecture](specification/architecture/README.md)
 
 ## License and third-party code
 

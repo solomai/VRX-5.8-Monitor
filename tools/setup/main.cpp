@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
             if (!std::strcmp(argv[1], one.name)) return one.run();
     std::fprintf(stderr,
                  "vrx-setup check | install | remove\n\n"
-                 "Access of VRX to RTL8812BU adapters. install and remove need administrator rights\n"
-                 "and affect all RTL8812BU adapters of this PC: after install they no longer work as Wi-Fi.\n");
+                 "Access of VRX to RTL8812BU/8822B adapters. install and remove need administrator rights\n"
+                 "and affect all RTL8812BU/8822B adapters of this PC: after install they no longer work as Wi-Fi.\n");
     return kUsage;
 }

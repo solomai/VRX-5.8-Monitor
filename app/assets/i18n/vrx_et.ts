@@ -188,12 +188,12 @@
         <translation>Ühendage adapter</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Ühendage RTL8812BU adapter telefoniga. Telefon ja USB-C üleminek peavad toetama USB 3 ühendust</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Ühendage RTL8812BU/8822B adapter telefoniga. Telefon ja USB-C üleminek peavad toetama USB 3 ühendust</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Ühendage RTL8812BU adapter USB 3 porti: see on sinine või tähistatud SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Ühendage RTL8812BU/8822B adapter USB 3 porti: see on sinine või tähistatud SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Paigalda</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Pärast paigaldamist ei tööta RTL8812BU adapterid selles arvutis enam Wi-Fi seadmena</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Pärast paigaldamist ei tööta RTL8812BU/8822B adapterid selles arvutis enam Wi-Fi seadmena</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Luba</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Pärast lubamist ei tööta RTL8812BU adapterid selles arvutis enam Wi-Fi seadmena. Süsteem küsib parooli ühe korra</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Pärast lubamist ei tööta RTL8812BU/8822B adapterid selles arvutis enam Wi-Fi seadmena. Süsteem küsib parooli ühe korra</translation>
     </message>
     <message>
         <source>Waiting…</source>

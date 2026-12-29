@@ -189,12 +189,12 @@
         <translation>Підключіть адаптер</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Вставте адаптер RTL8812BU у телефон. Телефон і перехідник на USB-C мають підтримувати USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Вставте адаптер RTL8812BU/8822B у телефон. Телефон і перехідник на USB-C мають підтримувати USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Вставте адаптер RTL8812BU у порт USB 3: він синій або має позначку SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Вставте адаптер RTL8812BU/8822B у порт USB 3: він синій або має позначку SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -205,8 +205,8 @@
         <translation>Встановити</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Після встановлення адаптери RTL8812BU на цьому ПК не працюватимуть як Wi-Fi</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Після встановлення адаптери RTL8812BU/8822B на цьому ПК не працюватимуть як Wi-Fi</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -221,8 +221,8 @@
         <translation>Дозволити</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Після дозволу адаптери RTL8812BU на цьому ПК не працюватимуть як Wi-Fi. Система попросить пароль один раз</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Після дозволу адаптери RTL8812BU/8822B на цьому ПК не працюватимуть як Wi-Fi. Система попросить пароль один раз</translation>
     </message>
     <message>
         <source>Waiting…</source>

@@ -5,7 +5,7 @@ External facts that the [requirements](prd.md) and the [architecture](architectu
 ## Chip and adapter
 
 - **The adapter does not work as Wi-Fi.** The logic analyzer of the RTL8822B (the RTL8812BU die) writes ADC samples to a ring buffer, and a [program in the chip's RAM](firmware/stream8822b.md) sends them over USB. The firmware is not modified: everything resets when power is removed.
-- **Only the RTL8812BU is suitable.** The RTL8812AU lacks the required block; the 8812CU and 8812EU work only over USB 2 in a narrow band. An untested candidate for replacement: MT7921AU.
+- **Only the RTL8812BU/8822B is suitable.** The RTL8812AU lacks the required block; the 8812CU and 8812EU work only over USB 2 in a narrow band. An untested candidate for replacement: MT7921AU.
 - **The T3U Plus has two receivers but one external antenna.** Combining the receivers reduces noise but helps less against fading than spaced antennas do, as on the T4U.
 
 ## USB

@@ -188,12 +188,12 @@
         <translation>Συνδέστε τον προσαρμογέα</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Συνδέστε τον προσαρμογέα RTL8812BU στο τηλέφωνο. Το τηλέφωνο και ο μετατροπέας σε USB-C πρέπει να υποστηρίζουν USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Συνδέστε τον προσαρμογέα RTL8812BU/8822B στο τηλέφωνο. Το τηλέφωνο και ο μετατροπέας σε USB-C πρέπει να υποστηρίζουν USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Συνδέστε τον προσαρμογέα RTL8812BU σε θύρα USB 3: είναι μπλε ή έχει την ένδειξη SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Συνδέστε τον προσαρμογέα RTL8812BU/8822B σε θύρα USB 3: είναι μπλε ή έχει την ένδειξη SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Εγκατάσταση</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Μετά την εγκατάσταση, οι προσαρμογείς RTL8812BU δεν θα λειτουργούν πλέον ως Wi-Fi σε αυτόν τον υπολογιστή</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Μετά την εγκατάσταση, οι προσαρμογείς RTL8812BU/8822B δεν θα λειτουργούν πλέον ως Wi-Fi σε αυτόν τον υπολογιστή</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Να επιτρέπεται</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Αν το επιτρέψετε, οι προσαρμογείς RTL8812BU δεν θα λειτουργούν πλέον ως Wi-Fi σε αυτόν τον υπολογιστή. Το σύστημα θα ζητήσει τον κωδικό πρόσβασης μία φορά</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Αν το επιτρέψετε, οι προσαρμογείς RTL8812BU/8822B δεν θα λειτουργούν πλέον ως Wi-Fi σε αυτόν τον υπολογιστή. Το σύστημα θα ζητήσει τον κωδικό πρόσβασης μία φορά</translation>
     </message>
     <message>
         <source>Waiting…</source>

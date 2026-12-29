@@ -137,7 +137,7 @@ Result install() {
     const fs::path rule = at(kRule);
     {
         std::ofstream file(rule, std::ios::trunc);
-        file << "# VRX: the RTL8812BU adapter receives video instead of Wi-Fi.\n# To undo: vrx-setup remove, or remove the vrx package.\n";
+        file << "# VRX: the RTL8812BU/8822B adapter receives video instead of Wi-Fi.\n# To undo: vrx-setup remove, or remove the vrx package.\n";
         // Not blacklist: it would disable the module for other adapters too. There is no off module, so for our IDs the kernel loads nothing
         for (const UsbId &id : kAdapters) {
             char alias[48];

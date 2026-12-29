@@ -3,52 +3,52 @@
 <policyconfig>
   <vendor>VRX</vendor>
   <action id="org.vrx.setup">
-    <description>Let VRX 5.8 Monitor use the RTL8812BU adapter</description>
-    <description xml:lang="bg">Разрешаване на VRX 5.8 Monitor да използва адаптера RTL8812BU</description>
-    <description xml:lang="cs">Povolit programu VRX 5.8 Monitor používat adaptér RTL8812BU</description>
-    <description xml:lang="da">Lad VRX 5.8 Monitor bruge RTL8812BU-adapteren</description>
-    <description xml:lang="de">VRX 5.8 Monitor die Nutzung des Adapters RTL8812BU erlauben</description>
-    <description xml:lang="el">Να επιτρέπεται στο VRX 5.8 Monitor η χρήση του προσαρμογέα RTL8812BU</description>
-    <description xml:lang="es">Permitir que VRX 5.8 Monitor use el adaptador RTL8812BU</description>
-    <description xml:lang="et">Luba VRX 5.8 Monitoril kasutada RTL8812BU adapterit</description>
-    <description xml:lang="fi">Salli VRX 5.8 Monitorin käyttää RTL8812BU-sovitinta</description>
-    <description xml:lang="fr">Autoriser VRX 5.8 Monitor à utiliser l’adaptateur RTL8812BU</description>
-    <description xml:lang="hr">Dopusti programu VRX 5.8 Monitor korištenje adaptera RTL8812BU</description>
-    <description xml:lang="hu">Az RTL8812BU adapter használatának engedélyezése a VRX 5.8 Monitor számára</description>
-    <description xml:lang="it">Consentire a VRX 5.8 Monitor di usare l’adattatore RTL8812BU</description>
-    <description xml:lang="lt">Leisti VRX 5.8 Monitor naudoti RTL8812BU adapterį</description>
-    <description xml:lang="lv">Atļaut VRX 5.8 Monitor izmantot RTL8812BU adapteri</description>
-    <description xml:lang="nl">VRX 5.8 Monitor de RTL8812BU-adapter laten gebruiken</description>
-    <description xml:lang="pl">Zezwól programowi VRX 5.8 Monitor na używanie adaptera RTL8812BU</description>
-    <description xml:lang="pt">Permitir que o VRX 5.8 Monitor use o adaptador RTL8812BU</description>
-    <description xml:lang="ro">Permiteți ca VRX 5.8 Monitor să folosească adaptorul RTL8812BU</description>
-    <description xml:lang="sk">Povoliť programu VRX 5.8 Monitor používať adaptér RTL8812BU</description>
-    <description xml:lang="sl">Dovoli programu VRX 5.8 Monitor uporabo adapterja RTL8812BU</description>
-    <description xml:lang="sv">Låt VRX 5.8 Monitor använda RTL8812BU-adaptern</description>
-    <description xml:lang="uk">Дозволити VRX 5.8 Monitor працювати з адаптером RTL8812BU</description>
-    <message>Enter the password so that VRX 5.8 Monitor can use the RTL8812BU adapter. It will no longer work as Wi-Fi</message>
-    <message xml:lang="bg">Въведете паролата, за да може VRX 5.8 Monitor да използва адаптера RTL8812BU. Той вече няма да работи като Wi-Fi</message>
-    <message xml:lang="cs">Zadejte heslo, aby VRX 5.8 Monitor mohl používat adaptér RTL8812BU. Jako Wi-Fi už fungovat nebude</message>
-    <message xml:lang="da">Indtast adgangskoden, så VRX 5.8 Monitor kan bruge RTL8812BU-adapteren. Den virker derefter ikke længere som Wi-Fi</message>
-    <message xml:lang="de">Geben Sie das Passwort ein, damit VRX 5.8 Monitor den Adapter RTL8812BU nutzen kann. Als Wi-Fi funktioniert er dann nicht mehr</message>
-    <message xml:lang="el">Εισαγάγετε τον κωδικό πρόσβασης, ώστε το VRX 5.8 Monitor να μπορεί να χρησιμοποιεί τον προσαρμογέα RTL8812BU. Δεν θα λειτουργεί πλέον ως Wi-Fi</message>
-    <message xml:lang="es">Introduce la contraseña para que VRX 5.8 Monitor pueda usar el adaptador RTL8812BU. Dejará de funcionar como Wi-Fi</message>
-    <message xml:lang="et">Sisestage parool, et VRX 5.8 Monitor saaks kasutada RTL8812BU adapterit. See ei tööta enam Wi-Fi seadmena</message>
-    <message xml:lang="fi">Anna salasana, jotta VRX 5.8 Monitor voi käyttää RTL8812BU-sovitinta. Se ei enää toimi Wi-Fi-sovittimena</message>
-    <message xml:lang="fr">Saisissez le mot de passe pour que VRX 5.8 Monitor puisse utiliser l’adaptateur RTL8812BU. Il ne fonctionnera plus en Wi-Fi</message>
-    <message xml:lang="hr">Unesite lozinku kako bi VRX 5.8 Monitor mogao koristiti adapter RTL8812BU. Više neće raditi kao Wi-Fi</message>
-    <message xml:lang="hu">Adja meg a jelszót, hogy a VRX 5.8 Monitor használhassa az RTL8812BU adaptert. Az adapter ezután nem működik Wi-Fi eszközként</message>
-    <message xml:lang="it">Inserisci la password perché VRX 5.8 Monitor possa usare l’adattatore RTL8812BU. Non funzionerà più come Wi-Fi</message>
-    <message xml:lang="lt">Įveskite slaptažodį, kad VRX 5.8 Monitor galėtų naudoti RTL8812BU adapterį. Kaip Wi-Fi jis nebeveiks</message>
-    <message xml:lang="lv">Ievadiet paroli, lai VRX 5.8 Monitor varētu izmantot RTL8812BU adapteri. Tas vairs nedarbosies kā Wi-Fi</message>
-    <message xml:lang="nl">Voer het wachtwoord in zodat VRX 5.8 Monitor de RTL8812BU-adapter kan gebruiken. Die werkt dan niet meer als Wi-Fi</message>
-    <message xml:lang="pl">Podaj hasło, aby VRX 5.8 Monitor mógł używać adaptera RTL8812BU. Adapter nie będzie już działać jako Wi-Fi</message>
-    <message xml:lang="pt">Introduza a palavra-passe para que o VRX 5.8 Monitor possa usar o adaptador RTL8812BU. Este deixa de funcionar como Wi-Fi</message>
-    <message xml:lang="ro">Introduceți parola pentru ca VRX 5.8 Monitor să poată folosi adaptorul RTL8812BU. Acesta nu va mai funcționa ca Wi-Fi</message>
-    <message xml:lang="sk">Zadajte heslo, aby VRX 5.8 Monitor mohol používať adaptér RTL8812BU. Ako Wi-Fi už fungovať nebude</message>
-    <message xml:lang="sl">Vnesite geslo, da bo VRX 5.8 Monitor lahko uporabljal adapter RTL8812BU. Kot Wi-Fi ne bo več deloval</message>
-    <message xml:lang="sv">Ange lösenordet så att VRX 5.8 Monitor kan använda RTL8812BU-adaptern. Den fungerar då inte längre som Wi-Fi</message>
-    <message xml:lang="uk">Введіть пароль, щоб VRX 5.8 Monitor міг працювати з адаптером RTL8812BU. Як Wi-Fi він більше не працюватиме</message>
+    <description>Let VRX 5.8 Monitor use the RTL8812BU/8822B adapter</description>
+    <description xml:lang="bg">Разрешаване на VRX 5.8 Monitor да използва адаптера RTL8812BU/8822B</description>
+    <description xml:lang="cs">Povolit programu VRX 5.8 Monitor používat adaptér RTL8812BU/8822B</description>
+    <description xml:lang="da">Lad VRX 5.8 Monitor bruge RTL8812BU/8822B-adapteren</description>
+    <description xml:lang="de">VRX 5.8 Monitor die Nutzung des Adapters RTL8812BU/8822B erlauben</description>
+    <description xml:lang="el">Να επιτρέπεται στο VRX 5.8 Monitor η χρήση του προσαρμογέα RTL8812BU/8822B</description>
+    <description xml:lang="es">Permitir que VRX 5.8 Monitor use el adaptador RTL8812BU/8822B</description>
+    <description xml:lang="et">Luba VRX 5.8 Monitoril kasutada RTL8812BU/8822B adapterit</description>
+    <description xml:lang="fi">Salli VRX 5.8 Monitorin käyttää RTL8812BU/8822B-sovitinta</description>
+    <description xml:lang="fr">Autoriser VRX 5.8 Monitor à utiliser l’adaptateur RTL8812BU/8822B</description>
+    <description xml:lang="hr">Dopusti programu VRX 5.8 Monitor korištenje adaptera RTL8812BU/8822B</description>
+    <description xml:lang="hu">Az RTL8812BU/8822B adapter használatának engedélyezése a VRX 5.8 Monitor számára</description>
+    <description xml:lang="it">Consentire a VRX 5.8 Monitor di usare l’adattatore RTL8812BU/8822B</description>
+    <description xml:lang="lt">Leisti VRX 5.8 Monitor naudoti RTL8812BU/8822B adapterį</description>
+    <description xml:lang="lv">Atļaut VRX 5.8 Monitor izmantot RTL8812BU/8822B adapteri</description>
+    <description xml:lang="nl">VRX 5.8 Monitor de RTL8812BU/8822B-adapter laten gebruiken</description>
+    <description xml:lang="pl">Zezwól programowi VRX 5.8 Monitor na używanie adaptera RTL8812BU/8822B</description>
+    <description xml:lang="pt">Permitir que o VRX 5.8 Monitor use o adaptador RTL8812BU/8822B</description>
+    <description xml:lang="ro">Permiteți ca VRX 5.8 Monitor să folosească adaptorul RTL8812BU/8822B</description>
+    <description xml:lang="sk">Povoliť programu VRX 5.8 Monitor používať adaptér RTL8812BU/8822B</description>
+    <description xml:lang="sl">Dovoli programu VRX 5.8 Monitor uporabo adapterja RTL8812BU/8822B</description>
+    <description xml:lang="sv">Låt VRX 5.8 Monitor använda RTL8812BU/8822B-adaptern</description>
+    <description xml:lang="uk">Дозволити VRX 5.8 Monitor працювати з адаптером RTL8812BU/8822B</description>
+    <message>Enter the password so that VRX 5.8 Monitor can use the RTL8812BU/8822B adapter. It will no longer work as Wi-Fi</message>
+    <message xml:lang="bg">Въведете паролата, за да може VRX 5.8 Monitor да използва адаптера RTL8812BU/8822B. Той вече няма да работи като Wi-Fi</message>
+    <message xml:lang="cs">Zadejte heslo, aby VRX 5.8 Monitor mohl používat adaptér RTL8812BU/8822B. Jako Wi-Fi už fungovat nebude</message>
+    <message xml:lang="da">Indtast adgangskoden, så VRX 5.8 Monitor kan bruge RTL8812BU/8822B-adapteren. Den virker derefter ikke længere som Wi-Fi</message>
+    <message xml:lang="de">Geben Sie das Passwort ein, damit VRX 5.8 Monitor den Adapter RTL8812BU/8822B nutzen kann. Als Wi-Fi funktioniert er dann nicht mehr</message>
+    <message xml:lang="el">Εισαγάγετε τον κωδικό πρόσβασης, ώστε το VRX 5.8 Monitor να μπορεί να χρησιμοποιεί τον προσαρμογέα RTL8812BU/8822B. Δεν θα λειτουργεί πλέον ως Wi-Fi</message>
+    <message xml:lang="es">Introduce la contraseña para que VRX 5.8 Monitor pueda usar el adaptador RTL8812BU/8822B. Dejará de funcionar como Wi-Fi</message>
+    <message xml:lang="et">Sisestage parool, et VRX 5.8 Monitor saaks kasutada RTL8812BU/8822B adapterit. See ei tööta enam Wi-Fi seadmena</message>
+    <message xml:lang="fi">Anna salasana, jotta VRX 5.8 Monitor voi käyttää RTL8812BU/8822B-sovitinta. Se ei enää toimi Wi-Fi-sovittimena</message>
+    <message xml:lang="fr">Saisissez le mot de passe pour que VRX 5.8 Monitor puisse utiliser l’adaptateur RTL8812BU/8822B. Il ne fonctionnera plus en Wi-Fi</message>
+    <message xml:lang="hr">Unesite lozinku kako bi VRX 5.8 Monitor mogao koristiti adapter RTL8812BU/8822B. Više neće raditi kao Wi-Fi</message>
+    <message xml:lang="hu">Adja meg a jelszót, hogy a VRX 5.8 Monitor használhassa az RTL8812BU/8822B adaptert. Az adapter ezután nem működik Wi-Fi eszközként</message>
+    <message xml:lang="it">Inserisci la password perché VRX 5.8 Monitor possa usare l’adattatore RTL8812BU/8822B. Non funzionerà più come Wi-Fi</message>
+    <message xml:lang="lt">Įveskite slaptažodį, kad VRX 5.8 Monitor galėtų naudoti RTL8812BU/8822B adapterį. Kaip Wi-Fi jis nebeveiks</message>
+    <message xml:lang="lv">Ievadiet paroli, lai VRX 5.8 Monitor varētu izmantot RTL8812BU/8822B adapteri. Tas vairs nedarbosies kā Wi-Fi</message>
+    <message xml:lang="nl">Voer het wachtwoord in zodat VRX 5.8 Monitor de RTL8812BU/8822B-adapter kan gebruiken. Die werkt dan niet meer als Wi-Fi</message>
+    <message xml:lang="pl">Podaj hasło, aby VRX 5.8 Monitor mógł używać adaptera RTL8812BU/8822B. Adapter nie będzie już działać jako Wi-Fi</message>
+    <message xml:lang="pt">Introduza a palavra-passe para que o VRX 5.8 Monitor possa usar o adaptador RTL8812BU/8822B. Este deixa de funcionar como Wi-Fi</message>
+    <message xml:lang="ro">Introduceți parola pentru ca VRX 5.8 Monitor să poată folosi adaptorul RTL8812BU/8822B. Acesta nu va mai funcționa ca Wi-Fi</message>
+    <message xml:lang="sk">Zadajte heslo, aby VRX 5.8 Monitor mohol používať adaptér RTL8812BU/8822B. Ako Wi-Fi už fungovať nebude</message>
+    <message xml:lang="sl">Vnesite geslo, da bo VRX 5.8 Monitor lahko uporabljal adapter RTL8812BU/8822B. Kot Wi-Fi ne bo več deloval</message>
+    <message xml:lang="sv">Ange lösenordet så att VRX 5.8 Monitor kan använda RTL8812BU/8822B-adaptern. Den fungerar då inte längre som Wi-Fi</message>
+    <message xml:lang="uk">Введіть пароль, щоб VRX 5.8 Monitor міг працювати з адаптером RTL8812BU/8822B. Як Wi-Fi він більше не працюватиме</message>
     <icon_name>vrx</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>

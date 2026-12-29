@@ -575,7 +575,7 @@ Installed-Size: {size}
 Depends: {", ".join(depends)}
 Recommends: rtkit, libpulse0, libgtk-3-0t64
 Description: VRX 5.8 Monitor, analog FPV video receiver
- Turns an RTL8812BU USB Wi-Fi adapter into a receiver of analog 5.8 GHz video.
+ Turns an RTL8812BU/8822B USB Wi-Fi adapter into a receiver of analog 5.8 GHz video.
 """)
     sums = [f"{hashlib.md5(p.read_bytes()).hexdigest()}  {p.relative_to(root)}\n" for p in sorted((root / "usr").rglob("*")) if p.is_file() and not p.is_symlink()]
     (control / "md5sums").write_text("".join(sums))

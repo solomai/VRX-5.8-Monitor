@@ -188,12 +188,12 @@
         <translation>Liitä sovitin</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Liitä RTL8812BU-sovitin puhelimeen. Puhelimen ja USB-C-muuntimen on tuettava USB 3 -liitäntää</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Liitä RTL8812BU/8822B-sovitin puhelimeen. Puhelimen ja USB-C-muuntimen on tuettava USB 3 -liitäntää</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Liitä RTL8812BU-sovitin USB 3 -porttiin: se on sininen tai siinä on merkintä SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Liitä RTL8812BU/8822B-sovitin USB 3 -porttiin: se on sininen tai siinä on merkintä SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -204,8 +204,8 @@
         <translation>Asenna</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>Asennuksen jälkeen RTL8812BU-sovittimet eivät enää toimi Wi-Fi-sovittimina tässä tietokoneessa</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>Asennuksen jälkeen RTL8812BU/8822B-sovittimet eivät enää toimi Wi-Fi-sovittimina tässä tietokoneessa</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -220,8 +220,8 @@
         <translation>Salli</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Kun sallit tämän, RTL8812BU-sovittimet eivät enää toimi Wi-Fi-sovittimina tässä tietokoneessa. Järjestelmä kysyy salasanaa kerran</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Kun sallit tämän, RTL8812BU/8822B-sovittimet eivät enää toimi Wi-Fi-sovittimina tässä tietokoneessa. Järjestelmä kysyy salasanaa kerran</translation>
     </message>
     <message>
         <source>Waiting…</source>

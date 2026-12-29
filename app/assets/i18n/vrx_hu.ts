@@ -187,12 +187,12 @@
         <translation>Csatlakoztassa az adaptert</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Csatlakoztassa az RTL8812BU adaptert a telefonhoz. A telefonnak és az USB-C átalakítónak is támogatnia kell az USB 3 szabványt</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Csatlakoztassa az RTL8812BU/8822B adaptert a telefonhoz. A telefonnak és az USB-C átalakítónak is támogatnia kell az USB 3 szabványt</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Csatlakoztassa az RTL8812BU adaptert egy USB 3 porthoz: kék színű vagy SS jelölésű</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Csatlakoztassa az RTL8812BU/8822B adaptert egy USB 3 porthoz: kék színű vagy SS jelölésű</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -203,8 +203,8 @@
         <translation>Telepítés</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>A telepítés után az RTL8812BU adapterek ezen a számítógépen nem működnek többé Wi-Fi eszközként</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>A telepítés után az RTL8812BU/8822B adapterek ezen a számítógépen nem működnek többé Wi-Fi eszközként</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -219,8 +219,8 @@
         <translation>Engedélyezés</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>Az engedélyezés után az RTL8812BU adapterek ezen a számítógépen nem működnek többé Wi-Fi eszközként. A rendszer egyszer kéri a jelszót</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>Az engedélyezés után az RTL8812BU/8822B adapterek ezen a számítógépen nem működnek többé Wi-Fi eszközként. A rendszer egyszer kéri a jelszót</translation>
     </message>
     <message>
         <source>Waiting…</source>

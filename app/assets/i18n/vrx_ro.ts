@@ -189,12 +189,12 @@
         <translation>Conectați adaptorul</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
-        <translation>Conectați adaptorul RTL8812BU la telefon. Telefonul și convertorul la USB-C trebuie să fie compatibile cu USB 3</translation>
+        <source>Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3</source>
+        <translation>Conectați adaptorul RTL8812BU/8822B la telefon. Telefonul și convertorul la USB-C trebuie să fie compatibile cu USB 3</translation>
     </message>
     <message>
-        <source>Plug the RTL8812BU adapter into a USB 3 port: it is blue or marked SS</source>
-        <translation>Conectați adaptorul RTL8812BU la un port USB 3: este albastru sau marcat cu SS</translation>
+        <source>Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS</source>
+        <translation>Conectați adaptorul RTL8812BU/8822B la un port USB 3: este albastru sau marcat cu SS</translation>
     </message>
     <message>
         <source>Driver needed</source>
@@ -205,8 +205,8 @@
         <translation>Instalare</translation>
     </message>
     <message>
-        <source>Once it is installed, RTL8812BU adapters on this PC will no longer work as Wi-Fi</source>
-        <translation>După instalare, adaptoarele RTL8812BU nu vor mai funcționa ca Wi-Fi pe acest PC</translation>
+        <source>Once it is installed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi</source>
+        <translation>După instalare, adaptoarele RTL8812BU/8822B nu vor mai funcționa ca Wi-Fi pe acest PC</translation>
     </message>
     <message>
         <source>Installing…</source>
@@ -221,8 +221,8 @@
         <translation>Permiteți</translation>
     </message>
     <message>
-        <source>Once allowed, RTL8812BU adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
-        <translation>După ce permiteți accesul, adaptoarele RTL8812BU nu vor mai funcționa ca Wi-Fi pe acest PC. Sistemul va cere parola o singură dată</translation>
+        <source>Once allowed, RTL8812BU/8822B adapters on this PC will no longer work as Wi-Fi. The system will ask for your password once</source>
+        <translation>După ce permiteți accesul, adaptoarele RTL8812BU/8822B nu vor mai funcționa ca Wi-Fi pe acest PC. Sistemul va cere parola o singură dată</translation>
     </message>
     <message>
         <source>Waiting…</source>
