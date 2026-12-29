@@ -81,7 +81,7 @@ You need Android 9 or newer and a 64-bit ARM device with USB 3.
 
 **If the phone has USB-C and the adapter has a USB-A plug,** connect them with a USB-A to USB-C converter. It must support USB 3.x: many converters carry only USB 2, and VRX receives no video through them.
 
-<img src="specification/assets/android-adapter.jpg" width="480" alt="A Wi-Fi adapter with a USB-A plug connected to a phone through a USB-A to USB-C converter, VRX shows the spectrum">
+<img src="specification/assets/android-adapter.jpg" width="640" alt="A Wi-Fi adapter with a USB-A plug connected to a phone through a USB-A to USB-C converter, VRX shows the spectrum">
 
 1. On the device, download [`vrx-5.8-monitor-android-arm64.apk`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) and open it. Android may ask you to allow installation from this source.
 2. Plug in the adapter, allow access to it and start VRX 5.8 Monitor.
