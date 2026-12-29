@@ -23,6 +23,7 @@ jobs:
         include:
           - { name: Windows, target: windows, runner: windows-2025, python: python }
           - { name: Ubuntu, target: ubuntu, runner: ubuntu-24.04, python: python3 }
+          - { name: macOS, target: macos, runner: macos-26, python: python3 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
@@ -69,3 +70,28 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           tr -d '\r' < "$LOGS/LastTest.log" | grep -E '^ *FAIL(ED)? ' | sed 's/^ */::error::/' || true
           [ ! -f "$LOGS/LastTestsFailed.log" ] || sed 's/^[0-9]*:/::error::did not pass: /' "$LOGS/LastTestsFailed.log"
+      # The macOS package is not published until it has been checked with a real adapter, so it is built here, not in release.yml
+      - name: macOS package
+        if: ${{ !cancelled() && matrix.target == 'macos' }}
+        run: python3 tools/dev.py package macos
+      - name: Window with the simulator
+        if: ${{ !cancelled() && matrix.target == 'macos' }}
+        run: python3 tests/env/macos/check.py window .build/macos-dev/app/vrx.app "$RUNNER_TEMP/window"
+      - name: Install and open the package
+        if: ${{ !cancelled() && matrix.target == 'macos' }}
+        run: python3 tests/env/macos/check.py package build/macos/*.dmg "$RUNNER_TEMP/window"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.target == 'macos'
+        with:
+          name: macos
+          path: build/macos/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14   # its only place until it is published
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && matrix.target == 'macos' }}
+        with:
+          name: macos-window
+          path: ${{ runner.temp }}/window/*
+          if-no-files-found: ignore
+          retention-days: 14

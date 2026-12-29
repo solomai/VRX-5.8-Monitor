@@ -1,4 +1,4 @@
-"""Checks on a Mac without a person and without an adapter, for .github/workflows/macos.yml. The app takes the screenshots itself
+"""Checks on a Mac without a person and without an adapter, for .github/workflows/tests.yml. The app takes the screenshots itself
 (app/cpp/steps.h), so no screen recording permission is needed.
 
   python3 check.py window APP FOLDER    the window of the development version with the simulator
@@ -28,6 +28,7 @@ def check(good, text):
     print(("ok      " if good else "FAILED  ") + text, flush=True)
     if not good:
         failed.append(text)
+        print(f"::error::{text}".replace("\n", "%0A"), flush=True)  # an annotation of the GitHub run
 
 
 def ask(*cmd, seconds=60):
