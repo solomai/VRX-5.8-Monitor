@@ -110,7 +110,8 @@ typedef enum vrx_encoder {
     VRX_ENCODER_QSV = 3,
     VRX_ENCODER_AMF = 4,
     VRX_ENCODER_VAAPI = 5,
-    VRX_ENCODER_MEDIACODEC = 6 /* Android */
+    VRX_ENCODER_MEDIACODEC = 6, /* Android */
+    VRX_ENCODER_VIDEOTOOLBOX = 7 /* macOS */
 } vrx_encoder;
 
 /* Why recording ended */

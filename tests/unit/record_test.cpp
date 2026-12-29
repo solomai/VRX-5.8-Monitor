@@ -868,7 +868,7 @@ TEST("closing the program finishes the file") {
 // ---- real encoders
 
 const char *name_of(vrx_encoder kind) {
-    constexpr const char *kNames[] = {"–", "software", "NVENC", "QSV", "AMF", "VAAPI"};
+    constexpr const char *kNames[] = {"–", "software", "NVENC", "QSV", "AMF", "VAAPI", "MediaCodec", "VideoToolbox"};
     return kNames[kind];
 }
 

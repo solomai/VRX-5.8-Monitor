@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Developer environment and build. Needs only Python 3.10+ and git.
 
-  python tools/dev.py package windows|ubuntu|android   everything from scratch to a ready package: build-*.cmd and build-*.sh do this.
-                                                       Any package builds both on Windows and on Ubuntu
-  python tools/dev.py setup   windows|ubuntu|android   only download the tools and the third-party code
-  python tools/dev.py build   windows|ubuntu|android   build the development version: with the simulator and tests
-  python tools/dev.py test    windows|ubuntu           build and run the unit tests; for Windows only on Windows
+  python tools/dev.py package windows|ubuntu|macos|android   everything from scratch to a ready package: build-*.cmd and build-*.sh do this.
+                                                             Any package builds both on Windows and on Ubuntu, only macOS needs a Mac
+  python tools/dev.py setup   windows|ubuntu|macos|android   only download the tools and the third-party code
+  python tools/dev.py build   windows|ubuntu|macos|android   build the development version: with the simulator and tests
+  python tools/dev.py test    windows|ubuntu|macos     build and run the unit tests; for Windows only on Windows
   python tools/dev.py driver  windows                  remake the driver package (only when
                                                        core/source/adapters.txt has changed; needs the Windows SDK)
 
@@ -42,7 +42,7 @@ import notices
 
 ROOT = Path(__file__).resolve().parent.parent
 PINS = json.loads((ROOT / "tools" / "pins.json").read_text(encoding="utf-8"))
-HOST = "windows" if os.name == "nt" else "ubuntu"
+HOST = "windows" if os.name == "nt" else "macos" if sys.platform == "darwin" else "ubuntu"
 WSL = HOST == "ubuntu" and "microsoft" in platform.release().lower()
 ON_WINDOWS_DISK = WSL and ROOT.parts[1] == "mnt"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "vrx"
@@ -140,7 +140,9 @@ def install(name, items):
     for item, archive in zip(items, archives):
         unpack(archive, fresh / item.get("into", ""))
     if any(i.get("strip") for i in items):
-        inner = next(p for p in fresh.iterdir() if p.is_dir())
+        inner = fresh
+        for _ in range(max(i.get("strip", 0) for i in items)):
+            inner = next(p for p in inner.iterdir() if p.is_dir())
         move(inner, target)
         shutil.rmtree(fresh)
     else:
@@ -201,6 +203,8 @@ def qt_folder(target):
 
 
 def setup(target):
+    if HOST == "macos" and subprocess.run(["xcode-select", "-p"], capture_output=True).returncode:
+        fail("Apple's compiler is needed. Install it and run again:\n  xcode-select --install")
     if not shutil.which("git"):
         fail("git is needed: " + ("https://git-scm.com/downloads/win" if HOST == "windows" else "sudo apt install git"))
     missing = missing_packages(target) if HOST == "ubuntu" else []
@@ -328,6 +332,8 @@ def package(target):
     folder = staged(target)
     shutil.rmtree(folder, ignore_errors=True)
     run(TOOLS / "cmake" / "bin" / ("cmake" + EXE), "--install", WORK / target, "--prefix", folder, "--strip", env=env)
+    if target == "macos":
+        return deliver(target, disk_image(folder))
     licenses(target, folder)
     deliver(target, windows_installer(folder) if target == "windows" else debian_package(folder))
     if target == "ubuntu" and platform.freedesktop_os_release().get("VERSION_ID") != "24.04":
@@ -341,7 +347,7 @@ def licenses(target, folder):
 
 def staged(target):
     """What goes into the package, laid out as files. The tests/env check programs are taken from here too."""
-    return WORK / target / f"vrx-{target}-x64"
+    return WORK / target / f"vrx-{target}-{'arm64' if target == 'macos' else 'x64'}"
 
 
 def deliver(target, made):
@@ -587,6 +593,36 @@ Description: VRX 5.8 Monitor, analog FPV video receiver
     return out
 
 
+def disk_image(folder):
+    """A .dmg with the app and a link to Applications: installing is dragging one onto the other."""
+    app = folder / "VRX 5.8 Monitor.app"
+    (folder / "vrx.app").rename(app)
+    licenses("macos", app / "Contents" / "Resources")
+    seal(app)
+    (folder / "Applications").symlink_to("/Applications")
+    out = folder.with_name(f"{PACKAGE}-macos-arm64.dmg")
+    for attempt in range(5):  # hdiutil sometimes reports "Resource busy": the system still indexes the new files
+        if attempt:
+            time.sleep(5 * attempt)
+        out.unlink(missing_ok=True)
+        if subprocess.run(["hdiutil", "create", "-volname", "VRX 5.8 Monitor", "-srcfolder", folder, "-fs", "APFS", "-format", "ULFO", out]).returncode == 0:
+            return out
+    fail("hdiutil could not make the disk image")
+
+
+def seal(app):
+    """An ad-hoc signature, without a paid Apple account: Apple silicon does not run unsigned code. What lies inside is signed
+    first: the seal of the app covers it."""
+    contents = app / "Contents"
+    magic = b"\xcf\xfa\xed\xfe"  # a 64-bit Mach-O
+    code = [p for p in contents.rglob("*") if p.is_file() and not p.is_symlink() and p.open("rb").read(4) == magic]
+    frameworks = [p for p in (contents / "Frameworks").glob("*.framework")]
+    inner = [p for p in code if not any(p.is_relative_to(f) for f in frameworks) and p != contents / "MacOS" / "vrx"]
+    for one in [*inner, *frameworks, app]:
+        run("codesign", "--force", "--sign", "-", "--timestamp=none", one)
+    run("codesign", "--verify", "--deep", "--strict", app)
+
+
 def sign(apk, out, env):
     """With a test key, created once on the developer's computer. The release key signs later, in a separate job of
     .github/workflows/release.yml: the build runs third-party code, which must not see it."""
@@ -639,16 +675,18 @@ def main():
     actions = {"setup": setup, "build": build, "test": test, "package": package, "driver": driver}
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("action", choices=actions)
-    p.add_argument("target", choices=["windows", "ubuntu", "android", "android-emulator"])
+    p.add_argument("target", choices=["windows", "ubuntu", "macos", "android", "android-emulator"])
     a = p.parse_args()
     if sys.version_info < (3, 10):
         fail("Python 3.10 or newer is needed")
-    if platform.machine().lower() not in ("amd64", "x86_64"):
-        fail("the build is supported only on x64")
+    if (HOST == "macos") != (a.target == "macos"):
+        fail("the macOS package is built only on a Mac, and a Mac builds only it")
+    if platform.machine().lower() not in (("arm64",) if HOST == "macos" else ("amd64", "x86_64")):
+        fail("the build is supported only on x64, for macOS only on Apple silicon")
     if a.action == "driver" and (a.target != "windows" or HOST != "windows"):
         fail("the driver package is needed only for Windows, and it can be signed only on Windows")
     if a.action == "test" and a.target.startswith("android"):
-        fail("tests run on Windows and Ubuntu")
+        fail("tests run on Windows, Ubuntu and macOS")
     if a.action == "test" and a.target == "windows" and HOST != "windows":
         fail("tests for Windows run only on Windows")
     if a.target == "ubuntu" and HOST == "windows":

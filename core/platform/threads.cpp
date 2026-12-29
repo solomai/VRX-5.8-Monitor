@@ -5,6 +5,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <pthread.h>
+#include <pthread/qos.h>
 #else
 #include <dlfcn.h>
 #include <pthread.h>
@@ -59,6 +62,21 @@ void sleep_until(Time when) {
         std::this_thread::sleep_until(when);
 }
 
+#elif defined(__APPLE__)
+
+// A class instead of a number: by it the system also chooses between the fast and the economical cores
+void set_priority(Priority priority) {
+    pthread_set_qos_class_self_np(priority == Priority::Highest ? QOS_CLASS_USER_INTERACTIVE
+                                  : priority == Priority::High  ? QOS_CLASS_USER_INITIATED
+                                  : priority == Priority::Low   ? QOS_CLASS_UTILITY
+                                                                : QOS_CLASS_DEFAULT, 0);
+}
+
+void name_thread(const char *name, Priority priority) {
+    pthread_setname_np(name);
+    if (priority != Priority::Normal) set_priority(priority);
+}
+
 #else
 
 namespace {
@@ -106,6 +124,9 @@ void name_thread(const char *name, Priority priority) {
     if (priority != Priority::Normal) set_priority(priority);
 }
 
+#endif
+
+#ifndef _WIN32
 std::string thread_name() {
     char name[16] = "";
     pthread_getname_np(pthread_self(), name, sizeof name);

@@ -66,7 +66,7 @@ void play(QQuickWindow *window, QStringList steps) {
     } else if (what == "key") {
         const int key = QKeySequence(value)[0].key();
         for (auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
-            QKeyEvent event(type, key, Qt::NoModifier, Host::scanCode(value), 0, 0);
+            QKeyEvent event(type, key, Qt::NoModifier, Host::scanCode(value), Host::scanCode(value), 0);  // the second is for macOS
             QCoreApplication::sendEvent(window, &event);
         }
     } else if (what == "click") {

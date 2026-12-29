@@ -18,6 +18,10 @@ if(WIN32)
         ${USB}/libusb/os/windows_common.c ${USB}/libusb/os/windows_hotplug.c ${USB}/libusb/os/windows_usbdk.c
         ${USB}/libusb/os/windows_winusb.c)
     target_include_directories(vrx_libusb PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/config/windows)
+elseif(APPLE)
+    target_sources(vrx_libusb PRIVATE ${USB}/libusb/os/darwin_usb.c ${USB}/libusb/os/events_posix.c ${USB}/libusb/os/threads_posix.c)
+    target_include_directories(vrx_libusb PRIVATE ${USB}/Xcode)
+    target_link_libraries(vrx_libusb PUBLIC "-framework IOKit" "-framework CoreFoundation" "-framework Security" Threads::Threads)
 else()   # the kernel gives devices directly (usbfs, netlink), without libudev
     target_sources(vrx_libusb PRIVATE ${USB}/libusb/os/linux_usbfs.c ${USB}/libusb/os/linux_netlink.c
         ${USB}/libusb/os/events_posix.c ${USB}/libusb/os/threads_posix.c)
@@ -49,6 +53,9 @@ if(WIN32)
     set(system ole32 gdi32 uuid advapi32 bcrypt)
 elseif(ANDROID)
     set(system m)
+elseif(APPLE)
+    list(APPEND libraries x264)
+    set(system "-framework VideoToolbox" "-framework CoreMedia" "-framework CoreVideo" "-framework CoreFoundation" "-framework CoreServices")
 else()
     list(APPEND libraries x264 va_late)
     set(system m ${CMAKE_DL_LIBS} Threads::Threads)
@@ -101,4 +108,8 @@ if(WIN32)
     # For all files, not only for the stream: transfers are submitted by a class from a header, and the linker takes any
     # of its copies. If even one is without the substitution, RAW_IO silently does not turn on
     target_compile_definitions(vrx_waybeam_sdr PRIVATE libusb_open=vrx_usb_open libusb_submit_transfer=vrx_usb_submit)
+elseif(APPLE)
+    set_source_files_properties(${SDR}/recording.cpp PROPERTIES
+        COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/config/macos/recording_compat.h")
+    set_source_files_properties(${SDR}/receiver.cpp PROPERTIES COMPILE_OPTIONS "-include;unistd.h")  # close()
 endif()

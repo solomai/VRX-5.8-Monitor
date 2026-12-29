@@ -45,6 +45,8 @@ endif()
 add_subdirectory(core)
 if(NOT ANDROID)
     add_subdirectory(tools/cli)
+endif()
+if(NOT ANDROID AND NOT APPLE)   # macOS gives access to the adapter without a driver or permissions
     add_subdirectory(tools/setup)
 endif()
 if(VRX_DEV AND NOT ANDROID)

@@ -12,6 +12,7 @@
     },
     { "name": "windows", "displayName": "Windows x64", "inherits": "base" },
     { "name": "ubuntu", "displayName": "Ubuntu x64", "inherits": "base" },
+    { "name": "macos", "displayName": "macOS arm64", "inherits": "base" },
     { "name": "android", "displayName": "Android arm64", "inherits": "base" },
     {
       "name": "android-emulator",
@@ -24,6 +25,7 @@
   "buildPresets": [
     { "name": "windows", "configurePreset": "windows" },
     { "name": "ubuntu", "configurePreset": "ubuntu" },
+    { "name": "macos", "configurePreset": "macos" },
     { "name": "android", "configurePreset": "android" },
     { "name": "android-emulator", "configurePreset": "android-emulator" }
   ]

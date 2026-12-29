@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHash>
+#include <QKeyEvent>
 #include <QLocale>
 #include <QScreen>
 #include <QSettings>
@@ -27,7 +28,12 @@ static QRect start_place() {
     return {QPoint(std::max(free.left(), free.center().x() - size.width() / 2), std::max(free.top(), free.center().y() - size.height() / 2)), size};
 }
 
-Host::Host(QQmlEngine *engine) : engine_(engine), start_(start_place()) { load(options.language); }
+Host::Host(QQmlEngine *engine) : engine_(engine), start_(start_place()) {
+    load(options.language);
+#ifdef Q_OS_MACOS
+    QCoreApplication::instance()->installEventFilter(this);
+#endif
+}
 
 void Host::load(const QString &language) {
     language_ = language;
@@ -72,11 +78,22 @@ void Host::setLanguage(const QString &language) {
 
 #ifdef Q_OS_WIN
 static const QHash<quint32, QString> kKeys{{0x1E, "A"}, {0x21, "F"}, {0x22, "G"}, {0x17, "I"}, {0x2E, "C"}, {0x13, "R"}, {0x1F, "S"}};
+#elif defined(Q_OS_MACOS)
+static const QHash<quint32, QString> kKeys{{0, "A"}, {3, "F"}, {5, "G"}, {34, "I"}, {8, "C"}, {15, "R"}, {1, "S"}};
 #else
 static const QHash<quint32, QString> kKeys{{38, "A"}, {41, "F"}, {42, "G"}, {31, "I"}, {54, "C"}, {27, "R"}, {39, "S"}};
 #endif
+#ifdef Q_OS_MACOS
+bool Host::eventFilter(QObject *, QEvent *event) {
+    if (event->type() == QEvent::KeyPress) pressed_ = static_cast<QKeyEvent *>(event)->nativeVirtualKey();
+    return false;
+}
+QString Host::letter(quint32) const { return kKeys.value(pressed_); }
+quint32 Host::scanCode(const QString &letter) { return kKeys.key(letter, 0xFFFF); }  // 0 is the letter A there
+#else
 QString Host::letter(quint32 scan_code) const { return kKeys.value(scan_code); }
 quint32 Host::scanCode(const QString &letter) { return kKeys.key(letter); }
+#endif
 
 bool Host::sound() const { return vrx::app::can_beep(); }
 void Host::keepAwake(bool on) { vrx::app::keep_awake(on); }
