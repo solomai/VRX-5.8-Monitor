@@ -139,7 +139,7 @@ If the PC is connected to the network through this adapter, the explanation next
 
 ## Controls
 
-- **Keys:** F11 or F full screen, S screenshot, R recording, A auto search, C channels, G spectrum, I indicators, ↑ ↓ neighboring found transmitter, Esc back (“Back” on Android). On the map the arrows move the selection and Enter goes to the channel. Letters are bound to physical keys, not to the keyboard layout.
+- **Keys:** F11 or F full screen (only F on macOS, where the system takes F11), S screenshot, R recording, A auto search, C channels, G spectrum, I indicators, ↑ ↓ neighboring found transmitter, Esc back (“Back” on Android). On the map the arrows move the selection and Enter goes to the channel. Letters are bound to physical keys, not to the keyboard layout.
 - **No text fields:** an on-screen keyboard is not needed.
 - **Tooltips** only repeat the labels: touch screens have no hover.
 - **The minimum window** is 720 × 480 logical pixels. On Android `SafeArea` provides the margins around cutouts.

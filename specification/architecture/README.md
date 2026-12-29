@@ -72,6 +72,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 | Windows | `SetThreadPriority`: `usb` TIME_CRITICAL, processing and `render` HIGHEST, recording BELOW_NORMAL |
 | Ubuntu | nice −15 for `usb`, −10 for processing and `render`, 5 for recording. The RealtimeKit service grants negative nice over D-Bus, without administrator rights; without it the priority is normal. `setcap` is not suitable: the program loses access to the desktop portals |
 | Android | nice −10 for `usb`, processing and `render`, 5 for recording. If `usb` is above processing, the phone loses more banks |
+| macOS | QoS classes: `usb` USER_INTERACTIVE, processing and `render` USER_INITIATED, recording UTILITY. By them the system also chooses between fast and economical cores |
 
 ## Decoder
 
@@ -110,7 +111,7 @@ The `BankSource` interface has three implementations: `AdapterSource`, `FileSour
 
 - **Finding the adapter** (A1). `core/source/adapters.txt` gives the candidates; the build also makes the INF, the udev rule and the Android filter from it. After opening, a register with the ID confirms the chip. The other way round is impossible: without WinUSB, Windows does not let the chip be queried. A new adapter is a line in the list, provided `waybeam-sdr` knows its ID too. The USB list is read twice a second; no OS events are needed.
 - **Several adapters** (A5). The RTL8812BU/8822B has no serial number, so an adapter is recognized by its connector. In USB 2 and USB 3 modes the same connector has different port numbers, and the ID holds both. If the chosen adapter is absent, whichever is present works; when the chosen one returns, the picture does not jump to it by itself.
-- **USB 2 → 3** (A2). The adapter disappears from the bus and appears again. In the “Opening” state this is not a disconnection: `source` waits up to 14 s. First comes a normal request, then a forced one, and on Linux and Android also a port reset. There are no further attempts, otherwise on a port without USB 3 the adapter would switch forever.
+- **USB 2 → 3** (A2). The adapter disappears from the bus and appears again. In the “Opening” state this is not a disconnection: `source` waits up to 14 s. First comes a normal request, then a forced one, and on Linux and Android also a port reset. There are no further attempts, otherwise on a port without USB 3 the adapter would switch forever. On macOS the system may never answer the command that disconnects the chip, so the request runs in its own thread, and after 2.5 s `source` goes on without it.
 - **Failure reason:** no adapter, no driver or no rights, busy, USB 2 only, does not start (three failed starts in a row). As soon as the cause is gone, reception starts by itself. For the first 2 s after connection no errors are shown: the OS is still setting the device up.
 - **Recovery** goes from cheap to expensive: a pulse in the chip (0.4 ms) → stream restart (~250 ms) → reopening (~2.3 s) → waiting for the device. If there are no banks for 150 ms, the state becomes “Restarting”. While scanning it takes 3 s, because every retune stops the stream; shorter pauses are summed up in the log every 10 s.
 - **Gain** (C5, C6). `demod` measures the level, a rule in `core/pipeline` chooses the gain, and the stream is not restarted. Each bank carries its own gain, so a change does not cause another one until it takes effect. The target is −12 dBFS, and within −18…−6 the gain stays put; a louder signal is turned down in 1 ms, a quieter one is turned up after 50 ms, so Wi-Fi bursts do not make it swing.
@@ -192,7 +193,7 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 
 - **The frame time** in the file is the capture time without scanning pauses: lost frames do not speed up the video, and signal loss stays as a pause. Pre-recording has no pauses.
 - **Proportions.** The pixels of 720×576 and 720×484 are not square: MP4 keeps its own resolution with the format in the header, PNG is stretched in width.
-- **The encoder** is chosen by trial: the first hardware one that encoded 5 test frames, otherwise x264. The order: NVENC, QSV, AMF on Windows; NVENC, VAAPI on Ubuntu; only `MediaCodec` on Android. An encoder that fails mid-recording is replaced by a software one in a new file; where there is none, recording stops after three failures.
+- **The encoder** is chosen by trial: the first hardware one that encoded 5 test frames, otherwise x264. The order: NVENC, QSV, AMF on Windows; NVENC, VAAPI on Ubuntu; VideoToolbox on macOS; only `MediaCodec` on Android. An encoder that fails mid-recording is replaced by a software one in a new file; where there is none, recording stops after three failures.
 - **There are no B-frames,** every encoder returns a packet at once. Otherwise the last frames would stay inside it after signal loss.
 - **The ring of encoded packets** is shared by recording and pre-recording. 15 s at 8 Mb/s take ~15 MB; uncompressed frames would take ~500.
 - **A key frame every second,** and every second is an MP4 fragment: a crash costs the last fragment (D4). After the stop FFmpeg writes the index, and the file becomes a regular MP4. A new file (D8) starts with a key frame without losses.
@@ -204,7 +205,7 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 
 | OS | Default | Another folder |
 |---|---|---|
-| Windows, Ubuntu | `VRX` in the user's Videos and Pictures | Any writable one |
+| Windows, Ubuntu, macOS | `VRX` in the user's Videos (`Movies` on macOS) and Pictures | Any writable one |
 | Android 11+ | Shared `Movies/VRX` and `Pictures/VRX` | Through the system window: device storage, SD card, USB. The system does not give out the storage root, `Download` or `Android`; nested folders such as `Download/VRX` are fine |
 | Android 9–10 | The app's folder: the shared one needs a separate permission | Through the system window; not tested on a device |
 
@@ -233,6 +234,7 @@ Full description: [`core/include/vrx/core.h`](../../core/include/vrx/core.h).
 | `vrx-setup remove` | Removes the driver package and the certificate | Lifts the ban; also called when the `.deb` is removed |
 
 - **Android:** `vrx-5.8-monitor-android-arm64.apk`, without root and without `vrx-setup`: the system permission gives access.
+- **macOS:** `vrx-5.8-monitor-macos-arm64.dmg` with the app, for Apple silicon and macOS 14.4+, the minimum of Qt. The system has no driver for the adapter, so neither permissions nor `vrx-setup` are needed. The signature is ad-hoc, without an Apple account: the first launch has to be allowed in the system settings (“Open Anyway”).
 - **The name** “VRX 5.8 Monitor” is used wherever the system shows it. The technical names are short, `vrx` and `VRX`: updating over a previous version and the saved settings depend on them.
 - **Consent** (I3) is always required. The change affects all RTL8812BU/8822B adapters in this PC, and the request says so. If the network runs through the adapter, a warning is added.
 - **A shared module on Ubuntu.** The ban is an `alias` for our USB IDs only, because `blacklist` would turn off other adapters too. If the module serves another adapter, it takes ours as well after every connection, and the udev rule takes it back at once with `vrx-setup release`.
@@ -240,7 +242,7 @@ Full description: [`core/include/vrx/core.h`](../../core/include/vrx/core.h).
 - **The driver package** is kept ready-made in `installer/windows/driver`. `dev.py driver windows` makes it only when the adapter list has changed, so an app update does not touch the driver. The build checks the INF against the catalog and the list.
 - **Signing.** Without a signed catalog Windows x64 will not install the package. For now the certificate is our own: `install` adds it to the trusted roots, `remove` takes it out, and the key is deleted right after signing. A purchased one (I6) is enabled by the `VRX_SIGN` variable with a command that signs a file in place.
 - **Silent installation** on Windows: `/S` without the driver, `/S /DRIVER` with it.
-- **Leftovers are removed from the packages** by `app/trim.cmake` and `app/platform/android/build.gradle`: Qt styles except `Basic`, unused plugins, debug symbols. Programs with symbols stay in `.build/`.
+- **Leftovers are removed from the packages** by `app/trim.cmake`, `app/platform/macos/trim.cmake` and `app/platform/android/build.gradle`: Qt styles except `Basic`, unused plugins, debug symbols. Programs with symbols stay in `.build/`.
 - **ICU on Ubuntu has no data** (`app/platform/linux/icu_data.c` instead of 32 MB), so Qt there cannot sort by language rules, convert old text encodings or name time zones. The app does none of this; numbers and dates come from Qt's own tables.
 - **The APK of a release** is packed with Zopfli: 5 % smaller, a few minutes longer.
 - **Licenses** are added to the package by `tools/notices.py`.
@@ -255,7 +257,7 @@ One per process, in English, 2 files of 5 MB. Every line goes through a filter t
 
 ## Build
 
-Every package can be built on both Windows x64 and Ubuntu 24.04 x64: `build-{windows, ubuntu, android}` with the `.cmd` extension on Windows or `.sh` on Ubuntu. The script does everything, starting with downloading the tools, and puts one file into `build/<system>/`.
+Every package can be built on both Windows x64 and Ubuntu 24.04 x64: `build-{windows, ubuntu, android}` with the `.cmd` extension on Windows or `.sh` on Ubuntu. Only macOS needs a Mac with Apple silicon: `build-macos.sh`. The script does everything, starting with downloading the tools, and puts one file into `build/<system>/`.
 
 - **All the logic is in `tools/dev.py`:** `package`, `setup`, `build`, `test`, `driver`.
 - **Intermediate files** are in `.build/`, tools in `.tools/`. Both folders can be deleted, except `.tools/test.keystore`: an APK with a different key does not install over the previous one.
@@ -286,12 +288,13 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 - **Authenticity.** `gh attestation verify <file> --repo solomai/VRX-5.8-Monitor` confirms that this workflow built the file; the commit is on the [attestations page](https://github.com/solomai/VRX-5.8-Monitor/attestations). This does not vouch for the third-party code inside.
 - **Releases are immutable** (Settings → General → Releases): the files and the tag of a published one do not change. The number of a deleted one cannot be used again, so a mistake is fixed by the next version.
 - **The APK release key** is in the secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD` of the environment `release`, open only to `main` and the tags `v*`. Only `sign` sees it, and that job runs no third-party code. Without the key a release stops, and `build-only` leaves the test signature. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
+- **macOS is not published** until reception has been checked with a real adapter. A separate workflow, `macos.yml`, tests and builds it on every push, opens the package on macOS 26 and 27 and keeps it in the artifacts of the run for 14 days. A release does not depend on it.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
 - **A 403 refusal in `publish`** is possible if the commit changes `release.yml` itself and a newer one was pushed to the branch during the build. Start the release again.
 
 ## Testing
 
-**Unit tests** (`tests/unit`, `dev.py test`) need no hardware. They run on the developer's PC, on every push (`.github/workflows/tests.yml`, unless only documents have changed) and before a release.
+**Unit tests** (`tests/unit`, `dev.py test`) need no hardware. They run on the developer's PC, on every push (`.github/workflows/tests.yml` and `macos.yml`, unless only documents have changed) and before a release.
 
 | Test | What it checks |
 |---|---|
@@ -337,8 +340,9 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | A flat block without lines really is digital video. Checked only with a synthetic signal | HDZero or DJI on air | Remove the mark: H1 is not mandatory |
 | A chosen folder works on a real phone. Confirmed on an emulator with Android 15 | A phone with an SD card or a USB drive, also Android 9–10 | Fixes in `Folders.java` or a limitation in `readme.md` |
 | Recording through AMF and VAAPI | A PC with an AMD graphics card, a real Ubuntu | The CPU does the encoding |
+| macOS: switching USB 2 → 3 does not hang, 40 MS/s without losses, latency, recording through VideoToolbox, sleep | A Mac with Apple silicon, the adapter, a VTX | Changes in `wifi_radio.cpp`; until then the package is not published |
 
-Behind the requirements: **Q9**. CI builds the core only for the release platforms, without macOS and arm64 PCs.
+Behind the requirements: **Q9**. CI does not build the core for arm64 PCs with Ubuntu or Windows.
 
 ## Measurements
 

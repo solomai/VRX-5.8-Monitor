@@ -57,7 +57,7 @@ jobs:
         run: python3 tools/dev.py package macos 2>&1 | tee "$RUNNER_TEMP/logs/3-package.txt"
       - name: Window with the simulator
         if: ${{ !cancelled() }}
-        run: python3 tests/env/macos/window.py .build/macos-dev/app/vrx.app "$RUNNER_TEMP/window" 2>&1 | tee "$RUNNER_TEMP/logs/4-window.txt"
+        run: python3 tests/env/macos/check.py window .build/macos-dev/app/vrx.app "$RUNNER_TEMP/window" 2>&1 | tee "$RUNNER_TEMP/logs/4-window.txt"
       - name: What failed   # in the annotations: they are visible without signing in to GitHub
         if: failure()
         run: python3 tests/env/macos/failures.py "$RUNNER_TEMP/logs"
@@ -72,6 +72,36 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: ${{ matrix.runner }}-window
+          path: ${{ runner.temp }}/window/*
+          if-no-files-found: ignore
+          retention-days: 14
+
+  install:
+    name: Package on ${{ matrix.runner }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]   # the second is macOS 27
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-26
+          path: package
+      - name: Install and open
+        run: mkdir "$RUNNER_TEMP/logs" && python3 tests/env/macos/check.py package package/*.dmg "$RUNNER_TEMP/window" 2>&1 | tee "$RUNNER_TEMP/logs/package.txt"
+      - name: What failed
+        if: failure()
+        run: python3 tests/env/macos/failures.py "$RUNNER_TEMP/logs"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: package-on-${{ matrix.runner }}
           path: ${{ runner.temp }}/window/*
           if-no-files-found: ignore
           retention-days: 14
