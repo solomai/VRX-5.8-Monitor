@@ -276,11 +276,13 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 1. **`version`** determines the number and stops the release if the tag is wrong.
 2. **`build`** builds the packages at the same time. For Windows and Ubuntu the unit tests run first. Re-run failed jobs repeats a failed part.
 3. **`sign`** replaces the test signature of the APK with the release one and checks the certificate.
-4. **`publish`** creates the tag and the release only when all the packages are ready, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
+4. **`publish`** attests the packages and creates the tag and the release only when all of them are ready, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
 
 - **The version** exists only as a git tag `vX.Y.Z`, each number up to 999. `dev.py` takes it from the `VRX_VERSION` variable, on a developer's PC from the latest tag, and while there are no tags, from `CMakeLists.txt`.
 - **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, the log, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
 - **File names have no version,** so links to the latest packages are permanent: `https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/<file>`.
+- **Authenticity.** `gh attestation verify <file> --repo solomai/VRX-5.8-Monitor` confirms that this workflow built the file; the commit is on the [attestations page](https://github.com/solomai/VRX-5.8-Monitor/attestations). This does not vouch for the third-party code inside.
+- **Releases are immutable** (Settings → General → Releases): the files and the tag of a published one do not change. The number of a deleted one cannot be used again, so a mistake is fixed by the next version.
 - **The APK release key** is in the secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD` of the environment `release`, open only to `main` and the tags `v*`. Only `sign` sees it, and that job runs no third-party code. Without the key a release stops, and `build-only` leaves the test signature. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
 - **A 403 refusal in `publish`** is possible if the commit changes `release.yml` itself and a newer one was pushed to the branch during the build. Start the release again.
