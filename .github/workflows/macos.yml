@@ -54,6 +54,9 @@ jobs:
       - name: Window with the simulator
         if: ${{ !cancelled() }}
         run: python3 tests/env/macos/check.py window .build/macos-dev/app/vrx.app "$RUNNER_TEMP/window" 2>&1 | tee "$RUNNER_TEMP/logs/4-window.txt"
+      - name: Install and open the package
+        if: ${{ !cancelled() }}
+        run: python3 tests/env/macos/check.py package build/macos/*.dmg "$RUNNER_TEMP/window" 2>&1 | tee "$RUNNER_TEMP/logs/5-install.txt"
       - name: What failed   # in the annotations: they are visible without signing in to GitHub
         if: failure()
         run: python3 tests/env/macos/failures.py "$RUNNER_TEMP/logs"
@@ -72,13 +75,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  install:
-    name: Package on ${{ matrix.runner }}
+  other-systems:   # only by the "Run workflow" button: GitHub often has no free Mac, and then a push would fail without a reason
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26, xcode-27]   # the oldest one available, the last is macOS 27
+        runner: [macos-15, xcode-27]   # the oldest one available and macOS 27
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
