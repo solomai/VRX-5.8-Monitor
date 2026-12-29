@@ -258,7 +258,7 @@ Every package can be built on both Windows x64 and Ubuntu 24.04 x64: `build-{win
 - **All the logic is in `tools/dev.py`:** `package`, `setup`, `build`, `test`, `driver`.
 - **Intermediate files** are in `.build/`, tools in `.tools/`. Both folders can be deleted, except `.tools/test.keystore`: an APK with a different key does not install over the previous one.
 - **The development version** (`dev.py build`, `dev.py test`) has its own folder `.build/<system>-dev/` and `VRX_DEV`: the simulator, unit tests, substitute states. The packages do not have these. The exception is `package android-emulator`, which is not given to users.
-- **Tool versions** are pinned in `tools/pins.json`, the same on both systems.
+- **Tool versions** are pinned in `tools/pins.json`, the same on both systems. What Gradle downloads is checked against `app/platform/android/gradle/verification-metadata.xml`, and an unknown or changed library stops the build. After a version change in `build.gradle`, `gradlew --write-verification-metadata sha256 assembleRelease` in `.build/android/app/android-build` adds the new checksums; `aapt2` has its own file for each system.
 - **Libraries in the Windows package** are collected by `app/platform/windows/libraries.cmake`, because Qt for Linux has no `windeployqt`. A new Qt plugin has to be added to its list.
 - **Ubuntu from Windows** is built in WSL. Intermediate files and tools then live in `~/.cache/vrx`: a Windows disk has no Linux file permissions.
 - **Only on Windows:** the unit tests for Windows and `dev.py driver windows`.
@@ -275,12 +275,13 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 
 1. **`version`** determines the number and stops the release if the tag is wrong.
 2. **`build`** builds the packages at the same time. For Windows and Ubuntu the unit tests run first. Re-run failed jobs repeats a failed part.
-3. **`publish`** creates the tag and the release only when all the packages have been built, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
+3. **`sign`** replaces the test signature of the APK with the release one and checks the certificate.
+4. **`publish`** creates the tag and the release only when all the packages are ready, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
 
 - **The version** exists only as a git tag `vX.Y.Z`, each number up to 999. `dev.py` takes it from the `VRX_VERSION` variable, on a developer's PC from the latest tag, and while there are no tags, from `CMakeLists.txt`.
 - **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, the log, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
 - **File names have no version,** so links to the latest packages are permanent: `https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/<file>`.
-- **The APK release key** is in the repository secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`. Without them a release stops, and `build-only` signs the APK with a one-time test key. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
+- **The APK release key** is in the secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD` of the environment `release`, open only to `main` and the tags `v*`. Only `sign` sees it, and that job runs no third-party code. Without the key a release stops, and `build-only` leaves the test signature. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
 - **A 403 refusal in `publish`** is possible if the commit changes `release.yml` itself and a newer one was pushed to the branch during the build. Start the release again.
 

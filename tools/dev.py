@@ -588,13 +588,12 @@ Description: VRX 5.8 Monitor, analog FPV video receiver
 
 
 def sign(apk, out, env):
-    """The release key: a file in VRX_KEYSTORE, the password in VRX_KEYSTORE_PASSWORD, it is not in the project. Without them
-    a test key signs, created once on the developer's computer."""
+    """With a test key, created once on the developer's computer. The release key signs later, in a separate job of
+    .github/workflows/release.yml: the build runs third-party code, which must not see it."""
     tools, java = TOOLS / "android-sdk" / "build-tools" / "36.0.0", TOOLS / "jdk" / "bin"
-    release = os.environ.get("VRX_KEYSTORE")
-    key, password = (release, "env:VRX_KEYSTORE_PASSWORD") if release else (TEST_KEY, "pass:android")
+    key = TEST_KEY
     secret = ["-storepass", "android", "-keypass", "android"]
-    if not release and not key.exists():
+    if not key.exists():
         key.parent.mkdir(exist_ok=True)
         run(java / ("keytool" + EXE), "-genkeypair", "-keystore", key, "-alias", "vrx", *secret, "-keyalg",
             "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=VRX test", env=env)
@@ -603,7 +602,7 @@ def sign(apk, out, env):
     aligned = out.with_suffix(".aligned")
     run(tools / ("zipalign" + EXE), "-f", "-P", "16", "4", apk, aligned, env=env)
     run(java / ("java" + EXE), "-jar", tools / "lib" / "apksigner.jar", "sign", "--ks", key, "--ks-pass",
-        password, "--out", out, aligned, env=env)
+        "pass:android", "--out", out, aligned, env=env)
     aligned.unlink()
     out.with_name(out.name + ".idsig").unlink(missing_ok=True)
 
