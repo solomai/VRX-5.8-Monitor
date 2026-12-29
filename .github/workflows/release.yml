@@ -114,7 +114,7 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          CERTIFICATE: 7d0529fd68d8a2187f8a38915c6a5c635187908463cdd206e5f54329b8a1fa6b   # SHA-256. An update with another one does not install
+          CERTIFICATE: dc3047ef264555db403ecc9aa68a1de76daa6df22dbb665f7d071f8110ed6cc3   # SHA-256. An update with another one does not install
           PUBLISH: ${{ needs.version.outputs.publish }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
