@@ -38,7 +38,7 @@ public:
         float tip, blank;   // MHz
         float sureness;     // pulse depth relative to its error
     };
-    std::optional<Found> find() const;
+    std::optional<Found> find(bool weak = true) const;  // weak: a weak signal too, four times more work
 
 private:
     static constexpr int kStep = 8;       // 2.5 MS/s is enough for a 4.7 µs pulse
@@ -86,7 +86,7 @@ private:
     Levels levels(const Samples &samples) const;
     void judge(float deep);
     void spread();
-    double at_ = 0, period_ = 0;
+    double at_ = 0, period_ = 0, usual_ = 0;
     int64_t line_ = 0;
     double p_at_ = 0, p_both_ = 0, p_period_ = 0;  // covariance of phase and period
     double error_ = 1;                             // variance of the edge measurement

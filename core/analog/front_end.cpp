@@ -23,6 +23,8 @@ constexpr float kGone = 1.4f, kGoneWeak = 0.3f;
 // The amplitude of an FM carrier is steady. Where it is less steady than this share of the usual, the carrier has a hole or is not
 // alone. Below kSteadyDb noise alone makes it unsteady
 constexpr float kSteady = 0.65f, kSteadyDb = 8;
+// Noise alone looks like -9 dB and hardly ever like more than -7. There is nothing to pull out of it
+constexpr float kNothingDb = -7;
 
 }  // namespace
 
@@ -217,7 +219,8 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
     coupling_.undo(z_, step * sample_rate_ / (kVideoMhz * 1e6));
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();
-    weak_ = mode.weak_signal && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details
+    const bool here = snr_db_ > kNothingDb;  // in a deep fade the narrow band would show noise as a picture
+    weak_ = mode.weak_signal && here && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details
     gone_.resize(steady_.size());
     const bool strong = !weak_ && snr_db_ > kSteadyDb;
     const float share = carrier_ / (carrier_ + noise_), least_steady = kSteady * share * share;
@@ -225,7 +228,7 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
         const bool low = powers_[piece * kPiece / kPart] < noise_ * (1 + (weak_ ? kGoneWeak : kGone));
         gone_[piece] = strong && steady_[piece] < least_steady ? kBroken : low ? kLow : kHere;
     }
-    follower_.process(z_, {hints.line, hints.subcarrier_mhz, carrier_, noise_}, weak_, mode.sparkles, out);
+    follower_.process(z_, {hints.line, hints.subcarrier_mhz, carrier_, noise_}, weak_, mode.sparkles && here, out);
     if (const auto centre = static_cast<float>(centre_mhz_); centre != 0)
         for (float &v : out) v += centre;
 }
