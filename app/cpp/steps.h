@@ -18,7 +18,7 @@ class QQuickWindow;
 // measure:name,ms  waits and prints the latency and losses
 // shot:file    saves a screenshot of the window
 // Only in the development build (VRX_DEV):
-// sim:a=b      changes the simulator: pal, muted, snr
+// sim:a=b      changes the simulator: pal, muted, snr, busy (the CPU cannot keep up)
 // state:name   shows the state of an adapter that is not here now: names in CoreBridge::link
 // adapters:n   shows n adapters until the next list refresh
 void play(QQuickWindow *window, QStringList steps);

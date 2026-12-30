@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Suorittimen hävikki</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB-hävikki</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Levytila</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>heikko</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Suoritin ei pysy mukana. Poista käytöstä ”Heikko signaali”</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Suoritin ei pysy mukana. Poista suodatin ”Heikko signaali” käytöstä</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Tarkista portti</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Levytilaa on vähän: riittää %1&#xa0;minuutiksi</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Levytilaa on vähän. Riittää %1&#xa0;minuutiksi</translation>
     </message>
     <message>
         <source>Change folder</source>

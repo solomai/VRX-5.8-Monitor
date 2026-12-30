@@ -152,7 +152,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | U5 | USB check (about 20 s) with a verdict on whether the port is suitable | M |
 | U6 | Log export as one file without personal data | M |
 | U7 | A new language is added as a dictionary file, without code changes. A string without a translation is shown in English | M |
-| U8 | Short messages and warnings sit on the control bar, and above it in a narrow or vertical window. In windowed mode a warning does not cover the picture | M |
+| U8 | Short messages and warnings look the same and appear in the same place in every window, also in full screen. They may cover the picture for up to 8 s; after that a warning stays only as a mark until its cause is gone | M |
 | U9 | The settings and the log show the app version; a build that is not a release also shows its commit | M |
 
 ## 5. Non-functional requirements

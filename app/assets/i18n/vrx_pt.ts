@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Perdas do processador</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Perdas de USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Espaço em disco</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>fraco</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>O processador não acompanha. Desative «Sinal fraco»</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>O processador não acompanha. Desative o filtro «Sinal fraco»</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Verificar a porta</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Pouco espaço em disco: chega para %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Pouco espaço em disco. Chega para %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

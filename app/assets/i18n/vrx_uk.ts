@@ -102,22 +102,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Втрати через процесор</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Втрати USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Місце на диску</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1 хв</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>слабкий</translation>
     </message>
@@ -316,8 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Процесор не встигає. Вимкніть «Слабкий сигнал»</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Процесор не встигає. Вимкніть фільтр «Слабкий сигнал»</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -340,8 +324,8 @@
         <translation>Перевірити порт</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Мало місця на диску: вистачить на&#xa0;%1&#xa0;хв</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Мало місця на диску. Вистачить на&#xa0;%1&#xa0;хв</translation>
     </message>
     <message>
         <source>Change folder</source>

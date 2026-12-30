@@ -63,6 +63,10 @@ Rectangle {
         id: rootPage
         ColumnLayout {
             spacing: 0
+            Repeater {   // what is wrong now
+                model: Store.notices
+                Notes { required property string modelData; warning: modelData; listed: true; Layout.fillWidth: true; Layout.leftMargin: -8; Layout.rightMargin: -8; Layout.bottomMargin: 8 }
+            }
             RowLayout {
                 Head { text: qsTr("Picture"); Layout.fillWidth: true }
                 Btn { quiet: true; text: qsTr("Reset"); ink: Theme.accent; implicitHeight: 32; Layout.rightMargin: -14; font.pixelSize: Theme.small; onClicked: Store.resetPicture() }

@@ -102,22 +102,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Nuostoliai dėl procesoriaus</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB nuostoliai</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Vieta diske</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min.</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>silpnas</translation>
     </message>
@@ -316,8 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Procesorius nespėja. Išjunkite „Silpnas signalas“</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesorius nespėja. Išjunkite filtrą „Silpnas signalas“</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -340,8 +324,8 @@
         <translation>Tikrinti prievadą</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Mažai vietos diske: užteks %1&#xa0;min.</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Mažai vietos diske. Užteks %1&#xa0;min.</translation>
     </message>
     <message>
         <source>Change folder</source>

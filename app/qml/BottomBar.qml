@@ -6,7 +6,6 @@ import QtQuick.Layouts
 Rectangle {
     id: bar
     property bool tall: false          // portrait window: two rows
-    readonly property bool roomy: width >= 1000   // there is room for messages
     color: Theme.surface
     implicitHeight: tall ? 2 * Theme.control + 24 : Theme.control + 16
 
@@ -77,24 +76,22 @@ Rectangle {
     component SetButton: Btn {
         quiet: !Store.panel; lit: Store.panel; glyph: "settings-2"; tip: qsTr("Settings")
         onClicked: Store.togglePanel()
+        Rectangle {   // something is wrong, and how many
+            visible: Store.notices.length > 0
+            x: parent.width / 2 + 3; y: parent.height / 2 - 18; width: 18; height: 18; radius: 9
+            color: Theme.warn; border.color: Theme.surface; border.width: 2
+            Label { anchors.centerIn: parent; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.bg; text: Store.notices.length > 1 ? Store.notices.length : "!" }
+        }
     }
 
     // landscape: one row
     Row {
-        id: leftSide
         visible: !bar.tall
         x: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 8
         ChannelButton {}
         AutoButton {}
     }
-    Item {   // messages
-        id: middle
-        visible: !bar.tall && bar.roomy
-        x: leftSide.x + leftSide.width + 12; width: rightSide.x - x - 12; height: parent.height
-        Notes { anchors.centerIn: parent; plain: true; limit: middle.width; active: middle.visible }
-    }
     Row {
-        id: rightSide
         visible: !bar.tall
         anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 8
         ShotButton {}

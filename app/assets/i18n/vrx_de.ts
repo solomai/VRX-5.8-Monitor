@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Prozessorverluste</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB-Verluste</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Speicherplatz</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>schwach</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Der Prozessor kommt nicht mit. Schalten Sie „Schwaches Signal“ aus</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Prozessor überlastet. Filter „Schwaches Signal“ ausschalten</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -324,11 +308,11 @@
     </message>
     <message>
         <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Der Prozessor kommt nicht mit. Schalten Sie die Voraufnahme aus</translation>
+        <translation>Prozessor überlastet. Schalten Sie die Voraufnahme aus</translation>
     </message>
     <message>
         <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Der Prozessor kommt nicht mit. Schließen Sie andere Programme</translation>
+        <translation>Prozessor überlastet. Schließen Sie andere Programme</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -339,8 +323,8 @@
         <translation>Anschluss prüfen</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Wenig Speicherplatz: reicht für %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Wenig Speicherplatz. Reicht für %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

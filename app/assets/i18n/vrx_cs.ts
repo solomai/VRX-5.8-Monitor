@@ -102,22 +102,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Ztráty kvůli procesoru</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Ztráty USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Místo na disku</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>slabý</translation>
     </message>
@@ -316,8 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Procesor nestíhá. Vypněte „Slabý signál“</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor nestíhá. Vypněte filtr „Slabý signál“</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -340,8 +324,8 @@
         <translation>Zkontrolovat port</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Málo místa na disku: vystačí na %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Málo místa na disku. Vystačí na %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

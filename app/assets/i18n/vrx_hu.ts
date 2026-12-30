@@ -100,22 +100,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Processzor miatti veszteség</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB-veszteség</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Lemezterület</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;perc</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>gyenge</translation>
     </message>
@@ -314,8 +298,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>A processzor nem bírja a terhelést. Kapcsolja ki a „Gyenge jel” beállítást</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>A processzor nem bírja a terhelést. Kapcsolja ki a „Gyenge jel” szűrőt</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -338,8 +322,8 @@
         <translation>Port ellenőrzése</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Kevés a lemezterület: %1&#xa0;percre elég</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Kevés a lemezterület. %1&#xa0;percre elég</translation>
     </message>
     <message>
         <source>Change folder</source>

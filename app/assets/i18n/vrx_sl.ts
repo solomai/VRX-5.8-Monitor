@@ -103,22 +103,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Izgube zaradi procesorja</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Izgube USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Prostor na disku</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>šibek</translation>
     </message>
@@ -317,8 +301,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Procesor ne dohaja. Izklopite »Šibek signal«</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor ne dohaja. Izklopite filter »Šibek signal«</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -341,8 +325,8 @@
         <translation>Preveri priključek</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Malo prostora na disku: dovolj za %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Malo prostora na disku. Dovolj za %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>
