@@ -29,7 +29,7 @@ How the app that meets the requirements in [prd.md](../prd.md) is built. Externa
 | `core/record` | Encoding, pre-recording, MP4, PNG, disk space | D1–D10 |
 | `core/log` | Log, personal data filter, crashes | U6 |
 | `core/platform` | Thread priorities, files by path and by `content://` address | A3, D6, Q9 |
-| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK | U1–U4, U6–U8, V2–V8, D6, I7 |
+| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK, the macOS app | U1–U4, U6–U8, V2–V8, D6, I7 |
 | `tools/setup` | `vrx-setup`: driver or access | A4, I1–I4 |
 | `installer` | Packages for Windows and Ubuntu, signing | I1, I2, I5, I6 |
 | `tools/cli` | `vrx-cli`: the core without a window, measurements, IQ recording | Q1–Q6 |
@@ -234,7 +234,7 @@ Full description: [`core/include/vrx/core.h`](../../core/include/vrx/core.h).
 | `vrx-setup remove` | Removes the driver package and the certificate | Lifts the ban; also called when the `.deb` is removed |
 
 - **Android:** `vrx-5.8-monitor-android-arm64.apk`, without root and without `vrx-setup`: the system permission gives access.
-- **macOS:** `vrx-5.8-monitor-macos-arm64.dmg` with the app, for Apple silicon and macOS 14.4+, the minimum of Qt. The system has no driver for the adapter, so neither permissions nor `vrx-setup` are needed. The signature is ad-hoc, without an Apple account: the first launch has to be allowed in the system settings (“Open Anyway”).
+- **macOS:** `vrx-5.8-monitor-macos-arm64.dmg` with the app, for Apple silicon and macOS 14.4+, the minimum of Qt. The system has no driver for the adapter, so neither permissions nor `vrx-setup` are needed. The signature is ad-hoc, without an Apple account: the first launch of a downloaded app has to be allowed in the system settings (“Open Anyway”).
 - **The name** “VRX 5.8 Monitor” is used wherever the system shows it. The technical names are short, `vrx` and `VRX`: updating over a previous version and the saved settings depend on them.
 - **Consent** (I3) is always required. The change affects all RTL8812BU/8822B adapters in this PC, and the request says so. If the network runs through the adapter, a warning is added.
 - **A shared module on Ubuntu.** The ban is an `alias` for our USB IDs only, because `blacklist` would turn off other adapters too. If the module serves another adapter, it takes ours as well after every connection, and the udev rule takes it back at once with `vrx-setup release`.
@@ -262,7 +262,7 @@ Every package can be built on both Windows x64 and Ubuntu 24.04 x64: `build-{win
 - **All the logic is in `tools/dev.py`:** `package`, `setup`, `build`, `test`, `driver`.
 - **Intermediate files** are in `.build/`, tools in `.tools/`. Both folders can be deleted, except `.tools/test.keystore`: an APK with a different key does not install over the previous one.
 - **The development version** (`dev.py build`, `dev.py test`) has its own folder `.build/<system>-dev/` and `VRX_DEV`: the simulator, unit tests, substitute states. The packages do not have these. The exception is `package android-emulator`, which is not given to users.
-- **Tool versions** are pinned in `tools/pins.json`, the same on both systems. What Gradle downloads is checked against `app/platform/android/gradle/verification-metadata.xml`, and an unknown or changed library stops the build. After a version change in `build.gradle`, `gradlew --write-verification-metadata sha256 assembleRelease` in `.build/android/app/android-build` adds the new checksums; `aapt2` has its own file for each system.
+- **Tool versions** are pinned in `tools/pins.json`, the same on every system. What Gradle downloads is checked against `app/platform/android/gradle/verification-metadata.xml`, and an unknown or changed library stops the build. After a version change in `build.gradle`, `gradlew --write-verification-metadata sha256 assembleRelease` in `.build/android/app/android-build` adds the new checksums; `aapt2` has its own file for each system.
 - **Libraries in the Windows package** are collected by `app/platform/windows/libraries.cmake`, because Qt for Linux has no `windeployqt`. A new Qt plugin has to be added to its list.
 - **Ubuntu from Windows** is built in WSL. Intermediate files and tools then live in `~/.cache/vrx`: a Windows disk has no Linux file permissions.
 - **Only on Windows:** the unit tests for Windows and `dev.py driver windows`.
@@ -314,6 +314,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 - **`tests/mutants.py`** breaks the core in a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.
 - **`tests/speed.py`** compares how much CPU each stage takes now and in `main`. By hand only: a time limit in a test would fail at random.
 - **`tests/sanitize.py`** runs the tests with the compiler's checks of memory and data races. By hand, on Ubuntu or in WSL.
+- **`tests/env/macos/check.py`** opens the window with the simulator on GitHub's Mac, then installs and opens the package. It looks for errors and leaves screenshots.
 
 **Environment checks** (`tests/env`, `.cmd` or `.sh`) tell whether the PC and the adapter are ready, and change nothing.
 
@@ -341,6 +342,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | A chosen folder works on a real phone. Confirmed on an emulator with Android 15 | A phone with an SD card or a USB drive, also Android 9–10 | Fixes in `Folders.java` or a limitation in `readme.md` |
 | Recording through AMF and VAAPI | A PC with an AMD graphics card, a real Ubuntu | The CPU does the encoding |
 | macOS: switching USB 2 → 3 does not hang, 40 MS/s without losses, latency, recording through VideoToolbox, sleep | A Mac with Apple silicon, the adapter, a VTX | Changes in `wifi_radio.cpp`; until then the package is not published |
+| The macOS package opens on every version from 14.4. Checked only on 26 | Macs with macOS 14, 15 and 27 | Another minimum version |
 
 Behind the requirements: **Q9**. CI does not build the core for arm64 PCs with Ubuntu or Windows.
 
