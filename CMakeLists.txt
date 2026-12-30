@@ -30,6 +30,8 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")   # what nothing refers to stays out of the programs. Android's toolchain does the same itself
     add_compile_options(-ffunction-sections -fdata-sections)
     add_link_options(-Wl,--gc-sections)
+elseif(APPLE)
+    add_link_options(-Wl,-dead_strip)
 endif()
 
 find_package(Threads REQUIRED)

@@ -605,7 +605,7 @@ def disk_image(folder):
         if attempt:
             time.sleep(5 * attempt)
         out.unlink(missing_ok=True)
-        if subprocess.run(["hdiutil", "create", "-volname", "VRX 5.8 Monitor", "-srcfolder", folder, "-fs", "APFS", "-format", "ULFO", out]).returncode == 0:
+        if subprocess.run(["hdiutil", "create", "-volname", "VRX 5.8 Monitor", "-srcfolder", folder, "-fs", "APFS", "-format", "ULMO", out]).returncode == 0:
             return out
     fail("hdiutil could not make the disk image")
 
