@@ -2,23 +2,23 @@
 
 `tools/dev.py` downloads the code of the modules at the commits from `tools/pins.json`; it does not get into the repository and is not modified. Everything else in this folder is ours and has the project's license: `codecs/` builds the encoders, `cmake/` and `config/` adapt third-party code to the build.
 
-- **[waybeam-sdr](https://github.com/snokvist/waybeam-sdr)** · GPL-2.0-only · Windows, Ubuntu, Android
+- **[waybeam-sdr](https://github.com/snokvist/waybeam-sdr)** · GPL-2.0-only · Windows, Ubuntu, macOS, Android
 
   Turns an RTL8812BU/8822B adapter into a radio receiver. Loads the program from `firmware/` into the chip's embedded processor and reads a stream of IQ samples from it over USB, up to 40 MS/s. From this stream the VRX core itself extracts the video, the spectrum and the channel levels. We take only the files from `src/` and one header from `mediatek/` that they include.
 
-- **[devourer](https://github.com/OpenIPC/devourer)** (inside waybeam-sdr) · GPL-2.0-only · Windows, Ubuntu, Android
+- **[devourer](https://github.com/OpenIPC/devourer)** (inside waybeam-sdr) · GPL-2.0-only · Windows, Ubuntu, macOS, Android
 
   A Realtek Wi-Fi driver that runs in the app itself and not in the OS kernel. Starts the chip, sets the frequency and gain; waybeam-sdr is built on it. We build only the part for the 8822B, 8822C and 8822E chips, without which waybeam-sdr does not build. The code of other chips, some of whose files are under BSD-3-Clause, does not get into the build.
 
-- **[libusb](https://github.com/libusb/libusb)** · LGPL-2.1-or-later · Windows, Ubuntu, Android
+- **[libusb](https://github.com/libusb/libusb)** · LGPL-2.1-or-later · Windows, Ubuntu, macOS, Android
 
-  Access to the adapter over USB: through WinUSB on Windows, through usbfs on Ubuntu and Android. devourer and waybeam-sdr work through it. We build our own static copy, because we need the RAW_IO mode for Windows, which is available only since version 1.0.30, and libusb in Ubuntu 24.04 is older.
+  Access to the adapter over USB: through WinUSB on Windows, through usbfs on Ubuntu and Android, through IOKit on macOS. devourer and waybeam-sdr work through it. We build our own static copy, because we need the RAW_IO mode for Windows, which is available only since version 1.0.30, and libusb in Ubuntu 24.04 is older.
 
-- **[FFmpeg](https://github.com/FFmpeg/FFmpeg)** · LGPL-2.1-or-later, and in the Windows and Ubuntu build, together with x264, GPL-2.0-or-later · Windows, Ubuntu, Android
+- **[FFmpeg](https://github.com/FFmpeg/FFmpeg)** · LGPL-2.1-or-later, and in the Windows, Ubuntu and macOS build, together with x264, GPL-2.0-or-later · Windows, Ubuntu, macOS, Android
 
-  Video recording. On Windows and Ubuntu we build only the H.264 encoders (software x264, hardware NVENC, QSV, AMF on Windows and NVENC, VAAPI on Ubuntu) and MP4 writing from FFmpeg. On Android the system itself encodes through MediaCodec, so only MP4 writing is taken from FFmpeg there. Prebuilt FFmpeg is not suitable because it is under GPL-3.0.
+  Video recording. On Windows, Ubuntu and macOS we build only the H.264 encoders (software x264, hardware NVENC, QSV, AMF on Windows, NVENC, VAAPI on Ubuntu and VideoToolbox on macOS) and MP4 writing from FFmpeg. On Android the system itself encodes through MediaCodec, so only MP4 writing is taken from FFmpeg there. Prebuilt FFmpeg is not suitable because it is under GPL-3.0.
 
-- **[x264](https://code.videolan.org/videolan/x264)** · GPL-2.0-or-later · Windows, Ubuntu
+- **[x264](https://code.videolan.org/videolan/x264)** · GPL-2.0-or-later · Windows, Ubuntu, macOS
 
   A software H.264 encoder for recording. Works through FFmpeg when the PC has no hardware encoder.
 
@@ -34,7 +34,7 @@
 
   Headers for VAAPI hardware encoding (Intel, AMD) on Ubuntu. The app loads the libva library itself at run time through `codecs/libva_late.c`. So it also starts without the `libva2` package, only without VAAPI.
 
-- **[zlib](https://github.com/madler/zlib)** · Zlib · Windows, Ubuntu, Android
+- **[zlib](https://github.com/madler/zlib)** · Zlib · Windows, Ubuntu, macOS, Android
 
   Data compression in PNG screenshots.
 
@@ -42,4 +42,4 @@ Outside `third_party` the app uses Qt 6 (under GPL-2.0-only), the Inter font (OF
 
 devourer loads the Realtek firmware into the adapter. It is unmodified and has [its own license](../installer/licenses/Realtek-firmware.txt), not the GPL.
 
-The full license texts are in the `licenses` folder of the installed app, and on Android in `assets/licenses` inside the APK. The license of the project itself: [LICENSE](../LICENSE).
+The full license texts are in the `licenses` folder of the installed app, on macOS in `Contents/Resources/licenses` inside the app, and on Android in `assets/licenses` inside the APK. The license of the project itself: [LICENSE](../LICENSE).

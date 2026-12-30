@@ -42,8 +42,8 @@ public:
 };
 
 constexpr const char *encoder_name(vrx_encoder kind) {
-    constexpr const char *kNames[] = {"none", "software", "NVENC", "QSV", "AMF", "VAAPI", "MediaCodec"};
-    static_assert(sizeof kNames / sizeof *kNames == VRX_ENCODER_MEDIACODEC + 1);
+    constexpr const char *kNames[] = {"none", "software", "NVENC", "QSV", "AMF", "VAAPI", "MediaCodec", "VideoToolbox"};
+    static_assert(sizeof kNames / sizeof *kNames == VRX_ENCODER_VIDEOTOOLBOX + 1);
     return kNames[kind];
 }
 std::vector<vrx_encoder> encoders();  // in which order to try, software last

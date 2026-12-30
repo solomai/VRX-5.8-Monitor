@@ -119,6 +119,9 @@ int64_t File::size() {
 bool File::sync() {
 #ifdef _WIN32
     return std::fflush(file_) == 0 && FlushFileBuffers(reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file_))));
+#elif defined(__APPLE__)
+    // fsync here leaves the data in the drive's own memory. Network drives do not know F_FULLFSYNC
+    return std::fflush(file_) == 0 && (fcntl(fileno(file_), F_FULLFSYNC) == 0 || fsync(fileno(file_)) == 0);
 #else
     return std::fflush(file_) == 0 && fdatasync(fileno(file_)) == 0;
 #endif
@@ -182,7 +185,12 @@ Pipe make_pipe() {
     if (_pipe(ends, 65536, _O_BINARY | _O_NOINHERIT) != 0) return {};
     return {.in = _fdopen(ends[1], "wb"), .out = ends[0]};
 #else
+#ifdef __APPLE__  // pipe2 exists only since macOS 27
+    if (pipe(ends) != 0) return {};
+    for (const int end : ends) fcntl(end, F_SETFD, FD_CLOEXEC);
+#else
     if (pipe2(ends, O_CLOEXEC) != 0) return {};
+#endif
     return {.in = fdopen(ends[1], "wb"), .out = ends[0]};
 #endif
 }

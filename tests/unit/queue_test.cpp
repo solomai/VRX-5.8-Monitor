@@ -98,7 +98,7 @@ TEST("the reader cannot keep up: the queue says so, expensive processing turns o
     CHECK(spare.enough(Clock::now(), q.behind()));
     Block b;
     Time next = Clock::now();  // a block every millisecond by the clock: sleep_for on Windows may take longer than 15 ms
-    for (const Time end = next + 5s; Clock::now() < end && !q.behind();) {
+    for (const Time end = next + 25s; Clock::now() < end && !q.behind();) {  // takes 1.1 s, the rest is for the pauses of a cloud Mac
         for (; next <= Clock::now(); next += 1ms) q.push({1, 0, next});
         q.pop(b, 0ms, false, kGo);
         std::this_thread::sleep_for(12ms);

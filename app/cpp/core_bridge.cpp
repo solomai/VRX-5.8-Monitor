@@ -201,6 +201,7 @@ QString CoreBridge::encoder() const {
     case VRX_ENCODER_AMF: return QStringLiteral("AMF");
     case VRX_ENCODER_VAAPI: return QStringLiteral("VAAPI");
     case VRX_ENCODER_MEDIACODEC: return QStringLiteral("MediaCodec");
+    case VRX_ENCODER_VIDEOTOOLBOX: return QStringLiteral("VideoToolbox");
     default: return QString();
     }
 }

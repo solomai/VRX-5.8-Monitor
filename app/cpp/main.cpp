@@ -83,9 +83,11 @@ int main(int argc, char *argv[]) {
     QGuiApplication::setApplicationVersion(VRX_VERSION);
     QGuiApplication::setDesktopFileName("vrx");  // Wayland finds the icon by it
     QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+#ifndef Q_OS_MACOS  // there the icon comes from the app itself, and this one would replace it with a smaller one
     QIcon logo;  // sizes up to 48 px are drawn simpler, so we take the ready ones instead of shrinking the large one
     for (const int side : {16, 24, 32, 48, 64, 128, 256}) logo.addFile(QString(":/logo/%1.png").arg(side));
     QGuiApplication::setWindowIcon(logo);
+#endif
     QQuickStyle::setStyle("Basic");
     QFontDatabase::addApplicationFont(":/fonts/Inter-Regular.ttf");
     QFontDatabase::addApplicationFont(":/fonts/Inter-SemiBold.ttf");

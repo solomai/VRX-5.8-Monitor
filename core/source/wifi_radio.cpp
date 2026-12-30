@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // RTL8812BU through wifi-sdr
 #include <algorithm>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -9,6 +10,7 @@
 #include <mutex>
 #include <optional>
 #include <stdexcept>
+#include <thread>
 #include <utility>
 
 #include <libusb.h>
@@ -51,7 +53,7 @@ wsdr::RxSettings settings_of(const RadioSettings &s) {
     rx.rate_sel = s.fast ? 1 : 2;  // 80 MS/s >> rate_sel
     rx.agc = false;                // GainControl drives the gain: the chip's own AGC stops the sample stream
     rx.gain_db = s.gain_db;
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__APPLE__)
     // The phone takes the CPU away from the USB thread for 3–17 ms, while the usual 256 requests hold only 10 ms of a
     // 40 MS/s stream. For a channel round the queue is the usual one: it restarts the stream again and again, and a long
     // queue takes three times longer to start.
@@ -123,6 +125,37 @@ private:
     std::map<std::string, std::string> names_;  // the place from the last list and what the system calls it
     std::string seen_ = "?";                    // what is already written to the log
 };
+
+wsdr::Usb3Switch request_usb3(const UsbAdapter &adapter, std::string *detail, bool force) {
+#ifdef __APPLE__
+    // The chip disconnects in the middle of the last command, and sometimes macOS never answers it: neither the command nor
+    // the closing after it. The library has its own connection to the system there, so we can leave it waiting and go on.
+    struct Answer {
+        std::mutex mutex;
+        std::condition_variable ready;
+        std::optional<wsdr::Usb3Switch> result;
+        std::string detail;
+    };
+    const auto answer = std::make_shared<Answer>();
+    std::thread([answer, adapter, force] {
+        platform::name_thread("vrx-usb3");
+        std::string about;
+        const auto result = wsdr::request_usb3(wsdr::kPid8812bu, adapter.bus, adapter.port, &about, force);
+        std::lock_guard lock(answer->mutex);
+        answer->result = result, answer->detail = std::move(about);
+        answer->ready.notify_one();
+    }).detach();
+    std::unique_lock lock(answer->mutex);
+    if (!answer->ready.wait_for(lock, std::chrono::milliseconds(2500), [&] { return answer->result.has_value(); })) {
+        *detail = "macOS does not answer";
+        return wsdr::Usb3Switch::Requested;
+    }
+    *detail = answer->detail;
+    return *answer->result;
+#else
+    return wsdr::request_usb3(wsdr::kPid8812bu, adapter.bus, adapter.port, detail, force);
+#endif
+}
 
 // An adapter opened for a moment only to talk about the connection itself
 class Peek {
@@ -197,7 +230,7 @@ public:
 #ifdef __linux__
         static constexpr Way kWays[] = {Way::Ask, Way::Reset, Way::Force, Way::Reset};
 #else
-        static constexpr Way kWays[] = {Way::Ask, Way::Force};  // WinUSB does not reset the port
+        static constexpr Way kWays[] = {Way::Ask, Way::Force};  // WinUSB does not reset the port, and macOS may lose the device after it
 #endif
         static constexpr const char *kNames[] = {"request", "port reset", "forced request"};
         const auto granted = granted_ ? granted_->open(adapter) : nullptr;
@@ -230,7 +263,7 @@ public:
         std::string detail;
         const bool force = kWays[attempt] == Way::Force;
         const auto answer = granted ? wsdr::request_usb3_fd(granted->fd, &detail, force)
-                                    : wsdr::request_usb3(wsdr::kPid8812bu, adapter.bus, adapter.port, &detail, force);
+                                    : request_usb3(adapter, &detail, force);
         log::add("adapter: USB 3 switch: %s%s%s", wsdr::usb3_switch_name(answer), detail.empty() ? "" : ": ", detail.c_str());
         return answer == wsdr::Usb3Switch::Requested ? Usb3::Left : Usb3::Stayed;
     }
@@ -324,8 +357,8 @@ private:
         case 0: return VRX_ERROR_NONE;
         case LIBUSB_ERROR_NOT_SUPPORTED: return VRX_ERROR_NO_DRIVER;
         case LIBUSB_ERROR_BUSY: return VRX_ERROR_BUSY;
-#ifdef _WIN32
-        case LIBUSB_ERROR_ACCESS: return VRX_ERROR_BUSY;  // WinUSB opens a device for one program only
+#if defined(_WIN32) || defined(__APPLE__)
+        case LIBUSB_ERROR_ACCESS: return VRX_ERROR_BUSY;  // WinUSB and macOS open a device for one program only
 #else
         case LIBUSB_ERROR_ACCESS: return VRX_ERROR_NO_ACCESS;
 #endif

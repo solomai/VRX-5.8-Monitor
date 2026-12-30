@@ -23,7 +23,7 @@ vrx_test(rules_test vrx_parts)
 vrx_test(log_test vrx_radio)
 target_include_directories(log_test PRIVATE ${PROJECT_SOURCE_DIR}/app/cpp)   # one_line.h: there is no Qt in it
 vrx_test(record_test vrx_parts vrx_zlib)
-if(NOT WIN32)   # for Windows tests/installer checks the real driver
+if(NOT WIN32 AND NOT APPLE)   # for Windows tests/installer checks the real driver, macOS needs no setup
     vrx_test(setup_test Threads::Threads)
     target_include_directories(setup_test PRIVATE ${PROJECT_SOURCE_DIR}/tools/setup)
     target_compile_definitions(setup_test PRIVATE VRX_SETUP="$<TARGET_FILE:vrx-setup>")

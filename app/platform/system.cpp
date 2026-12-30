@@ -23,6 +23,14 @@
 #elif defined(__ANDROID__)
 #include <QJniObject>
 #include <QtCore/qcoreapplication_platform.h>
+#elif defined(__APPLE__)
+#include <AudioToolbox/AudioQueue.h>
+#include <IOKit/pwr_mgt/IOPMLib.h>
+
+#include <QProcess>
+#include <QThread>
+#include <QThreadPool>
+#include <utility>
 #else
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -146,6 +154,42 @@ static void with_file(const char *what, const QString &path) {
 void show_file(const QString &path) { with_file("show", path); }
 void add_to_gallery(const QString &path) { with_file("add", path); }
 void share_file(const QString &path) { with_file("share", path); }
+void run_as_admin(const QString &, const QString &, QObject *, std::function<void(int)> done) { done(kNotStarted); }
+
+#elif defined(__APPLE__)
+
+// While it is held, the system also does not slow down the app when its window is covered. If the app crashes, the system
+// lifts it itself
+void keep_awake(bool on) {
+    static IOPMAssertionID held = kIOPMNullAssertionID;
+    if (on == (held != kIOPMNullAssertionID)) return;
+    if (on) IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn, CFSTR("VRX 5.8 Monitor: video"), &held);
+    else IOPMAssertionRelease(std::exchange(held, IOPMAssertionID{kIOPMNullAssertionID}));
+}
+
+bool can_beep() { return true; }
+
+void beep() {
+    QThreadPool::globalInstance()->start([] {  // the sound card may take a while to wake up
+        static const std::vector<int16_t> samples = tone();
+        const auto bytes = static_cast<UInt32>(samples.size() * 2);
+        const AudioStreamBasicDescription format{.mSampleRate = kRate, .mFormatID = kAudioFormatLinearPCM,
+            .mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked, .mBytesPerPacket = 2, .mFramesPerPacket = 1,
+            .mBytesPerFrame = 2, .mChannelsPerFrame = 1, .mBitsPerChannel = 16, .mReserved = 0};
+        AudioQueueRef queue = nullptr;
+        if (AudioQueueNewOutput(&format, [](void *, AudioQueueRef, AudioQueueBufferRef) {}, nullptr, nullptr, nullptr, 0, &queue) != noErr) return;
+        AudioQueueBufferRef buffer = nullptr;
+        if (AudioQueueAllocateBuffer(queue, bytes, &buffer) == noErr) {
+            std::memcpy(buffer->mAudioData, samples.data(), bytes);
+            buffer->mAudioDataByteSize = bytes;
+            // Longer than the beep itself: wireless headphones play it later
+            if (AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr) == noErr && AudioQueueStart(queue, nullptr) == noErr) QThread::msleep(600);
+        }
+        AudioQueueDispose(queue, true);
+    });
+}
+
+void show_file(const QString &path) { QProcess::startDetached("/usr/bin/open", {"-R", path}); }
 void run_as_admin(const QString &, const QString &, QObject *, std::function<void(int)> done) { done(kNotStarted); }
 
 #else

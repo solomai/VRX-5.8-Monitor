@@ -44,7 +44,9 @@ target_link_libraries(vrxcore PRIVATE vrx_parts vrx_radio)
 if(WIN32)   # the C++ library inside: the core does not depend on what the app was built with
     target_link_options(vrxcore PRIVATE -static)
 endif()
-if(UNIX)   # only vrx/core.h is visible outside, not the symbols of static libraries
+if(APPLE)   # only vrx/core.h is visible outside, not the symbols of static libraries
+    target_link_options(vrxcore PRIVATE -Wl,-exported_symbol,_vrx_*)
+elseif(UNIX)
     target_link_options(vrxcore PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined -Wl,-Bsymbolic)   # needed by the FFmpeg assembly code
 endif()
 if(ANDROID)   # 16 KB memory pages: a requirement of new devices

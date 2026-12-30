@@ -83,6 +83,10 @@ public:
     // A letter by the key's position, not by the layout
     Q_INVOKABLE QString letter(quint32 scan_code) const;
     static quint32 scanCode(const QString &letter);
+#ifdef Q_OS_MACOS  // there the position is in nativeVirtualKey, and QML does not see that field: we remember it on the way
+    bool eventFilter(QObject *, QEvent *event) override;
+    quint32 pressed_ = 0;
+#endif
     Q_INVOKABLE void keepAwake(bool on);  // do not turn off the screen
     Q_INVOKABLE void beep();
     Q_INVOKABLE void showFile(const QString &path);  // the folder with the file selected or, on Android, the file itself

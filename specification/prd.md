@@ -22,10 +22,10 @@ Terms: **FPV** – flying by the picture from the drone's camera; **VTX** – th
 
 | | Contents |
 |---|---|
-| **Release 1** | x64 PCs and laptops: Windows 10 (1809+) and 11, Ubuntu 24.04+; arm64 smartphones and tablets with USB 3: Android 9+; TP-Link Archer T3U Plus on USB 3 |
+| **Release 1** | x64 PCs and laptops: Windows 10 (1809+) and 11, Ubuntu 24.04+; arm64 smartphones and tablets with USB 3: Android 9+; Macs with Apple silicon: macOS 14.4+; TP-Link Archer T3U Plus on USB 3 |
 | **Optional** | HDZero |
 | **Phase 2** (accounted for in the architecture) | arm64 PCs and laptops with Ubuntu or Windows. Starts with reception and a decoder speed measurement |
-| **Potential** (accounted for in the architecture) | macOS; Raspberry Pi 5 |
+| **Potential** (accounted for in the architecture) | Raspberry Pi 5 |
 | **Out of scope** | Other digital systems (DJI, Walksnail, OpenIPC); transmitting; using the adapter as Wi-Fi during reception; automatic recording on signal; Raspberry Pi 4 |
 
 Other RTL8812BU/8822B adapters have the same chip. The ones [listed in the readme](../readme.md#adapters) receive analog video in similar projects, but release 1 is tested only on the T3U Plus.
@@ -140,6 +140,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | I5 | Installation and operation need no internet | M |
 | I6 | The Windows installer, app and driver are signed with a certificate | S |
 | I7 | Android: one APK, no root | M |
+| I8 | macOS: one `.dmg`, no driver | M |
 
 ### UI and diagnostics
 
@@ -184,6 +185,7 @@ The numbers are targets. Status: [measurements](architecture/README.md#measureme
 | Pre-recording encodes all the time | Pre-recording is off by default |
 | H.264 patents may require licenses for distribution | Find out before the public release |
 | SmartScreen and Defender may block an unsigned installer | Certificate (I6) |
+| macOS stops the first launch of an app without a paid Apple signature | The steps in `readme.md` |
 | Dependence on a single chip and on `waybeam-sdr`, which changes often | IQ source interface, pinned commit |
 | HDZero: closed codec, unknown position of the rights holder | [Further analysis](constraints.md#hdzero) before any decision |
 
@@ -191,8 +193,8 @@ The numbers are targets. Status: [measurements](architecture/README.md#measureme
 
 Needed: VTXs with PAL and NTSC cameras, two identical VTXs, a 5 GHz Wi-Fi router, and for the phone a USB-C converter with USB 3 lines.
 
-- All M requirements are met on Windows 10, Windows 11, Ubuntu 24.04 and Android.
-- Q1–Q8 and Q11 are measured on the T3U Plus on at least two PCs with different USB controllers and on an Android smartphone. CI confirms Q9.
+- All M requirements are met on Windows 10, Windows 11, Ubuntu 24.04, Android and macOS.
+- Q1–Q8 and Q11 are measured on the T3U Plus on at least two PCs with different USB controllers, on an Android smartphone and on a Mac. CI confirms Q9.
 - Recordings open after both a normal stop and a crash.
 - On every platform, files are saved both to the default folder and to a freely chosen one, also after an app restart (D6).
 - When the VTX is turned off during recording, the recording goes on, stops after 60 s, and the file opens (D10).

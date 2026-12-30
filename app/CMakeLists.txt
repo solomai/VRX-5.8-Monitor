@@ -6,7 +6,7 @@ set(QT_NO_PRIVATE_MODULE_WARNING ON)   # rhi/qrhi.h: Qt is pinned to one version
 find_package(Qt6 6.12 REQUIRED COMPONENTS GuiPrivate LinguistTools Quick QuickControls2 ShaderTools Svg)
 qt_standard_project_setup(REQUIRES 6.8)
 
-qt_add_executable(vrx WIN32
+qt_add_executable(vrx WIN32 MACOSX_BUNDLE
     cpp/main.cpp cpp/about.cpp cpp/about.h cpp/access.cpp cpp/access.h cpp/core_bridge.cpp cpp/core_bridge.h cpp/host.cpp cpp/host.h cpp/one_line.h cpp/render_wake.h
     cpp/spectrum_plot.cpp cpp/spectrum_plot.h cpp/steps.cpp cpp/steps.h cpp/video_item.cpp cpp/video_item.h
     platform/system.cpp platform/system.h)
@@ -47,6 +47,16 @@ if(WIN32)
         COMPILE_DEFINITIONS "VRX_VERSION=${PROJECT_VERSION};VRX_VERSION_NUMBERS=${numbers},0"
         OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/app.ico)   # otherwise the old icon stays in the exe after the icon is replaced
     target_link_libraries(vrx PRIVATE winmm shell32 ole32)
+elseif(APPLE)
+    target_link_libraries(vrx PRIVATE "-framework AudioToolbox" "-framework IOKit" "-framework CoreFoundation")
+    set(VRX_LANGUAGES "")   # system windows, such as choosing a folder, appear in the language of the app
+    foreach(one IN LISTS dictionaries)
+        string(REGEX REPLACE "^.*/vrx_(.*)\\.ts$" "\\1" one ${one})
+        string(APPEND VRX_LANGUAGES "<string>${one}</string>")
+    endforeach()
+    target_sources(vrx PRIVATE platform/macos/app.icns)
+    set_source_files_properties(platform/macos/app.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(vrx PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/Info.plist.in)
 elseif(ANDROID)
     target_sources(vrx PRIVATE platform/folders.cpp platform/folders.h platform/usb.cpp platform/usb.h)
     # Folder for the APK: ours and the list of adapters the system launches the app with
@@ -83,7 +93,7 @@ elseif(ANDROID)
 endif()
 
 # --- a folder that runs on a clean system: cmake --install
-if(NOT WIN32 AND NOT ANDROID)   # inhibiting the screen from turning off
+if(NOT WIN32 AND NOT ANDROID AND NOT APPLE)   # inhibiting the screen from turning off
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     target_link_libraries(vrx PRIVATE Qt6::DBus)
 endif()
@@ -91,18 +101,23 @@ if(NOT ANDROID)
     if(WIN32)
         # Without windeployqt: Qt for Linux does not have it, and the package must come out the same wherever it is built
         qt_generate_deploy_script(TARGET vrx OUTPUT_SCRIPT deploy CONTENT "qt_deploy_qml_imports(TARGET vrx PLUGINS_FOUND found)")
+    elseif(APPLE)   # everything lies inside vrx.app
+        set(CMAKE_INSTALL_BINDIR vrx.app/Contents/MacOS)
+        set(CMAKE_INSTALL_LIBDIR vrx.app/Contents/Frameworks)
+        set_target_properties(vrx vrx-cli PROPERTIES INSTALL_RPATH "@executable_path/../Frameworks")
+        qt_generate_deploy_qml_app_script(TARGET vrx OUTPUT_SCRIPT deploy NO_TRANSLATIONS)
     else()
         include(GNUInstallDirs)
         set_target_properties(vrx vrx-cli PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
         qt_generate_deploy_qml_app_script(TARGET vrx OUTPUT_SCRIPT deploy NO_TRANSLATIONS)
     endif()
-    install(TARGETS vrx vrx-cli vrxcore RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(TARGETS vrx vrx-cli vrxcore RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} BUNDLE DESTINATION .)
     install(SCRIPT ${deploy})
     if(WIN32)
         get_filename_component(compiler ${CMAKE_CXX_COMPILER} DIRECTORY)
         install(CODE "set(VRX_QT \"${VRX_QT}\")\nset(VRX_RUNTIME \"${compiler}/../x86_64-w64-mingw32/bin\")\nset(VRX_OBJDUMP \"${CMAKE_OBJDUMP}\")")
         install(SCRIPT platform/windows/libraries.cmake)
-    else()
+    elseif(NOT APPLE)
         # Qt adds only xcb to the package, while Ubuntu runs Wayland by default
         get_target_property(wayland Qt6::QWaylandIntegrationPlugin LOCATION)
         install(FILES ${wayland} DESTINATION plugins/platforms)
@@ -115,5 +130,9 @@ if(NOT ANDROID)
         endif()
     endif()
     install(CODE "set(VRX_STRIP \"${CMAKE_STRIP}\")")
-    install(SCRIPT trim.cmake)
+    if(APPLE)
+        install(SCRIPT platform/macos/trim.cmake)
+    else()
+        install(SCRIPT trim.cmake)
+    endif()
 endif()

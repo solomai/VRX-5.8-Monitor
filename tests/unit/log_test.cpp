@@ -17,6 +17,8 @@
 #include "platform/threads.h"
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 using vrx::log::clean;
@@ -181,6 +183,18 @@ const bool crashed = [] {
     return true;
 }();
 
+#ifndef _WIN32
+std::string this_program() {
+#ifdef __APPLE__
+    char path[4096];
+    uint32_t size = sizeof path;
+    return _NSGetExecutablePath(path, &size) == 0 ? path : "";
+#else
+    return fs::read_symlink("/proc/self/exe").string();
+#endif
+}
+#endif
+
 void crash(const char *how, const fs::path &folder) {
 #ifdef _WIN32
     _putenv_s("VRX_CRASH", how), _putenv_s("VRX_CRASH_LOG", folder.string().c_str());
@@ -188,7 +202,7 @@ void crash(const char *how, const fs::path &folder) {
     _putenv_s("VRX_CRASH", "");
 #else
     setenv("VRX_CRASH", how, 1), setenv("VRX_CRASH_LOG", folder.c_str(), 1);
-    [[maybe_unused]] const int code = std::system(("'" + fs::read_symlink("/proc/self/exe").string() + "' 2>/dev/null").c_str());
+    [[maybe_unused]] const int code = std::system(("'" + this_program() + "' 2>/dev/null").c_str());
     unsetenv("VRX_CRASH");
 #endif
 }

@@ -1,6 +1,6 @@
 # <img src="app/assets/logo/app.svg" width="48" align="absmiddle" alt="VRX 5.8 Monitor logo">&nbsp;&nbsp;VRX 5.8 Monitor
 
-A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Android, based on a USB adapter with the [RTL8812BU/8822B](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
+A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu, Android and macOS, based on a USB adapter with the [RTL8812BU/8822B](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
 
 48 channels, channel map and spectrum, auto search for the strongest signal, H.264 recording, PNG screenshots.
 
@@ -13,6 +13,7 @@ Stack: C++20, Qt 6 Quick.
 - [Windows 10+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) (`.exe`)
 - [Ubuntu 24.04+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-ubuntu-x64.deb) (`.deb`)
 - [Android 9+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) (`.apk`)
+- [macOS 14.4+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-macos-arm64.dmg) (`.dmg`)
 
 ![VRX 5.8 Monitor main window](specification/assets/main-window.png)
 
@@ -22,6 +23,7 @@ Stack: C++20, Qt 6 Quick.
 - [Installing on Windows](#installing-on-windows)
 - [Installing on Ubuntu](#installing-on-ubuntu)
 - [Installing on Android](#installing-on-android)
+- [Installing on macOS](#installing-on-macos)
 - [Usage](#usage)
 - [Troubleshooting](#troubleshooting)
 - [Development environment and build](#development-environment-and-build)
@@ -74,7 +76,6 @@ You need Ubuntu 24.04 or newer, a 4th generation or newer Intel Core or an AMD R
 
 <img src="specification/assets/ubuntu-channel-map.png" width="640" alt="VRX 5.8 Monitor on Ubuntu: the channel map with a transmitter on R8 and Wi-Fi networks">
 
-
 ## Installing on Android
 
 You need Android 9 or newer and a 64-bit ARM device with USB 3.
@@ -92,6 +93,16 @@ Or install it from a PC: `adb install -r vrx-5.8-monitor-android-arm64.apk`.
 
 **Android 9 and 10:** by default the files are not in the gallery but in `Android/data/org.vrx.app/files`, and they are deleted together with the app. Copy them before uninstalling.
 
+## Installing on macOS
+
+You need a Mac with an M1 or newer processor and macOS 14.4 or newer.
+
+1. Download [`vrx-5.8-monitor-macos-arm64.dmg`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-macos-arm64.dmg), open it and drag VRX 5.8 Monitor to Applications.
+2. Start VRX 5.8 Monitor. The first time macOS stops it, because the app has no purchased signature: choose System Settings → Privacy & Security → Open Anyway.
+3. Plug the adapter into a USB 3 port. No driver is needed. If the Mac has only USB-C ports and the adapter has a USB-A plug, connect them with a converter that supports USB 3.x.
+
+**Reception on a Mac has not been tested yet:** so far only the app itself has been checked, without an adapter.
+
 ## Usage
 
 On first launch the app looks for the strongest transmitter by itself; after that it opens on the last channel. The language is changed in Settings → Language.
@@ -103,7 +114,7 @@ On first launch the app looks for the strongest transmitter by itself; after tha
 | Turn auto search on or off | A |
 | Start or stop recording | R |
 | Screenshot | S |
-| Full screen | F, F11 or a double click on the video |
+| Full screen | F, F11 (not on a Mac) or a double click on the video |
 | Show or hide the indicators beside the picture | I |
 | Previous or next found transmitter | ↑ ↓ |
 | Close the map or settings, exit full screen | Esc |
@@ -122,7 +133,7 @@ The letter keys also work in the Ukrainian keyboard layout. No keyboard is neede
 | Driver needed | Windows: press “Install” |
 | No access to the adapter | Ubuntu: press “Allow” and enter the password. Android: allow access in the system window |
 | Reconnect the adapter | Unplug the adapter for 10 s and plug it in again. If that does not help, restart the PC |
-| The adapter runs as USB 2 | Unplug the adapter for 10 s and plug it into a USB 3 port without a hub. Android: use a converter with USB 3 |
+| The adapter runs as USB 2 | Unplug the adapter for 10 s and plug it into a USB 3 port without a hub. Android, Mac: use a converter with USB 3 |
 | The adapter is busy | Close the other program that receives video through it |
 | The adapter does not respond | Unplug the adapter for 10 s and plug it in again. If that does not help, try another USB 3 port; on Android restart the device |
 | No signal | Check that the VTX is on and start auto search |
@@ -136,7 +147,7 @@ If the problem remains, save the log: Settings → Diagnostics → Save the log,
 
 ### Preparing the PC
 
-You need an x64 PC and up to 11 GB of disk space: that is enough for all three packages.
+You need an x64 PC and up to 11 GB of disk space: that is enough for the Windows, Ubuntu and Android packages. The macOS package needs a Mac.
 
 - **Windows:** Python 3.10+ and [Git](https://git-scm.com/downloads/win).
 - **Ubuntu 24.04:**
@@ -144,6 +155,8 @@ You need an x64 PC and up to 11 GB of disk space: that is enough for all three p
   ```sh
   sudo apt install git g++ make nasm libgl-dev libxkbcommon-dev zlib1g-dev
   ```
+
+- **macOS:** an M1 or newer processor, Apple's compiler (`xcode-select --install`) and [Python 3.10+](https://www.python.org/downloads/macos/). After installing Python, run `Install Certificates.command` from its folder in Applications once.
 
 Then get the code:
 
@@ -158,11 +171,12 @@ The scripts download the rest themselves on the first run: Qt, compilers, JDK, t
 
 Each package has its own script. It does everything and leaves one ready file:
 
-| Target | On Windows | On Ubuntu | Result |
-|---|---|---|---|
-| Windows x64 | `build-windows.cmd` | `bash build-windows.sh` | `build/windows/vrx-5.8-monitor-windows-x64.exe` |
-| Ubuntu x64 | `build-ubuntu.cmd` (in WSL) | `bash build-ubuntu.sh` | `build/ubuntu/vrx-5.8-monitor-ubuntu-x64.deb` |
-| Android arm64 | `build-android.cmd` | `bash build-android.sh` | `build/android/vrx-5.8-monitor-android-arm64.apk` |
+| Target | On Windows | On Ubuntu | On a Mac | Result |
+|---|---|---|---|---|
+| Windows x64 | `build-windows.cmd` | `bash build-windows.sh` | – | `build/windows/vrx-5.8-monitor-windows-x64.exe` |
+| Ubuntu x64 | `build-ubuntu.cmd` (in WSL) | `bash build-ubuntu.sh` | – | `build/ubuntu/vrx-5.8-monitor-ubuntu-x64.deb` |
+| Android arm64 | `build-android.cmd` | `bash build-android.sh` | – | `build/android/vrx-5.8-monitor-android-arm64.apk` |
+| macOS arm64 | – | – | `bash build-macos.sh` | `build/macos/vrx-5.8-monitor-macos-arm64.dmg` |
 
 **The Ubuntu package on Windows** is built in WSL: run `wsl --install -d Ubuntu-24.04` and install the Ubuntu packages above in it.
 
@@ -198,9 +212,10 @@ gdb --args .build/ubuntu-debug/app/vrx --sim
 
 - **With the real adapter:** the same without `--sim`. On Ubuntu, first install the `.deb` package and press “Allow” in the installed app: only the package gives access to the adapter.
 - **Without a debugger:** run `.build/windows-debug/bin/vrx.exe --sim` or `.build/ubuntu-debug/app/vrx --sim` in the same terminal. On Windows the app finds the Qt libraries only through this `PATH`.
-- **Unit tests:** `python tools/dev.py test windows` or `python3 tools/dev.py test ubuntu`. They need no hardware.
+- **On a Mac:** `python3 tools/dev.py setup macos` once, `python3 tools/dev.py build macos`, then `.build/macos-dev/app/vrx.app/Contents/MacOS/vrx --sim`.
+- **Unit tests:** `python tools/dev.py test windows`, `python3 tools/dev.py test ubuntu` or `python3 tools/dev.py test macos`. They need no hardware.
 - **Android emulator:** `python tools/dev.py package android-emulator` builds an APK with the simulator.
-- **Log:** `%LOCALAPPDATA%\VRX\log` or `~/.local/share/VRX/log`. [What to look for in it](specification/architecture/README.md#log).
+- **Log:** `%LOCALAPPDATA%\VRX\log`, `~/.local/share/VRX/log` or, on a Mac, `~/Library/Application Support/VRX/log`. [What to look for in it](specification/architecture/README.md#log).
 
 ### Checking the hardware
 

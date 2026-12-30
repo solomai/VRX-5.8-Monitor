@@ -39,7 +39,7 @@ def qt(folder, version):
 
 
 def make(folder, target, version, qt_folder, codecs):
-    """Makes the licenses folder. On PC it lies next to the program, on Android it goes into the assets inside the APK."""
+    """Makes the licenses folder. On PC it lies next to the program, on macOS and Android inside the app."""
     pins = json.loads((ROOT / "tools" / "pins.json").read_text(encoding="utf-8"))
     sources, third = pins["sources"], ROOT / "third_party"
     qt_version = next((qt_folder / "sbom").glob("qtsvg-*.spdx.json")).name.split("-")[1].removesuffix(".spdx.json")
@@ -60,7 +60,7 @@ def make(folder, target, version, qt_folder, codecs):
     def standard(name, about, *texts):
         parts = [about, *((TEXTS / f"{one}.txt").read_text(encoding="utf-8").strip() for one in texts)]
         (folder / f"{name}.txt").write_text("\n\n".join(parts) + "\n", encoding="utf-8", newline="\n")
-    if target != "ubuntu":  # on Ubuntu the C++ library is the system one
+    if target not in ("ubuntu", "macos"):  # there the C++ library is the system one
         files = "libc++_shared.so" if android else "libc++.dll, libunwind.dll"
         standard("LLVM", f"{files}: The LLVM Project, https://llvm.org", "Apache-2.0", "LLVM-exception")
     if android:
@@ -71,6 +71,8 @@ def make(folder, target, version, qt_folder, codecs):
         standard("ICU", f"ICU {library.name.split('.so.')[1]}, https://icu.unicode.org", "Unicode-DFS-2016")
     if android:  # the phone itself provides the encoders
         sources = {name: sources[name] for name in ("waybeam-sdr", "libusb", "ffmpeg", "zlib")}
+    if target == "macos":  # hardware encoding through the system itself
+        sources = {name: sources[name] for name in ("waybeam-sdr", "libusb", "ffmpeg", "x264", "zlib")}
     lines = [f"VRX 5.8 Monitor {version}", f"Source code: {HOME}", "",
              "VRX is free software under the GNU General Public License, version 2 only: see GPL-2.0.txt.",
              "It comes with ABSOLUTELY NO WARRANTY.", "", "Built from these sources:", ""]

@@ -32,6 +32,7 @@ const char *name_of(vrx_encoder kind) {
     case VRX_ENCODER_QSV: return "h264_qsv";
     case VRX_ENCODER_AMF: return "h264_amf";
     case VRX_ENCODER_VAAPI: return "h264_vaapi";
+    case VRX_ENCODER_VIDEOTOOLBOX: return "h264_videotoolbox";
     default: return "libx264";
     }
 }
@@ -45,6 +46,7 @@ void options_of(vrx_encoder kind, AVDictionary **o) {
     case VRX_ENCODER_QSV: set("preset", "medium"), set("async_depth", "1"), set("look_ahead", "0"), set("forced_idr", "1"); break;
     case VRX_ENCODER_AMF: set("usage", "transcoding"), set("quality", "balanced"), set("rc", "vbr_peak"), set("async_depth", "1"), set("forced_idr", "1"); break;
     case VRX_ENCODER_VAAPI: set("rc_mode", "VBR"), set("async_depth", "1"); break;
+    case VRX_ENCODER_VIDEOTOOLBOX: set("profile", "high"), set("realtime", "1"); break;
     default: set("preset", "veryfast"), set("tune", "zerolatency"), set("forced-idr", "1");
     }
 }
@@ -152,7 +154,7 @@ private:
 
 std::vector<vrx_encoder> encoders() {
     std::vector<vrx_encoder> all;  // each OS has its own: codecs/build.sh selects them
-    for (const vrx_encoder kind : {VRX_ENCODER_NVENC, VRX_ENCODER_QSV, VRX_ENCODER_AMF, VRX_ENCODER_VAAPI, VRX_ENCODER_SOFTWARE})
+    for (const vrx_encoder kind : {VRX_ENCODER_NVENC, VRX_ENCODER_QSV, VRX_ENCODER_AMF, VRX_ENCODER_VAAPI, VRX_ENCODER_VIDEOTOOLBOX, VRX_ENCODER_SOFTWARE})
         if (avcodec_find_encoder_by_name(name_of(kind))) all.push_back(kind);
     return all;
 }

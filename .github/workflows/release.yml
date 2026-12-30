@@ -1,4 +1,4 @@
-# Release: builds the packages for Windows, Ubuntu and Android and publishes them on the Releases page.
+# Release: builds the packages for Windows, Ubuntu, Android and macOS and publishes them on the Releases page.
 # Android needs the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD in the environment "release".
 # Button: Actions → Release → Run workflow. The version number is counted from the last tag; the release creates the new tag itself.
 # Tag: git tag v1.2.3, then git push origin v1.2.3. This way any number can be set.
@@ -68,6 +68,7 @@ jobs:
           - { target: windows, runner: windows-2025, python: python }
           - { target: ubuntu, runner: ubuntu-24.04, python: python3 }   # a .deb from a newer Ubuntu may not install on 24.04
           - { target: android, runner: ubuntu-24.04, python: python3 }
+          - { target: macos, runner: macos-26, python: python3 }   # there may be no free Mac for 15 minutes, then: Re-run failed jobs
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:

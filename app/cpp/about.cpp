@@ -12,6 +12,9 @@
 #ifdef Q_OS_ANDROID
 #include <sys/system_properties.h>
 #endif
+#ifdef Q_OS_MACOS
+#include <sys/sysctl.h>
+#endif
 
 #include "vrx/core.h"
 
@@ -27,6 +30,11 @@ static QString cpu() {
     char text[sizeof words + 1] = {};
     std::memcpy(text, words, sizeof words);
     if (good) name = QString::fromLatin1(text).simplified();
+#endif
+#ifdef Q_OS_MACOS
+    char brand[128] = {};
+    size_t size = sizeof brand - 1;
+    if (sysctlbyname("machdep.cpu.brand_string", brand, &size, nullptr, 0) == 0) name = QString::fromUtf8(brand);
 #endif
     return name + ", " + QString::number(std::thread::hardware_concurrency()) + " threads";
 }
