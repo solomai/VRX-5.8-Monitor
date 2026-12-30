@@ -27,6 +27,11 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$" AND NOT ANDROID)
     set(VRX_CPU_OPTIONS -mavx2 -mfma)
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")   # what nothing refers to stays out of the programs. Android's toolchain does the same itself
+    add_compile_options(-ffunction-sections -fdata-sections)
+    add_link_options(-Wl,--gc-sections)
+endif()
+
 find_package(Threads REQUIRED)
 add_subdirectory(third_party)
 set(CMAKE_CXX_EXTENSIONS OFF)   # third-party code needs GNU extensions, ours does not

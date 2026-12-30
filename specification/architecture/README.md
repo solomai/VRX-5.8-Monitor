@@ -241,6 +241,8 @@ Full description: [`core/include/vrx/core.h`](../../core/include/vrx/core.h).
 - **Signing.** Without a signed catalog Windows x64 will not install the package. For now the certificate is our own: `install` adds it to the trusted roots, `remove` takes it out, and the key is deleted right after signing. A purchased one (I6) is enabled by the `VRX_SIGN` variable with a command that signs a file in place.
 - **Silent installation** on Windows: `/S` without the driver, `/S /DRIVER` with it.
 - **Leftovers are removed from the packages** by `app/trim.cmake` and `app/platform/android/build.gradle`: Qt styles except `Basic`, unused plugins, debug symbols. Programs with symbols stay in `.build/`.
+- **ICU on Ubuntu has no data** (`app/platform/linux/icu_data.c` instead of 32 MB), so Qt there cannot sort by language rules, convert old text encodings or name time zones. The app does none of this; numbers and dates come from Qt's own tables.
+- **The APK of a release** is packed with Zopfli: 5 % smaller, a few minutes longer.
 - **Licenses** are added to the package by `tools/notices.py`.
 
 ## Log
