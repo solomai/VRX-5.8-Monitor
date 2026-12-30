@@ -6,6 +6,9 @@ foreach(plugin qmltooling egldeviceintegrations generic networkinformation tls) 
     file(REMOVE_RECURSE "${root}/plugins/${plugin}")
 endforeach()
 file(GLOB extra "${root}/lib/libQt6EglF*" "${root}/lib/libOpenGL.so*")
+foreach(format gif ico jpeg)   # the app has only SVG and PNG
+    list(APPEND extra "${root}/plugins/imageformats/libq${format}.so")
+endforeach()
 
 # The app draws in the Basic style (main.cpp), while QtQuick.Dialogs pulls in all of them. NativeStyle and Effects are needed only by them
 foreach(style FluentWinUI3 Fusion Imagine Material Universal Windows)

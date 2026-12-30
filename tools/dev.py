@@ -600,7 +600,8 @@ def sign(apk, out, env):
         print(f"Note: a new test key {key} was created. An APK with another key does not install over an installed one: to "
               "update it, copy test.keystore here from the PC where you built before")
     aligned = out.with_suffix(".aligned")
-    run(tools / ("zipalign" + EXE), "-f", "-P", "16", "4", apk, aligned, env=env)
+    zopfli = [] if commit() else ["-z"]  # 5 % smaller, but takes minutes: only for a release
+    run(tools / ("zipalign" + EXE), "-f", *zopfli, "-P", "16", "4", apk, aligned, env=env)
     run(java / ("java" + EXE), "-jar", tools / "lib" / "apksigner.jar", "sign", "--ks", key, "--ks-pass",
         "pass:android", "--out", out, aligned, env=env)
     aligned.unlink()

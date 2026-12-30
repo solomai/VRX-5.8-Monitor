@@ -106,6 +106,13 @@ if(NOT ANDROID)
         # Qt adds only xcb to the package, while Ubuntu runs Wayland by default
         get_target_property(wayland Qt6::QWaylandIntegrationPlugin LOCATION)
         install(FILES ${wayland} DESTINATION plugins/platforms)
+        file(GLOB icu ${VRX_TOOLS}/qt/lib/libicudata.so.*.*)
+        if(icu MATCHES "\\.so\\.(([0-9]+)\\.[0-9]+)$")   # takes the place of the one Qt has just put there
+            add_library(icudata SHARED platform/linux/icu_data.c)
+            target_compile_definitions(icudata PRIVATE ICU_DATA=icudt${CMAKE_MATCH_2}_dat)
+            set_target_properties(icudata PROPERTIES VERSION ${CMAKE_MATCH_1} SOVERSION ${CMAKE_MATCH_2})
+            install(TARGETS icudata LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} NAMELINK_SKIP)
+        endif()
     endif()
     install(CODE "set(VRX_STRIP \"${CMAKE_STRIP}\")")
     install(SCRIPT trim.cmake)
