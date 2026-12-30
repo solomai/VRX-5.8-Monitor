@@ -6,7 +6,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 
 - **One screen.** The picture takes the whole window, with a single bar below it: channel, auto search, screenshot, recording, full screen, settings.
 - **The app decides by itself** whatever it can. A new feature should first work automatically, then go into the settings, and only as a last resort onto the main screen.
-- **Nothing over the edges of the picture:** the drone's OSD is there. Video is never cropped or stretched.
+- **Nothing over the edges of the picture:** the drone's OSD is there. Only a [message](#messages-and-warnings) may cover it, for a few seconds. Video is never cropped or stretched.
 - **The same look on every OS.** The system provides the window frame, the folder picker, the language and the scale.
 - **The shape of the window determines the layout,** not the OS.
 - **A message says what to do** and has at most one action. Error codes go to the log.
@@ -17,7 +17,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 - **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
 - **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, indicators, recording quality and diagnostics open in the same panel. On every page a line separates the groups. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
 - **Narrow or vertical window:** the control bar has two rows.
-- **Full screen:** the controls appear for 3 s on mouse movement or touch. The recording counter and warnings sit on the black bars; if there are no bars, as a badge at the bottom.
+- **Full screen:** the controls appear for 3 s on mouse movement or touch. The recording counter and weak reception sit on the black bars; if there are no bars, as a badge at the bottom.
 
 ### Indicators
 
@@ -38,12 +38,16 @@ Short figures beside the picture, in a window and in full screen. The user choos
 
 ### Messages and warnings
 
-| What | Window 1000 wide or more | Narrower or vertical | Full screen |
-|---|---|---|---|
-| **Short message,** 4 s, 8 s for a failure | In the middle of the control bar | Above the bar, with its own background | Bottom center |
-| **Warning:** USB losses, not enough CPU, low disk space (under 30 min of recording). Stays while the cause remains | In the middle of the control bar | A strip between the picture and the bar; the picture shrinks | On a black bar or as a badge |
+One plate for all of them: an icon, what happened, what to do, one action. It is always in the bottom right corner of the picture, above the control bar, in any window and in full screen, whatever lies under it. The picture neither moves nor shrinks.
 
-A wide window has room for only one, so a short message replaces a warning for 4 s.
+| What | Plate | After it |
+|---|---|---|
+| **Short message** | 4 s, 8 s for a failure | – |
+| **Warning:** low disk space (under 30 min of recording, until it is over 35), not enough CPU, USB losses, in this order | 6 s | While the cause remains: a mark on the settings button, with a number if there are several. In full screen it is a round mark in the same corner, a tap brings the plate back |
+
+- **One plate at a time:** a short message goes first, warnings wait for their turn.
+- **A warning that comes back within a minute** shows only the mark, if its plate was there for at least 3 s. A stream restart does not end a warning.
+- **The settings** list the current warnings at the top of every page, and the most important one does not scroll away if there is room; a tap opens the page that helps. While they are open, warnings have no plate; those not shown yet get it after closing.
 
 ### Auto search
 
@@ -161,6 +165,7 @@ The values are set in `app/qml/Theme.qml`.
 - **One language is one file,** `app/assets/i18n/vrx_<language>.ts`. The app lists all the embedded dictionaries by itself; the code does not change.
 - **The installers have their own texts:** `installer/windows/text/<Language>.nsh` (the language also has to be added to `vrx.nsi`), and for Ubuntu, lines in `vrx.desktop` and `org.vrx.setup.policy`.
 - **The key is the English text** in `qsTr()`. An unfinished translation stops the build.
+- **A message on a plate:** the first sentence says what happened, the rest what to do. The plate shows them apart, so a translation keeps the full stop between them.
 - **Plural forms** go through `%n`; do not assemble sentences from parts.
 - **Length:** leave 40 % spare room for labels; longer texts wrap and are not cut off.
 - **Not translated:** channels (R8), PAL / NTSC, USB 3, HDZero, folder names: they are shown as on the disk.

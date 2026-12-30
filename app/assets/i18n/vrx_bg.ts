@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Загуби от процесора</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Загуби по USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Място на диска</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;мин</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>слаб</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Процесорът не смогва. Изключете „Слаб сигнал“</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Процесорът не смогва. Изключете филтъра „Слаб сигнал“</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Проверка на порта</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Малко място на диска: стига за %1&#xa0;мин</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Малко място на диска. Стига за %1&#xa0;мин</translation>
     </message>
     <message>
         <source>Change folder</source>

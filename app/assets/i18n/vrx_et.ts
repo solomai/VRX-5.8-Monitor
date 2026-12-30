@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Protsessori kaod</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB-kaod</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Kettaruum</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>nõrk</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Protsessor ei jõua järele. Lülitage välja „Nõrk signaal“</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Protsessor ei jõua järele. Lülitage filter „Nõrk signaal“ välja</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Kontrolli porti</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Kettaruumi on vähe: jätkub %1&#xa0;minutiks</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Kettaruumi on vähe. Jätkub %1&#xa0;minutiks</translation>
     </message>
     <message>
         <source>Change folder</source>

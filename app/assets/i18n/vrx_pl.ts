@@ -102,22 +102,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Straty przez procesor</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Straty USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Miejsce na dysku</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>słaby</translation>
     </message>
@@ -316,8 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Procesor nie nadąża. Wyłącz „Słaby sygnał”</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor nie nadąża. Wyłącz filtr „Słaby sygnał”</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -340,8 +324,8 @@
         <translation>Sprawdź port</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Mało miejsca na dysku: wystarczy na %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Mało miejsca na dysku. Wystarczy na %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

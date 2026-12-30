@@ -76,7 +76,7 @@ Window {
             id: pic
             visible: Store.hasPicture
             width: parent.width - (app.side ? app.panelWidth : 0)
-            height: app.tall && Store.panel ? Math.round(width * 3 / 4) + (Store.wide ? 0 : lineHeight) : parent.height - app.barSpace - strip.height
+            height: app.tall && Store.panel ? Math.round(width * 3 / 4) + (Store.wide ? 0 : lineHeight) : parent.height - app.barSpace
         }
         Item {
             anchors.fill: pic
@@ -109,18 +109,10 @@ Window {
             Timer { id: peek; interval: 3000 }
         }
 
-        Item {   // a steady warning in a small window: a strip next to the picture
-            id: strip
-            readonly property bool on: !bar.inside && Store.notice !== "" && !Store.fullscreen
-            y: pic.height; width: pic.width; height: on ? warning.implicitHeight + 4 : 0
-            Rectangle { anchors.fill: parent; color: Theme.surface; visible: strip.on }
-            Notes { id: warning; anchors.centerIn: parent; plain: true; steady: true; limit: parent.width - 8; active: strip.on }
-        }
-
         SettingsPanel {
             visible: Store.panel
             x: app.tall ? 0 : parent.width - width
-            y: app.tall ? pic.height + strip.height : 0
+            y: app.tall ? pic.height : 0
             width: app.tall ? parent.width : app.panelWidth
             height: parent.height - y - (app.controls ? bar.height : 0)
             Rectangle { width: app.tall ? parent.width : 1; height: app.tall ? 1 : parent.height; color: Theme.raised }
@@ -128,22 +120,12 @@ Window {
 
         BottomBar {
             id: bar
-            readonly property bool inside: !tall && roomy   // messages fit in the bar itself
             readonly property bool hoveredNow: Store.fullscreen && over.hovered
             tall: app.tall
             visible: app.controls
             width: parent.width; height: implicitHeight
             anchors.bottom: parent.bottom
             HoverHandler { id: over }
-        }
-
-        Notes {   // a short message in a small window or in full screen
-            only: true
-            active: !bar.inside || !bar.visible
-            limit: pic.width - 24
-            anchors.horizontalCenter: pic.horizontalCenter
-            y: app.height - (app.controls ? bar.height : 0) - strip.height - height - 12
-            visible: active && brief
         }
 
         MouseArea { anchors.fill: parent; anchors.bottomMargin: bar.visible && !map.full ? bar.height : 0; visible: Store.mapOpen; onClicked: Store.back() }
@@ -155,6 +137,23 @@ Window {
             height: full ? parent.height : Math.min(parent.height - bar.height - 32, Store.mapView ? 480 : 456)
             x: (parent.width - width) / 2
             y: full ? 0 : (parent.height - bar.height - height) / 2
+        }
+
+        Notes {   // one place for all messages in any window. The settings list the warnings themselves
+            id: note
+            warning: Store.toast || Store.panel ? "" : Store.told
+            visible: warning !== "" || Store.toast !== null
+            width: Math.min(440, pic.width - 24)
+            x: pic.width - width - 12
+            y: app.height - (app.controls && !(map.visible && map.full) ? bar.height : 0) - height - 12
+        }
+        Btn {   // in full screen the settings button with its mark is hidden: the same corner
+            visible: Store.fullscreen && !app.controls && !Store.panel && !Store.mapOpen && !note.visible && Store.notices.length > 0
+            anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12
+            radius: height / 2; fill: Theme.surface; ink: Theme.warn
+            readonly property var first: note.warnings[Store.notices[0]] || ["", ""]
+            glyph: first[0]; tip: first[1]
+            onClicked: Store.tellAgain()
         }
     }
 }

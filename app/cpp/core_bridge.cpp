@@ -54,6 +54,9 @@ void CoreBridge::poll() {
     const vrx_state was = state_;
     const int count = searchIn(), length = recordSeconds();
     state_ = read();
+#ifdef VRX_DEV
+    if (simulator_.value("busy").toBool()) state_.cpu_losing = 0.03f;
+#endif
     const auto facts = [](const vrx_state &s) {
         return std::tuple(s.source, s.link, s.error, s.usb, s.signal, s.standard, s.width, s.height, s.channel, s.channel_keep, s.scanning, s.search,
                           s.search_alive, s.search_empty, s.weak, s.usb_losing > 0, s.cpu_losing > 0, s.recording, s.record_ready, s.encoder);

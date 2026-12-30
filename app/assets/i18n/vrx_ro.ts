@@ -102,22 +102,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Pierderi din cauza procesorului</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Pierderi USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Spațiu pe disc</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>slab</translation>
     </message>
@@ -316,8 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Procesorul nu face față. Dezactivați „Semnal slab”</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesorul nu face față. Dezactivați filtrul „Semnal slab”</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -340,8 +324,8 @@
         <translation>Verificare port</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Spațiu puțin pe disc: ajunge pentru %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Spațiu puțin pe disc. Ajunge pentru %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

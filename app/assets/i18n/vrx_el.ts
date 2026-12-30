@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Απώλειες επεξεργαστή</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>Απώλειες USB</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Χώρος στον δίσκο</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;λεπτά</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>ασθενές</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε το «Ασθενές σήμα»</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε το φίλτρο «Ασθενές σήμα»</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Έλεγχος θύρας</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Λίγος χώρος στον δίσκο: αρκεί για %1&#xa0;λεπτά</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Λίγος χώρος στον δίσκο. Αρκεί για %1&#xa0;λεπτά</translation>
     </message>
     <message>
         <source>Change folder</source>

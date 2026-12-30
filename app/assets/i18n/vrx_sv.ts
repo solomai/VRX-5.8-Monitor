@@ -101,22 +101,6 @@
 <context>
     <name>FullInfo</name>
     <message>
-        <source>Processor losses</source>
-        <translation>Processorförluster</translation>
-    </message>
-    <message>
-        <source>USB losses</source>
-        <translation>USB-förluster</translation>
-    </message>
-    <message>
-        <source>Disk space</source>
-        <translation>Diskutrymme</translation>
-    </message>
-    <message>
-        <source>%1 min</source>
-        <translation>%1&#xa0;min</translation>
-    </message>
-    <message>
         <source>weak</source>
         <translation>svag</translation>
     </message>
@@ -315,8 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off Weak signal</source>
-        <translation>Processorn hinner inte med. Stäng av ”Svag signal”</translation>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Processorn hinner inte med. Stäng av filtret ”Svag signal”</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -339,8 +323,8 @@
         <translation>Kontrollera porten</translation>
     </message>
     <message>
-        <source>Low disk space: enough for %1 min</source>
-        <translation>Ont om diskutrymme: räcker till %1&#xa0;min</translation>
+        <source>Low disk space. Enough for %1 min</source>
+        <translation>Ont om diskutrymme. Räcker till %1&#xa0;min</translation>
     </message>
     <message>
         <source>Change folder</source>

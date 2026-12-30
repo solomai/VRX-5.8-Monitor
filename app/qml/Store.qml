@@ -204,13 +204,40 @@ Item {
         onTriggered: { store.beeps++; Host.beep() }
     }
 
-    // ---- messages: a short one for 4 s and a steady warning
+    // ---- messages: a short one for 4 s; a warning for 6 s, then only a mark until it goes away
     property var toast: null          // text, path: what to show, bad: something failed
     function say(text, path, bad) { toast = { text: text, path: path || "", bad: !!bad }; brief.interval = bad ? 8000 : 4000; brief.restart() }
     Timer { id: brief; onTriggered: store.toast = null }
     // While recording, space matters more: the rest is visible in the picture too
-    readonly property bool diskLow: Core.recording && Core.diskLeft >= 0 && Core.diskLeft < 1800
-    readonly property string notice: diskLow ? "disk" : !receiving ? "" : Core.cpuLosing ? "cpu" : Core.usbLosing ? "loss" : ""
+    property bool diskLow: false
+    readonly property real spare: Core.recording ? Core.diskLeft : -1   // enough for this many seconds
+    onSpareChanged: diskLow = spare >= 0 && spare < (diskLow ? 2100 : 1800)   // two limits: at a single one it would come and go
+    readonly property bool streaming: receiving || Core.link === "restart"   // losses often end in a stream restart, they do not go away with it
+    readonly property string noticed: [diskLow ? "disk" : "", streaming && Core.cpuLosing ? "cpu" : "", streaming && Core.usbLosing ? "loss" : ""].filter(n => n).join(" ")
+    readonly property var notices: noticed ? noticed.split(" ") : []   // what is wrong now, the most important first
+    property string told: ""          // the warning on the plate now
+    readonly property bool telling: told !== "" && toast === null && !panel   // otherwise it waits
+    property real since: 0            // when the plate appeared, ms
+    onTellingChanged: since = Date.now()
+    onToldChanged: { since = Date.now(); if (turn.running) turn.restart() }
+    property var untold: []           // these wait for their turn
+    property var known: []            // notices before the change
+    property var gone: ({})           // when each went away, ms
+    onNoticesChanged: {
+        const now = Date.now(), back = n => now - gone[n] < 60000   // comes and goes: the mark is enough
+        for (const n of known) if (notices.indexOf(n) < 0 && untold.indexOf(n) < 0 && (n !== told || telling && now - since > 3000)) gone[n] = now   // only those there was time to read
+        untold = notices.filter(n => untold.indexOf(n) >= 0 || known.indexOf(n) < 0 && !back(n))
+        known = notices
+        if (notices.indexOf(told) < 0) tellNext()
+    }
+    function tellNext() { told = untold[0] || ""; untold = untold.slice(1) }
+    function tellAgain() { untold = notices; tellNext() }
+    function help(name, where) {      // the user goes to the page that helps: no need to tell it again
+        untold = untold.filter(n => n !== name)
+        if (told === name) tellNext()
+        mapOpen = false; page = where; panel = true
+    }
+    Timer { id: turn; interval: 6000; repeat: true; running: store.telling; onTriggered: store.tellNext() }   // after a short message and the settings anew
 
     Connections {
         target: Core
