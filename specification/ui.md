@@ -15,7 +15,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 
 - **Channel** shows the name, frequency and level; tapping it opens the [map](#channel-map).
 - **Screenshot and recording** work without dialogs and are followed by a short message with the “Show file” action. While recording, the button is a time counter; with pre-recording it starts from the buffer length right away. After the signal is lost, “Record” stays active as long as there is video in the buffer.
-- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, indicators, recording quality and diagnostics open in the same panel. On every page a line separates the groups. The app version closes the list, below a divider: the number and, if this is not a release, the commit on the next line.
+- **Settings** shift the picture so that changes are visible at once. It is one list without tabs: picture, recording, reception, adapter, language. Decoder, indicators, recording quality and diagnostics open in the same panel. The app version closes the list: the number and, if this is not a release, the commit on the next line.
 - **Narrow or vertical window:** the control bar has two rows.
 - **Full screen:** the controls appear for 3 s on mouse movement or touch. The recording counter and weak reception sit on the black bars; if there are no bars, as a badge at the bottom.
 
@@ -88,11 +88,17 @@ How the mode interacts with the channel, the map and recording: [session](archit
 
 **Spectrum** is the second view of the map: level above noise in dB, channels at their frequencies below the graph. The colors and the progress bar are the same. Only a video signal can be tapped: the channel names are too small for a finger. In a vertical smartphone window the graph is split in two. There is no waterfall, no peak hold and no graph settings.
 
+## Settings pages
+
+- **A group is a frame** with its name on a strip, the same on every page.
+- **A switch on the strip** turns the whole group off: filters, enhancements, indicators. Its rows go dull and keep their own marks for when it is on again.
+- **A check mark** is an item of such a group, **a round mark** is one of several, **a switch in a row** is a setting of its own. A row with a mark can be pressed anywhere.
+
 ## Decoder settings
 
 Labels describe the result, not the algorithm.
 
-Three groups with a heading each, a line between them. Filters take out what does not belong in the picture, enhancements make a good picture look better, reception sets up the receiver.
+Three groups. Filters take out what does not belong in the picture, enhancements make a good picture look better, reception sets up the receiver.
 
 | Group | Label | Field in `core.h` |
 |---|---|---|
@@ -105,6 +111,8 @@ Three groups with a heading each, a line between them. Filters take out what doe
 | | No break in motion | `whole_fields`, 10 ms of latency |
 | | Automatic levels | `auto_levels` |
 | Reception | Gain, receivers, stream rate | |
+
+The core does not know about the switches of the groups: it receives all the fields of a group that is off as off.
 
 ## States without a picture
 
