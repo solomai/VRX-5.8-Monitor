@@ -10,7 +10,7 @@ Stack: C++20, Qt 6 Quick.
 
 **Download the latest version from [GitHub Releases](https://github.com/solomai/VRX-5.8-Monitor/releases):**
 
-- [Windows 10 and 11](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) (`.exe`)
+- [Windows 10+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) (`.exe`)
 - [Ubuntu 24.04+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-ubuntu-x64.deb) (`.deb`)
 - [Android 9+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) (`.apk`)
 
