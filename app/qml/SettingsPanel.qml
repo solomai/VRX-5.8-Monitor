@@ -23,22 +23,29 @@ Rectangle {
         Label { x: backBtn.visible ? 54 : 20; anchors.verticalCenter: parent.verticalCenter; text: panel.titles[Store.page]; font.pixelSize: Theme.title; font.weight: Font.DemiBold }
         Btn { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; quiet: true; glyph: "x"; tip: qsTr("Close (Esc)"); onClicked: Store.panel = false }
     }
-    Column {   // what is wrong now: on every page, however far it is scrolled
-        id: wrong
-        x: 12; y: head.height; width: parent.width - 24; spacing: 8; bottomPadding: Store.notices.length ? 8 : 0
+    component Wrong: Column {
+        id: list
+        property var names
+        spacing: 8; bottomPadding: names.length ? 8 : 0
         Repeater {
-            model: Store.notices
-            Notes { required property string modelData; warning: modelData; listed: true; width: wrong.width }
+            model: list.names
+            Notes { required property string modelData; warning: modelData; listed: true; width: list.width }
         }
+    }
+    Wrong {   // what is wrong now: the most important does not scroll away, unless the panel is too low for that
+        id: first
+        x: 12; y: head.height; width: parent.width - 24
+        names: panel.height < 280 ? [] : Store.notices.slice(0, 1)
     }
     Flickable {
         id: flick
-        y: wrong.y + wrong.height; width: parent.width; height: parent.height - y
-        contentHeight: loader.height + 24; clip: true
+        y: first.y + first.height; width: parent.width; height: parent.height - y
+        contentHeight: loader.y + loader.height + 24; clip: true
         boundsBehavior: Flickable.StopAtBounds
+        Wrong { id: rest; x: 12; width: parent.width - 24; names: Store.notices.slice(first.names.length) }
         Loader {
             id: loader
-            x: 20; width: parent.width - 40
+            x: 20; y: rest.height; width: parent.width - 40
             active: panel.visible
             sourceComponent: ({ root: rootPage, decoder: decoderPage, indicators: indicatorsPage, quality: qualityPage, diagnostics: diagPage })[Store.page]
             onSourceComponentChanged: flick.contentY = 0

@@ -18,7 +18,6 @@ Rectangle {
     border.color: Theme.line
     MouseArea {   // what lies under the plate must not be pressed through it
         anchors.fill: parent
-        Accessible.role: Accessible.Button; Accessible.name: n.text; Accessible.ignored: !n.listed
         onClicked: if (n.listed && n.action !== "") n.act()
     }
     RowLayout {
@@ -33,7 +32,10 @@ Rectangle {
             Label { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; text: n.end < 0 ? n.text : n.text.slice(0, n.end) }
             Label { visible: n.end >= 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Theme.muted; text: n.text.slice(n.end + 2) }
         }
-        Btn { visible: n.action !== "" && !n.listed; quiet: true; text: n.action; ink: Theme.accent; implicitHeight: 40; onClicked: n.act() }
-        Glyph { visible: n.action !== "" && n.listed; Layout.rightMargin: 8; icon: "chevron-right"; size: 16; color: Theme.muted }
+        Btn {
+            visible: n.action !== ""; quiet: true; onClicked: n.act()
+            text: n.listed ? "" : n.action; tip: n.listed ? n.action : ""; glyph: n.listed ? "chevron-right" : ""
+            ink: n.listed ? Theme.muted : Theme.accent; implicitHeight: n.listed ? 36 : 40
+        }
     }
 }
