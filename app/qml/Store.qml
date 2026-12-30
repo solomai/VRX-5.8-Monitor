@@ -210,7 +210,8 @@ Item {
     Timer { id: brief; onTriggered: store.toast = null }
     // While recording, space matters more: the rest is visible in the picture too
     readonly property bool diskLow: Core.recording && Core.diskLeft >= 0 && Core.diskLeft < 1800
-    readonly property string noticed: [diskLow ? "disk" : "", receiving && Core.cpuLosing ? "cpu" : "", receiving && Core.usbLosing ? "loss" : ""].filter(n => n).join(" ")
+    readonly property bool streaming: receiving || Core.link === "restart"   // losses often end in a stream restart, they do not go away with it
+    readonly property string noticed: [diskLow ? "disk" : "", streaming && Core.cpuLosing ? "cpu" : "", streaming && Core.usbLosing ? "loss" : ""].filter(n => n).join(" ")
     readonly property var notices: noticed ? noticed.split(" ") : []   // what is wrong now, the most important first
     property string told: ""          // the warning on the plate now
     readonly property bool telling: told !== "" && toast === null && !panel   // otherwise it waits

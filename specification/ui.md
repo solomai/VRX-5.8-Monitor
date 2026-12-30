@@ -46,8 +46,8 @@ One plate for all of them: an icon, what happened, what to do, one action. It is
 | **Warning:** low disk space (under 30 min of recording), not enough CPU, USB losses, in this order | 6 s | While the cause remains: a mark on the settings button, with a number if there are several. In full screen it is a round mark in the same corner, a tap brings the plate back |
 
 - **One plate at a time:** a short message goes first, warnings wait for their turn.
-- **A warning that comes back within a minute** shows only the mark.
-- **The settings** list the current warnings at the top; a tap opens the page that helps. While they are open, warnings have no plate; those not shown yet get it after closing.
+- **A warning that comes back within a minute** shows only the mark. A stream restart does not end a warning.
+- **The settings** list the current warnings at the top of every page; a tap opens the page that helps. While they are open, warnings have no plate; those not shown yet get it after closing.
 
 ### Auto search
 

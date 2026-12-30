@@ -151,7 +151,8 @@ Window {
             visible: Store.fullscreen && !app.controls && !Store.panel && !Store.mapOpen && !note.visible && Store.notices.length > 0
             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12
             radius: height / 2; fill: Theme.surface; ink: Theme.warn
-            glyph: (note.warnings[Store.notices[0]] || [""])[0]
+            readonly property var first: note.warnings[Store.notices[0]] || ["", ""]
+            glyph: first[0]; tip: first[1]
             onClicked: Store.tellAgain()
         }
     }

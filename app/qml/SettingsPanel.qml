@@ -23,9 +23,17 @@ Rectangle {
         Label { x: backBtn.visible ? 54 : 20; anchors.verticalCenter: parent.verticalCenter; text: panel.titles[Store.page]; font.pixelSize: Theme.title; font.weight: Font.DemiBold }
         Btn { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; quiet: true; glyph: "x"; tip: qsTr("Close (Esc)"); onClicked: Store.panel = false }
     }
+    Column {   // what is wrong now: on every page, however far it is scrolled
+        id: wrong
+        x: 12; y: head.height; width: parent.width - 24; spacing: 8; bottomPadding: Store.notices.length ? 8 : 0
+        Repeater {
+            model: Store.notices
+            Notes { required property string modelData; warning: modelData; listed: true; width: wrong.width }
+        }
+    }
     Flickable {
         id: flick
-        y: head.height; width: parent.width; height: parent.height - y
+        y: wrong.y + wrong.height; width: parent.width; height: parent.height - y
         contentHeight: loader.height + 24; clip: true
         boundsBehavior: Flickable.StopAtBounds
         Loader {
@@ -63,10 +71,6 @@ Rectangle {
         id: rootPage
         ColumnLayout {
             spacing: 0
-            Repeater {   // what is wrong now
-                model: Store.notices
-                Notes { required property string modelData; warning: modelData; listed: true; Layout.fillWidth: true; Layout.leftMargin: -8; Layout.rightMargin: -8; Layout.bottomMargin: 8 }
-            }
             RowLayout {
                 Head { text: qsTr("Picture"); Layout.fillWidth: true }
                 Btn { quiet: true; text: qsTr("Reset"); ink: Theme.accent; implicitHeight: 32; Layout.rightMargin: -14; font.pixelSize: Theme.small; onClicked: Store.resetPicture() }
