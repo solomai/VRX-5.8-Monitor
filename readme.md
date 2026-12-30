@@ -1,6 +1,6 @@
 # <img src="app/assets/logo/app.svg" width="48" align="absmiddle" alt="VRX 5.8 Monitor logo">&nbsp;&nbsp;VRX 5.8 Monitor
 
-A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu and Android, based on a USB adapter with the [RTL8812BU/8822B](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
+A receiver of analog 5.8 GHz FPV video (PAL, NTSC) for Windows, Ubuntu, Android and macOS, based on a USB adapter with the [RTL8812BU/8822B](#adapters) chip. No separate video receiver or capture card is needed: the adapter delivers the raw radio signal, and the app itself restores the picture from it. The adapter's firmware is not modified.
 
 48 channels, channel map and spectrum, auto search for the strongest signal, H.264 recording, PNG screenshots.
 
@@ -13,6 +13,7 @@ Stack: C++20, Qt 6 Quick.
 - [Windows 10+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-windows-x64.exe) (`.exe`)
 - [Ubuntu 24.04+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-ubuntu-x64.deb) (`.deb`)
 - [Android 9+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-android-arm64.apk) (`.apk`)
+- [macOS 14.4+](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-macos-arm64.dmg) (`.dmg`)
 
 ![VRX 5.8 Monitor main window](specification/assets/main-window.png)
 
@@ -96,12 +97,11 @@ Or install it from a PC: `adb install -r vrx-5.8-monitor-android-arm64.apk`.
 
 You need a Mac with an M1 or newer processor and macOS 14.4 or newer.
 
-**There is no ready package on the Releases page yet:** VRX has not been tested on a Mac with a real adapter. For now you can [build it yourself](#building-the-packages).
+1. Download [`vrx-5.8-monitor-macos-arm64.dmg`](https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/vrx-5.8-monitor-macos-arm64.dmg), open it and drag VRX 5.8 Monitor to Applications.
+2. Start VRX 5.8 Monitor. The first time macOS stops it, because the app has no purchased signature: choose System Settings → Privacy & Security → Open Anyway.
+3. Plug the adapter into a USB 3 port. No driver is needed. If the Mac has only USB-C ports and the adapter has a USB-A plug, connect them with a converter that supports USB 3.x.
 
-1. Open `vrx-5.8-monitor-macos-arm64.dmg` and drag VRX 5.8 Monitor to Applications.
-2. Plug the adapter into a USB 3 port and start VRX 5.8 Monitor. No driver is needed. If the Mac has only USB-C ports and the adapter has a USB-A plug, connect them with a converter that supports USB 3.x.
-
-**If macOS does not open the app,** choose System Settings → Privacy & Security → Open Anyway. This is needed only once: the app has no purchased signature.
+**Reception on a Mac has not been tested yet:** so far only the app itself has been checked, without an adapter.
 
 ## Usage
 

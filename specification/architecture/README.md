@@ -29,7 +29,7 @@ How the app that meets the requirements in [prd.md](../prd.md) is built. Externa
 | `core/record` | Encoding, pre-recording, MP4, PNG, disk space | D1–D10 |
 | `core/log` | Log, personal data filter, crashes | U6 |
 | `core/platform` | Thread priorities, files by path and by `content://` address | A3, D6, Q9 |
-| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK, the macOS app | U1–U4, U6–U8, V2–V8, D6, I7 |
+| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK, the macOS app | U1–U4, U6–U8, V2–V8, D6, I7, I8 |
 | `tools/setup` | `vrx-setup`: driver or access | A4, I1–I4 |
 | `installer` | Packages for Windows and Ubuntu, signing | I1, I2, I5, I6 |
 | `tools/cli` | `vrx-cli`: the core without a window, measurements, IQ recording | Q1–Q6 |
@@ -278,7 +278,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | Run workflow → `build-only` | The last released one | To check the build: the packages stay in that run for 3 days, there is no release |
 
 1. **`version`** determines the number and stops the release if the tag is wrong.
-2. **`build`** builds the packages at the same time. For Windows and Ubuntu the unit tests run first. Re-run failed jobs repeats a failed part.
+2. **`build`** builds the packages at the same time. For Windows, Ubuntu and macOS the unit tests run first. Re-run failed jobs repeats a failed part.
 3. **`sign`** replaces the test signature of the APK with the release one and checks the certificate.
 4. **`publish`** attests the packages and creates the tag and the release only when all of them are ready, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
 
@@ -288,7 +288,8 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 - **Authenticity.** `gh attestation verify <file> --repo solomai/VRX-5.8-Monitor` confirms that this workflow built the file; the commit is on the [attestations page](https://github.com/solomai/VRX-5.8-Monitor/attestations). This does not vouch for the third-party code inside.
 - **Releases are immutable** (Settings → General → Releases): the files and the tag of a published one do not change. The number of a deleted one cannot be used again, so a mistake is fixed by the next version.
 - **The APK release key** is in the secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD` of the environment `release`, open only to `main` and the tags `v*`. Only `sign` sees it, and that job runs no third-party code. Without the key a release stops, and `build-only` leaves the test signature. GitHub does not give the key back, and an update signed with another one does not install, so a copy outside GitHub is needed.
-- **macOS is not published** until reception has been checked with a real adapter. `tests.yml` builds the package on every push, opens it on macOS 26 and keeps it in the artifacts of the run for 14 days. A release does not depend on it.
+- **GitHub may have no free Mac.** After 15 minutes it cancels the `macos` build, and nothing is published. Re-run failed jobs repeats only that build.
+- **The macOS package** is also built by `tests.yml` on every push: it is opened there on macOS 26 and stays in the artifacts of the run for 14 days.
 - **Third-party actions** are pinned to commits; there is no cache between runs.
 - **A 403 refusal in `publish`** is possible if the commit changes `release.yml` itself and a newer one was pushed to the branch during the build. Start the release again.
 
@@ -341,7 +342,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | A flat block without lines really is digital video. Checked only with a synthetic signal | HDZero or DJI on air | Remove the mark: H1 is not mandatory |
 | A chosen folder works on a real phone. Confirmed on an emulator with Android 15 | A phone with an SD card or a USB drive, also Android 9–10 | Fixes in `Folders.java` or a limitation in `readme.md` |
 | Recording through AMF and VAAPI | A PC with an AMD graphics card, a real Ubuntu | The CPU does the encoding |
-| macOS: switching USB 2 → 3 does not hang, 40 MS/s without losses, latency, recording through VideoToolbox, sleep | A Mac with Apple silicon, the adapter, a VTX | Changes in `wifi_radio.cpp`; until then the package is not published |
+| macOS: switching USB 2 → 3 does not hang, 40 MS/s without losses, latency, recording through VideoToolbox, sleep | A Mac with Apple silicon, the adapter, a VTX | Changes in `wifi_radio.cpp` |
 | The macOS package opens on every version from 14.4. Checked only on 26 | Macs with macOS 14, 15 and 27 | Another minimum version |
 
 Behind the requirements: **Q9**. CI does not build the core for arm64 PCs with Ubuntu or Windows.
