@@ -101,8 +101,6 @@ You need a Mac with an M1 or newer processor and macOS 14.4 or newer.
 2. Start VRX 5.8 Monitor. The first time macOS stops it, because the app has no purchased signature: choose System Settings → Privacy & Security → Open Anyway.
 3. Plug the adapter into a USB 3 port. No driver is needed. If the Mac has only USB-C ports and the adapter has a USB-A plug, connect them with a converter that supports USB 3.x.
 
-**Reception on a Mac has not been tested yet:** so far only the app itself has been checked, without an adapter.
-
 ## Usage
 
 On first launch the app looks for the strongest transmitter by itself; after that it opens on the last channel. The language is changed in Settings → Language.
