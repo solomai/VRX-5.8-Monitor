@@ -7,7 +7,7 @@ Note {
     property string warning
     readonly property var warnings: ({   // each: icon, text, action, settings page
         cpu: Store.prerec > 0 && !Core.recording ? ["cpu", qsTr("The processor can't keep up. Turn off pre-recording"), qsTr("Settings"), "root"]
-           : Store.carrier ? ["cpu", qsTr("The processor can't keep up. Turn off the “Weak signal” filter"), qsTr("Settings"), "decoder"]
+           : Store.filters && Store.carrier ? ["cpu", qsTr("The processor can't keep up. Turn off the “Weak signal” filter"), qsTr("Settings"), "decoder"]
                            : ["cpu", qsTr("The processor can't keep up. Close other programs"), "", ""],
         loss: ["triangle-alert", qsTr("USB losses %1 %").arg(Math.max(1, Math.round(Core.usbLosingShare))), qsTr("Check the port"), "diagnostics"],
         disk: ["hard-drive", qsTr("Low disk space. Enough for %1 min").arg(Math.floor(Core.diskLeft / 60)), Host.folders ? qsTr("Change folder") : "", "root"]

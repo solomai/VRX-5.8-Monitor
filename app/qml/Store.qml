@@ -28,6 +28,8 @@ Item {
     property real saturation: 0
 
     // ---- decoder
+    property bool filters: true       // all of a group at once, each one keeps its own choice
+    property bool enhancements: true
     property bool comb: true
     property bool smoothLines: true
     property bool denoise: true
@@ -37,8 +39,9 @@ Item {
     property bool autoLevels: true
     property bool wholeFields: true
     property int receivers: 0         // 0 both, 1, 2
-    readonly property var decoder: ({ antenna: [2, 0, 1][receivers], comb: comb, smoothLines: smoothLines, denoise: denoise,
-                                      sparkle: sparkle, carrier: carrier, holdTorn: holdTorn, autoLevels: autoLevels, wholeFields: wholeFields,
+    readonly property var decoder: ({ antenna: [2, 0, 1][receivers],
+                                      comb: filters && comb, denoise: filters && denoise, sparkle: filters && sparkle, carrier: filters && carrier, holdTorn: filters && holdTorn,
+                                      smoothLines: enhancements && smoothLines, wholeFields: enhancements && wholeFields, autoLevels: enhancements && autoLevels,
                                       wide: wide, brightness: brightness, contrast: contrast, saturation: saturation })
     onDecoderChanged: Core.setPicture(decoder)
 
@@ -90,6 +93,8 @@ Item {
         property alias rate: store.rate
         property alias adapter: store.adapter
         property alias receivers: store.receivers
+        property alias filters: store.filters
+        property alias enhancements: store.enhancements
         property alias comb: store.comb
         property alias smoothLines: store.smoothLines
         property alias denoise: store.denoise
@@ -278,6 +283,7 @@ Item {
     }
     function resetPicture() { brightness = 0; contrast = 0; saturation = 0 }
     function resetDecoder() {
+        filters = true; enhancements = true
         comb = true; smoothLines = true; denoise = true; sparkle = true; carrier = true; holdTorn = true; autoLevels = true; wholeFields = true
         receivers = 0; manualGain = false; rate = 0
     }
