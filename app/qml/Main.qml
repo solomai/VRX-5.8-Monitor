@@ -23,8 +23,10 @@ Window {
     }
     Binding { target: Theme; property: "control"; value: win.phone ? 48 : 44 }
 
+    // In the background it is Android ending the app, not the back button. It waits for the exit without a time limit, so a
+    // refusal would hang the next start
     onClosing: e => {
-        if (Host.mobile && (Store.mapOpen || Store.panel || Store.fullscreen)) { e.accepted = false; Store.back() }
+        if (Host.mobile && !paused && (Store.mapOpen || Store.panel || Store.fullscreen)) { e.accepted = false; Store.back() }
         else Qt.quit()
     }
     Component.onCompleted: { Store.open(); app.forceActiveFocus() }
