@@ -1395,8 +1395,10 @@ TEST("crash: the reason, the thread and the driver details are already in the lo
 #endif
 #else
     const std::string fault = text("fault");
-    if (count(fault, "crash: code c0000005 at log_test.exe+0x") != 1 || !fault.ends_with(", writing 0x0, thread vrx-demod\n")) std::printf("%s", fault.c_str());
-    CHECK(count(fault, "crash: code c0000005 at log_test.exe+0x") == 1 && fault.ends_with(", writing 0x0, thread vrx-demod\n"));
+    // mutants.py puts something before the name of the program
+    const bool good = count(fault, "crash: code c0000005 at ") == 1 && count(fault, "log_test.exe+0x") == 1 && fault.ends_with(", writing 0x0, thread vrx-demod\n");
+    if (!good) std::printf("%s", fault.c_str());
+    CHECK(good);
 #endif
     fs::remove_all(folder);
 }
