@@ -100,7 +100,7 @@ UsbLink usb_link(libusb_device_handle *handle, int fd) {
 
 bool reset_port(libusb_device_handle *handle) {
     const int result = libusb_reset_device(handle);
-    log::add("adapter: port reset: %s", result == 0 ? "done" : libusb_error_name(result));
+    log::detail(std::string("adapter: port reset: ") + (result == 0 ? "done" : libusb_error_name(result)));
     if (result != 0) return result == LIBUSB_ERROR_NOT_FOUND || result == LIBUSB_ERROR_NO_DEVICE;
     // The system may not have noticed yet that it is gone
     std::this_thread::sleep_for(300ms);

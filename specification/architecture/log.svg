@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1214 846" role="img" aria-label="Log: from a call to the file"><style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#1c2733}.h{font-size:20px;font-weight:600}.t{font-size:15px;font-weight:600}.s{font-size:12.5px;fill:#4a5a6a}.l{font-size:12.5px;font-weight:600;fill:#4a5a6a}.b{fill:#fff;stroke:#b4c0cc;stroke-width:1.2}.base{fill:#e6eef9;stroke:#5b86bd;stroke-width:1.4}.key{fill:#dff1e6;stroke:#3f9463;stroke-width:1.6}.opt{fill:#f1f2f4;stroke:#aab3bc;stroke-width:1.2;stroke-dasharray:5 4}.w{fill:#fbe3cf;stroke:#c47a35;stroke-width:1.2}.z{fill:#eef2f6;stroke:none}.a{stroke:#5a6a7a;stroke-width:1.6;fill:none;marker-end:url(#m)}.d{stroke:#5a6a7a;stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#m)}</style><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5a6a7a"/></marker></defs>
+<rect width="1214" height="846" fill="#fafbfc"/>
+<text class="h" x="40" y="42">Log: from a call to the file</text>
+<rect class="z" x="40" y="62" width="290" height="400" rx="10"/>
+<text class="l" x="56" y="86">ANY THREAD: WRITES AND NEVER WAITS</text>
+<rect class="key" x="56" y="98" width="258" height="106" rx="8"/>
+<text class="t" x="70" y="123">Urgent thread</text>
+<text class="s" x="70" y="144">usb, demod, decode, scan, render;</text>
+<text class="s" x="70" y="163">log::add() copies the arguments</text>
+<text class="s" x="70" y="182">and wakes nobody</text>
+<rect class="b" x="56" y="224" width="258" height="106" rx="8"/>
+<text class="t" x="70" y="249">Any other thread</text>
+<text class="s" x="70" y="270">control, encode, writer, gui;</text>
+<text class="s" x="70" y="289">the same copy, then it wakes</text>
+<text class="s" x="70" y="308">vrx-log if that one sleeps</text>
+<rect class="b" x="56" y="350" width="258" height="102" rx="8"/>
+<text class="t" x="70" y="375">Chip driver</text>
+<text class="s" x="70" y="396">its fprintf is the same copy;</text>
+<text class="s" x="70" y="415">the rest comes through a pipe,</text>
+<text class="s" x="70" y="434">which the thread vrx-driver reads</text>
+<rect class="z" x="392" y="62" width="216" height="400" rx="10"/>
+<text class="l" x="408" y="86">QUEUE WITHOUT A LOCK</text>
+<rect class="w" x="420" y="110" width="172" height="130" rx="8"/>
+<rect class="w" x="414" y="104" width="172" height="130" rx="8"/>
+<rect class="w" x="408" y="98" width="172" height="130" rx="8"/>
+<text class="t" x="422" y="123">One line</text>
+<text class="s" x="422" y="144">time of the event</text>
+<text class="s" x="422" y="163">address of the format</text>
+<text class="s" x="422" y="182">how to make the text</text>
+<text class="s" x="422" y="201">arguments, 456 bytes</text>
+<text class="l" x="408" y="284">1024 places, 512 bytes each</text>
+<text class="s" x="408" y="310">A longer line gets memory</text>
+<text class="s" x="408" y="329">of its own.</text>
+<text class="s" x="408" y="356">The queue is full: the new</text>
+<text class="s" x="408" y="375">line is lost and counted.</text>
+<text class="s" x="408" y="402">A place is free again only</text>
+<text class="s" x="408" y="421">when its line is in the file.</text>
+<rect class="z" x="670" y="62" width="236" height="400" rx="10"/>
+<text class="l" x="686" y="86">THREAD vrx-log</text>
+<rect class="base" x="686" y="98" width="204" height="88" rx="8"/>
+<text class="t" x="700" y="123">3. Text</text>
+<text class="s" x="700" y="144">snprintf with the copied</text>
+<text class="s" x="700" y="163">arguments</text>
+<rect class="base" x="686" y="216" width="204" height="126" rx="8"/>
+<text class="t" x="700" y="241">4. Filter and summaries</text>
+<text class="s" x="700" y="262">personal data is removed;</text>
+<text class="s" x="700" y="281">repeats: a line and a count;</text>
+<text class="s" x="700" y="300">lost banks: once a minute;</text>
+<text class="s" x="700" y="319">driver details: in memory</text>
+<rect class="base" x="686" y="372" width="204" height="74" rx="8"/>
+<text class="t" x="700" y="397">5. File</text>
+<text class="s" x="700" y="418">all ready lines in one write</text>
+<path class="a" d="M788 186V214"/>
+<path class="a" d="M788 342V370"/>
+<rect class="z" x="968" y="62" width="206" height="400" rx="10"/>
+<text class="l" x="984" y="86">FILES</text>
+<rect class="b" x="984" y="372" width="174" height="74" rx="8"/>
+<text class="t" x="998" y="397">vrx.log</text>
+<text class="s" x="998" y="418">up to 5 MB</text>
+<rect class="b" x="984" y="235" width="174" height="88" rx="8"/>
+<text class="t" x="998" y="260">vrx.1.log</text>
+<text class="s" x="998" y="281">the previous 5 MB;</text>
+<text class="s" x="998" y="300">the older ones are gone</text>
+<rect class="opt" x="984" y="98" width="174" height="88" rx="8"/>
+<text class="t" x="998" y="123">Saved log</text>
+<text class="s" x="998" y="144">both files in one,</text>
+<text class="s" x="998" y="163">when the user asks</text>
+<path class="a" d="M1071 372V325"/>
+<text class="s" x="1081" y="353">full</text>
+<path class="a" d="M1071 235V188"/>
+<path class="a" d="M314 151H390"/>
+<text class="l" x="352" y="142" text-anchor="middle">1. Copy</text>
+<path class="a" d="M314 262H390"/>
+<path class="a" d="M314 398H390"/>
+<path class="a" d="M608 142H684"/>
+<path class="a" d="M890 409H982"/>
+<rect class="z" x="40" y="482" width="1134" height="132" rx="10"/>
+<text class="l" x="56" y="506">2. WAKING vrx-log, ONLY WHEN IT SLEEPS</text>
+<rect class="key" x="56" y="518" width="258" height="80" rx="8"/>
+<text class="t" x="70" y="543">control</text>
+<text class="s" x="70" y="564">while a source is open, every 50 ms:</text>
+<text class="s" x="70" y="583">are there lines from urgent threads?</text>
+<rect class="w" x="408" y="518" width="184" height="80" rx="8"/>
+<text class="t" x="422" y="543">Bell</text>
+<text class="s" x="422" y="564">pipe, on Windows an event;</text>
+<text class="s" x="422" y="583">ringing never waits</text>
+<path class="d" d="M314 558H406"/>
+<path class="d" d="M314 306H352V538H406"/>
+<path class="d" d="M592 558H788V464"/>
+<text class="s" x="806" y="514">control is stuck: vrx-log wakes by the clock after 150 ms.</text>
+<text class="s" x="806" y="533">After that, without a source or with half the queue full</text>
+<text class="s" x="806" y="552">urgent threads ring themselves.</text>
+<text class="s" x="806" y="581">Before an exit: flush() rings and waits, up to a set time.</text>
+<rect class="z" x="40" y="634" width="1134" height="172" rx="10"/>
+<text class="l" x="56" y="658">CRASH: THE REASON GETS INTO THE FILE BEFORE THE PROCESS ENDS</text>
+<rect class="w" x="56" y="670" width="258" height="88" rx="8"/>
+<text class="t" x="70" y="695">Thread that crashed</text>
+<text class="s" x="70" y="716">leaves the reason in memory set aside</text>
+<text class="s" x="70" y="735">for it, rings, waits up to 0.2 s</text>
+<rect class="base" x="408" y="670" width="184" height="88" rx="8"/>
+<text class="t" x="422" y="695">vrx-log</text>
+<text class="s" x="422" y="716">the rest of the queue, driver</text>
+<text class="s" x="422" y="735">details, then the reason</text>
+<rect class="b" x="686" y="670" width="204" height="88" rx="8"/>
+<text class="t" x="700" y="695">vrx.log</text>
+<text class="s" x="700" y="716">crash: SIGSEGV, address 0x0,</text>
+<text class="s" x="700" y="735">thread vrx-demod</text>
+<rect class="b" x="984" y="670" width="174" height="88" rx="8"/>
+<text class="t" x="998" y="695">The system</text>
+<text class="s" x="998" y="716">ends the process as</text>
+<text class="s" x="998" y="735">usual: a dump, a report</text>
+<path class="d" d="M314 714H406"/>
+<path class="a" d="M592 714H684"/>
+<path class="a" d="M890 714H982"/>
+<path class="a" d="M185 758V784H788V760"/>
+<text class="s" x="486" y="778" text-anchor="middle">no answer in 0.2 s: the thread writes only a short reason itself</text>
+<text class="s" x="1174" y="832" text-anchor="end">solid: data and order · dashed: waking</text></svg>

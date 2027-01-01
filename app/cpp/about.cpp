@@ -55,7 +55,7 @@ static QString os() {
 QString about::text() {
     QMutexLocker lock(&mutex);
     const QString core = qstrcmp(VRX_VERSION, vrx_version()) ? QStringLiteral(", core ") + vrx_version() : QString();  // usually the same
-    QString all = QStringLiteral("VRX %1, built " VRX_BUILT "%2, Qt %3\nSystem: %4, kernel %5\nProcessor: %6").arg(VRX_VERSION, core, qVersion(), os(), QSysInfo::kernelVersion(), cpu());
+    QString all = QStringLiteral("VRX " VRX_FULL_VERSION ", built " VRX_BUILT "%1, Qt %2\nSystem: %3, kernel %4\nProcessor: %5").arg(core, qVersion(), os(), QSysInfo::kernelVersion(), cpu());
     if (!renderer_name.isEmpty()) all += "\nGraphics: " + renderer_name;  // unknown until the first frame
     return all;
 }

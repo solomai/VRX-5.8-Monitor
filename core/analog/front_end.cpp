@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "analog/math.h"
 #include "analog/simd.h"
@@ -209,16 +210,18 @@ void FrontEnd::cut() {
     follower_.cut();
 }
 
-void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, const Hints &hints, std::vector<float> &out) {
+void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, const Hints &hints, std::vector<float> &out, Probe *probe) {
     // Cheap transmitters deviate from the channel by 1–2 MHz. The middle of the video is moved to the middle of the filter gradually.
     centre_mhz_ += std::clamp(static_cast<double>(hints.centre_mhz) - centre_mhz_, -0.02, 0.02);
     const double step = -(shift_mhz_ + centre_mhz_) * 1e6 / sample_rate_;
+    std::optional<Timed> timed(std::in_place, probe, kChannelPart);
     leak_.listen(words, count);
     filter_.remove(leak_);
     filter_.process(words, count, mode.antenna, turns_, step, z_);
     coupling_.undo(z_, step * sample_rate_ / (kVideoMhz * 1e6));
     turns_ = std::fmod(turns_ + step * static_cast<double>(count), 1.0);
     measure();
+    timed.reset();
     const bool here = snr_db_ > kNothingDb;  // in a deep fade the narrow band would show noise as a picture
     weak_ = mode.weak_signal && here && snr_db_ < (weak_ ? 13.f : 12.f);  // on a strong signal the narrow band would only wash out details
     gone_.resize(steady_.size());
@@ -228,6 +231,7 @@ void FrontEnd::process(const uint64_t *words, size_t count, const Mode &mode, co
         const bool low = powers_[piece * kPiece / kPart] < noise_ * (1 + (weak_ ? kGoneWeak : kGone));
         gone_[piece] = strong && steady_[piece] < least_steady ? kBroken : low ? kLow : kHere;
     }
+    timed.emplace(probe, weak_ ? kWeakPart : kDemodulatorPart);
     follower_.process(z_, {hints.line, hints.subcarrier_mhz, carrier_, noise_}, weak_, mode.sparkles && here, out);
     if (const auto centre = static_cast<float>(centre_mhz_); centre != 0)
         for (float &v : out) v += centre;

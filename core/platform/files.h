@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
@@ -30,11 +31,13 @@ public:
     static File append(const std::string &path);  // append to the end; if missing, create
     explicit operator bool() const { return file_; }
     const std::string &path() const { return path_; }  // after create(): in a content:// folder the file's address differs from the one requested
-    bool write(const void *data, size_t size) { return std::fwrite(data, 1, size, file_) == size; }
+    bool write(const void *data, size_t size) { return write_some(data, size) == size; }
+    size_t write_some(const void *data, size_t size) { return std::fwrite(data, 1, size, file_); }  // how much of it got there
     bool seek(int64_t at);
     int64_t size();  // and moves to the end
     bool sync();     // data on disk, not just in OS memory
     bool close();
+    int number() const;  // of the open file, for write_now(). -1: there is none
 
 private:
     static File create_by_address(const std::string &path);
@@ -43,6 +46,15 @@ private:
     int32_t lent_ = -1;  // the app's descriptor
     std::string path_;
 };
+
+// Straight to the open file, without memory and locks: a crash handler may do only this
+bool write_now(int number, const char *data, size_t size);
+// The same by the path: to the end of the file, or to a new one. The path has to be ready beforehand: that takes memory
+struct ReadyPath {
+    std::filesystem::path::value_type text[1024] = {};  // empty: longer than this
+    void set(const std::string &path);
+};
+bool append_now(const ReadyPath &path, const char *data, size_t size);
 
 bool make_folder(const std::string &path);  // together with the parents; already exists: also fine
 void remove_file(const std::string &path);

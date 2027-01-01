@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Processoren kan ikke følge med. Slå filteret »Svagt signal« fra</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Indstillinger</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Processoren kan ikke følge med. Slå foroptagelse fra</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Processoren kan ikke følge med. Luk andre programmer</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Koder til optagelse</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Billeder, der mangler i optagelsen</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Log</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB afbrydes. Prøv en anden USB 3-port uden hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Svag modtagelse. Ret antennen mod dronen, eller flyv tættere på</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Skærmen kan ikke følge med. Luk andre programmer</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Årsagen er ukendt. Gem loggen, den kan måske hjælpe med at finde den</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB blev afbrudt</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Processoren kunne ikke følge med</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Svag modtagelse</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Skærmen kunne ikke følge med</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Ukendt årsag</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Hvor jævnt billedet er</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Billedet hakker</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Intet billede lige nu</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Billedet er jævnt nu</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Billedet kører jævnt</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Det hakkede sidst for mindre end et minut siden</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Det hakkede sidst for %1 min siden</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Ingen hak på %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Indstillinger</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Hak på %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Hakkede %n gang på %1 min</numerusform>
+            <numerusform>Hakkede %n gange på %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Processorens overskud</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>intet</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>lille</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>stort</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Modtagelsen forsvandt %n gang</numerusform>
+            <numerusform>Modtagelsen forsvandt %n gange</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Optagelsen mangler %n billede</numerusform>
+            <numerusform>Optagelsen mangler %n billeder</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Det virkede ikke. Genstart pc’en, og prøv igen</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Processoren kan ikke følge med. Slå foroptagelse fra</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Processoren kan ikke følge med. Slå filteret »Svagt signal« fra</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Processoren kan ikke følge med. Luk andre programmer</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

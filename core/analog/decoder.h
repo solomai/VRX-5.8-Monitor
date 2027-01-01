@@ -27,12 +27,13 @@ public:
         double line_us = 0;
         bool colour = false;
         uint64_t fields = 0;
+        uint64_t lines = 0, broken = 0;  // lines of the picture that were due, and those of them that came damaged or not at all
     };
     Decoder(std::function<void(const Rows &)> sink, Hints &hints);
 
     void set_picture(const vrx_picture &options);
     // gone: FrontEnd::gone() for these samples. lost: this many samples were lost before them. restart: the stream started over
-    void decode(const float *mhz, size_t count, const std::vector<uint8_t> &gone, uint64_t lost, bool restart);
+    void decode(const float *mhz, size_t count, const std::vector<uint8_t> &gone, uint64_t lost, bool restart, Probe *probe = nullptr);
     Stats stats() const;
 
 private:
@@ -75,7 +76,8 @@ private:
     int dark_ = 0;               // lines in a row without a good carrier
     bool in_field_ = false;
     int64_t settled_ = 0;  // the line from which sync is accurate
-    uint64_t fields_ = 0;
+    uint64_t fields_ = 0, lines_due_ = 0, broken_ = 0;
+    Probe *probe_ = nullptr;
 };
 
 }  // namespace vrx::analog

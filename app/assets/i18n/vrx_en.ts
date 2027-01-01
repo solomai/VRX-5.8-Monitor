@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>The processor can&apos;t keep up. Turn off the “Weak signal” filter</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Settings</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>The processor can&apos;t keep up. Turn off pre-recording</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>The processor can&apos;t keep up. Close other programs</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Recording encoder</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Frames missing from the recording</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Log</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB is interrupted. Try another USB 3 port without a hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Weak reception. Point the antenna at the drone or fly closer</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>The screen can&apos;t keep up. Close other programs</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>The cause is unknown. Save the log, it may help to find it</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB was interrupted</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>The processor was too slow</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Weak reception</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>The screen was too slow</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Unknown cause</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Picture smoothness</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>The picture stutters</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>No picture right now</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>The picture is smooth now</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>The picture runs smoothly</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>The last stutter was less than a minute ago</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>The last stutter was %1 min ago</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>No stutters in %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Stutters in %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Stuttered %n time in %1 min</numerusform>
+            <numerusform>Stuttered %n times in %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Processor headroom</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>none</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>small</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>large</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Reception was lost %n time</numerusform>
+            <numerusform>Reception was lost %n times</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>The recording lacks %n frame</numerusform>
+            <numerusform>The recording lacks %n frames</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>It did not work. Restart the PC and try again</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>The processor can&apos;t keep up. Turn off pre-recording</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>The processor can&apos;t keep up. Turn off the “Weak signal” filter</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>The processor can&apos;t keep up. Close other programs</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

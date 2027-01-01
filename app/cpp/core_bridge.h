@@ -82,6 +82,9 @@ class CoreBridge : public QObject {
     // Connected adapters: id, port, usb3, used, wanted. Refreshed while watchAdapters
     Q_PROPERTY(QVariantList adapters MEMBER adapters_ NOTIFY adaptersChanged)
     Q_PROPERTY(bool watchAdapters MEMBER watch_adapters_ NOTIFY watchChanged)
+    // vrx_smoothness: stutters and recent (lists by vrx_cause), breaks, spare (vrx_spare), watched and ago (s). Refreshed while watchSmoothness
+    Q_PROPERTY(QVariantMap smoothness MEMBER smoothness_ NOTIFY smoothnessChanged)
+    Q_PROPERTY(bool watchSmoothness READ watchSmoothness WRITE setWatchSmoothness NOTIFY watchChanged)
 
 public:
     explicit CoreBridge(QObject *parent = nullptr);
@@ -133,12 +136,16 @@ public:
     Q_INVOKABLE void checkUsb();
     Q_INVOKABLE void setAdapter(const QString &id);  // from the adapters list
     Q_INVOKABLE bool saveLog(const QString &path) const;
+    Q_INVOKABLE void log(const QString &line) const;  // in English
     Q_INVOKABLE void setMap(bool open);  // scan while the map is open
     Q_INVOKABLE void setPicture(const QVariantMap &decoder);        // antenna, comb, smoothLines, holdTorn, autoLevels, denoise, carrier,
                                                                     // sparkle, wholeFields, for files: wide, brightness, contrast, saturation
     Q_INVOKABLE void setRecording(const QVariantMap &recording);    // kbps, before (s), video, shots (folders)
     Q_INVOKABLE void record(bool on);
     Q_INVOKABLE void shot();
+
+    bool watchSmoothness() const { return watch_smoothness_; }
+    void setWatchSmoothness(bool on);
 
     const QStringList &channelNames() const { return channel_names_; }
     const QList<int> &channelMhz() const { return channel_mhz_; }
@@ -155,6 +162,7 @@ public:
     Q_PROPERTY(QVariantMap simulator MEMBER simulator_ WRITE setSimulator NOTIFY simulatorChanged)
     void setSimulator(const QVariantMap &simulator);
     void pretend(const QString &link);  // show the state of an adapter that is not here now
+    void pretendSmoothness(const QVariantMap &smoothness);  // show these numbers, the others are real
 #endif
 
     RenderWake rows;  // there are new lines
@@ -169,6 +177,7 @@ signals:
     void mapped();
     void scanned();
     void adaptersChanged();
+    void smoothnessChanged();
     void watchChanged();
 #ifdef VRX_DEV
     void simulatorChanged();
@@ -181,6 +190,7 @@ private:
     void poll();
     void read_scan();
     void read_adapters();
+    void read_smoothness();
     std::vector<vrx_channel> channels() const;
 
     vrx_core *core_ = nullptr;
@@ -191,6 +201,7 @@ private:
     vrx_sim sim_{};
     QVariantMap simulator_;
     QString pretended_;
+    QVariantMap pretended_smoothness_;
 #endif
     double source_loss_ = 0, cpu_loss_ = 0;
     int polls_ = 0;
@@ -198,8 +209,9 @@ private:
     QList<int> channel_mhz_, levels_;
     QList<Heard> heard_;
     QList<float> spectrum_;
-    bool map_ = false, watch_adapters_ = false;
+    bool map_ = false, watch_adapters_ = false, watch_smoothness_ = false;
     QVariantList adapters_;
+    QVariantMap smoothness_;
     int scan_passes_ = 0, scan_checked_ = 0;
     double scan_done_ = 0;
     uint32_t scan_steps_ = 0;

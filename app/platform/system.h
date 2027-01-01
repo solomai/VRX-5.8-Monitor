@@ -10,6 +10,9 @@ namespace vrx::app {
 // Do not turn off the screen or put the PC to sleep while on
 void keep_awake(bool on);
 
+// What makes the device slower on purpose: "power saving", "on battery". Empty: nothing, or the system does not tell
+QString power();
+
 // A short beep. Does not wait until it sounds
 bool can_beep();
 void beep();

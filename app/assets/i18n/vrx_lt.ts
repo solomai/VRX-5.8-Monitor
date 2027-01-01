@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesorius nespėja. Išjunkite filtrą „Silpnas signalas“</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Nustatymai</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesorius nespėja. Išjunkite išankstinį įrašymą</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesorius nespėja. Uždarykite kitas programas</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Įrašymo koduotuvas</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Įraše trūkstami kadrai</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Žurnalas</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB nutrūksta. Išbandykite kitą USB 3 prievadą be šakotuvo</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Silpnas priėmimas. Nukreipkite anteną į droną arba priskriskite arčiau</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Ekranas nespėja. Uždarykite kitas programas</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Priežastis nežinoma. Išsaugokite žurnalą, jis gali padėti ją rasti</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB nutrūkdavo</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesorius nespėjo</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Silpnas priėmimas</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Ekranas nespėjo</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Nežinoma priežastis</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Vaizdo sklandumas</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Vaizdas trūkčioja</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Dabar vaizdo nėra</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Dabar vaizdas sklandus</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Vaizdas eina sklandžiai</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Paskutinį kartą trūktelėjo mažiau nei prieš minutę</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Paskutinį kartą trūktelėjo prieš %1 min.</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Per %1 min. nė karto netrūktelėjo</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Nustatymai</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Trūktelėjimai per %1 min.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Per %1 min. trūktelėjo %n kartą</numerusform>
+            <numerusform>Per %1 min. trūktelėjo %n kartus</numerusform>
+            <numerusform>Per %1 min. trūktelėjo %n kartų</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Procesoriaus atsarga</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nėra</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>maža</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>didelė</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Priėmimas nutrūko %n kartą</numerusform>
+            <numerusform>Priėmimas nutrūko %n kartus</numerusform>
+            <numerusform>Priėmimas nutrūko %n kartų</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Įraše trūksta %n kadro</numerusform>
+            <numerusform>Įraše trūksta %n kadrų</numerusform>
+            <numerusform>Įraše trūksta %n kadrų</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nepavyko. Paleiskite kompiuterį iš naujo ir bandykite dar kartą</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesorius nespėja. Išjunkite išankstinį įrašymą</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesorius nespėja. Išjunkite filtrą „Silpnas signalas“</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesorius nespėja. Uždarykite kitas programas</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

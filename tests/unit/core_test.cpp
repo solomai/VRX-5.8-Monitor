@@ -4,6 +4,8 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <csignal>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -13,6 +15,15 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#ifndef _WIN32
+#include <signal.h>
+#endif
+#ifdef __linux__
+#include <sys/prctl.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #include "check.h"
 #include "vrx/core.h"
@@ -22,8 +33,8 @@ namespace {
 struct Core {
     vrx_core *core = nullptr;
     std::atomic<int> changes{0};
-    Core() {
-        const vrx_config config{sizeof config, std::getenv("VRX_TEST_LOG")};  // log folder: why a case fails
+    explicit Core(const char *log = std::getenv("VRX_TEST_LOG")) {  // log folder: why a case fails
+        const vrx_config config{sizeof config, log};
         vrx_create(&config, &core);
         vrx_on_change(core, [](void *self) { static_cast<Core *>(self)->changes++; }, this);
     }
@@ -444,12 +455,120 @@ TEST("the map, closing the source and a standard change stop recording") {
     CHECK(c.event(VRX_EVENT_VIDEO_SAVED).reason == VRX_STOP_CHANNEL);
 }
 
+TEST("a line of the drawing thread gets into the log although no source is open") {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "vrx-core-quiet";
+    fs::remove_all(folder);
+    const std::string dir = folder.string();
+    const vrx_config config{sizeof config, dir.c_str()};
+    vrx_core *core = nullptr;
+    CHECK(vrx_create(&config, &core) == VRX_OK);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));  // everything has calmed down
+    std::thread([] {
+        vrx_thread_priority(1);
+        vrx_log("qt: the graphics card is lost");
+    }).join();
+    const auto there = [&] {  // without vrx_log_flush: the process may be killed at any moment
+        std::ifstream in(folder / "vrx.log", std::ios::binary);
+        return std::string{std::istreambuf_iterator<char>(in), {}}.find("the graphics card is lost\n") != std::string::npos;
+    };
+    for (int k = 0; k < 750 && !there(); k++) std::this_thread::sleep_for(std::chrono::milliseconds(4));
+    CHECK(there());
+    vrx_destroy(core);
+    std::error_code error;
+    fs::remove_all(folder, error);
+}
+
+TEST("the log tells about a viewing: readings, a picture, a recording, and nothing gets stuck after it") {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "vrx-core-viewing";
+    fs::remove_all(folder);
+    const auto log_to = [](const std::string &where) {  // empty: nowhere
+#ifdef _WIN32
+        _putenv_s("VRX_TEST_LOG", where.c_str());
+#else
+        where.empty() ? unsetenv("VRX_TEST_LOG") : setenv("VRX_TEST_LOG", where.c_str(), 1);
+#endif
+    };
+    const char *const set = std::getenv("VRX_TEST_LOG");
+    const std::string usual = set ? set : "";
+    log_to(folder.string());
+    const auto text = [&] {
+        std::ifstream in(folder / "vrx.log", std::ios::binary);
+        return std::string{std::istreambuf_iterator<char>(in), {}};
+    };
+    {
+        Recording c("log", 1);
+#ifndef _WIN32
+        struct sigaction now{};
+        CHECK(sigaction(SIGSEGV, nullptr, &now) == 0 && (now.sa_flags & SA_SIGINFO) && (now.sa_flags & SA_ONSTACK));  // the reason of a crash will be there
+#endif
+        c.send(open_air(7));
+        CHECK(c.wait([](const vrx_state &s) { return s.signal && s.record_ready; }));
+        c.record(1);
+        CHECK(c.wait(kRecording));
+        vrx_command shot{};
+        shot.type = VRX_COMMAND_SHOT;
+        c.send(shot);
+        c.event(VRX_EVENT_SHOT_SAVED);
+        std::this_thread::sleep_for(kSomeVideo);
+        c.record(0);
+        const vrx_event video = c.event(VRX_EVENT_VIDEO_SAVED);
+        vrx_command close{};
+        close.type = VRX_COMMAND_CLOSE;
+        c.send(close);
+        CHECK(c.wait([](const vrx_state &one) { return one.source == VRX_SOURCE_NONE; }));
+        std::this_thread::sleep_for(std::chrono::milliseconds(270));  // the control thread has just fallen asleep for good
+        std::thread([] { vrx_thread_priority(1), vrx_log("qt: last"); }).join();
+        for (int k = 0; k < 500 && text().find("qt: last\n") == std::string::npos; k++) std::this_thread::sleep_for(std::chrono::milliseconds(4));
+        const std::string all = text();
+        CHECK(all.find("  qt: last\n") != std::string::npos);
+        const auto line = [&](const std::string &start) {
+            const size_t at = all.find(start);
+            return at == std::string::npos ? "" : all.substr(at, all.find('\n', at) - at);
+        };
+        const auto wide = [](const std::string &text, const char *before) {  // the size of the picture comes after this
+            const size_t at = text.find(before);
+            unsigned width = 0, height = 0;
+            return at != std::string::npos && std::sscanf(&text[at + std::strlen(before)], "%ux%u", &width, &height) == 2 && height > 200 && width > height;
+        };
+        const char *const name = std::strstr(video.path, "VRX_");
+        const std::string record = line(std::string("  record: ") + (name ? name : "?") + ", ");
+        CHECK(wide(record, " MB, ") && record.ends_with(", stopped by the user"));
+        CHECK(wide(line("  shot: VRX_"), ".png, "));
+        // The numbers come once a minute, and for the last time when the source closes
+        double time = 0, rate = 0, mhz = 0, signal = 0, demod = 0, decode = 0, demod_most = 0, decode_most = 0;
+        const std::string perf = line("  perf: "), reception = line("  reception: "), filters = line("  filters: ");
+        CHECK(std::sscanf(perf.c_str(), "  perf: %lf s at %lf MS/s, %lf MHz, signal %lf s; load demod %lf %%, decode %lf %%", &time, &rate, &mhz, &signal, &demod, &decode) == 6);
+        CHECK(perf.find(", longest ") != std::string::npos && std::sscanf(&perf[perf.find(", longest ")], ", longest %lf and %lf ms; lost ", &demod_most, &decode_most) == 2);
+        // Not how well the computer keeps up, only that every number is in its place
+        CHECK(time >= 1 && rate >= 20 && rate <= 40 && std::abs(mhz - 5917) < 30 && signal >= 1 && signal <= time && demod > 0 && decode > 0 && demod_most > 0 && decode_most > 0);
+        CHECK(perf.find(" fields/s") != std::string::npos);
+        double low = 0, middle = 0, high = 0;
+        CHECK(std::sscanf(reception.c_str(), "  reception: SNR %lf/%lf/%lf dB", &low, &middle, &high) == 3 && low <= middle && middle <= high && std::abs(middle - 30) < 6);
+        CHECK(filters.find("; cost channel ") != std::string::npos || filters.find(" a field; cost") != std::string::npos);
+        // The C function for the exits of the app
+        std::thread([] {
+            vrx_thread_priority(1), vrx_log("qt: flushed");
+#ifndef _WIN32
+            stack_t stack{};
+            CHECK(sigaltstack(nullptr, &stack) == 0 && !(stack.ss_flags & SS_DISABLE));  // a full stack will have a reason too
+#endif
+        }).join();
+        CHECK(vrx_log_flush(5000) == 1 && text().ends_with("  qt: flushed\n"));
+    }
+    CHECK(text().ends_with("  core: stopped\n"));
+    log_to(usual);
+    std::error_code error;
+    fs::remove_all(folder, error);
+}
+
 TEST("U6: the log in one file: versions, readings, state changes, no addresses") {
     namespace fs = std::filesystem;
     const fs::path folder = fs::temp_directory_path() / "vrx-core-log", file = folder / "report.txt";
     fs::remove_all(folder);
     const std::string dir = folder.string(), path = file.string();
-    const vrx_config config{sizeof config, dir.c_str()};
+    vrx_config config{sizeof config, dir.c_str(), nullptr, nullptr, "VRX 9.8 (fcae7c9)\nSystem: test"};
     vrx_core *core = nullptr;
     CHECK(vrx_create(&config, &core) == VRX_OK);
     vrx_command open{};
@@ -470,12 +589,174 @@ TEST("U6: the log in one file: versions, readings, state changes, no addresses")
 
     std::ifstream in(file, std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(in), {}};
-    CHECK(text.starts_with("VRX 9.9\nSystem: test\nstream: 40 MS/s"));
-    CHECK(text.find(std::string("  core: started, ") + vrx_version() + "\n") != std::string::npos && text.find("did not finish") == std::string::npos);
-    for (const char *one : {"channel: R8", "signal: ", "qt: address <hidden>\n", "qt: second line\n"}) CHECK(text.find(one) != std::string::npos);
+    CHECK(text.starts_with("VRX 9.9\nSystem: test\nperf: ") || text.starts_with("VRX 9.9\nSystem: test\nstutters: "));
+    CHECK(text.find("\nstutters: ") < text.find("\nstate: "));
+    CHECK(text.find("\nstate: viewing R8, recording off, stream 40 MS/s, rate auto, gain auto\n") < text.find("core: started\n"));  // above the log
+    CHECK(text.find("  core: started\n") != std::string::npos && text.find("did not finish") == std::string::npos);
+    for (const char *one : {"mode: closed -> viewing R8, source opened\n", "signal: ", "qt: address <hidden>\n", "qt: second line\n"}) CHECK(text.find(one) != std::string::npos);
     CHECK(text.find("81:92") == std::string::npos);
     in.close();
     vrx_log("after the core is closed the log still takes lines");
+    // Under a line of dashes what is running is the first thing in the log. Without the caller's words, also from an older one, it is the version of the
+    // core, and here a release names its commit too
+    const auto first = [](const fs::path &where) {
+        std::ifstream log(where / "vrx.log", std::ios::binary);
+        std::string line;
+        std::getline(log, line);
+        CHECK(line == std::string(23, '-'));
+        std::getline(log, line);
+        return line.substr(std::min<size_t>(line.size(), 25));
+    };
+    CHECK(first(folder) == "VRX 9.8 (fcae7c9)");
+    const std::string version = vrx_version(), number = version.substr(0, version.find(" ("));
+    for (const bool older : {false, true}) {
+        const fs::path next = folder / (older ? "older" : "none");
+        const std::string name = next.string();
+        config = {older ? static_cast<uint32_t>(offsetof(vrx_config, log_about)) : static_cast<uint32_t>(sizeof config), name.c_str(), nullptr, nullptr, older ? "not to be read" : nullptr};
+        CHECK(vrx_create(&config, &core) == VRX_OK);
+        vrx_destroy(core);
+        const std::string line = first(next);
+        CHECK(line.starts_with("VRX " + number + " (") && line.ends_with(")") && line.size() > number.size() + 7);
+    }
     std::error_code error;
     fs::remove_all(folder, error);
 }
+
+TEST("the log shows the mode: a scan is not a lost signal, a channel chosen on the map is one change") {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "vrx-core-mode";
+    fs::remove_all(folder);
+    {
+        Core c(folder.string().c_str());
+        const auto pause = [] { std::this_thread::sleep_for(std::chrono::milliseconds(400)); };  // states are written 5 times a second
+        c.send(open_air(7));
+        CHECK(c.wait(kSignal));
+        pause();
+        vrx_command map{}, channel{}, search{};
+        map.type = VRX_COMMAND_MAP, map.map = 1;
+        c.send(map);
+        CHECK(c.wait([](const vrx_state &s) { return s.scanning == VRX_SCAN_MAP && s.scan_passes >= 1; }, 10000));
+        channel.type = VRX_COMMAND_CHANNEL, channel.channel = 3, map.map = 0;
+        c.send(channel), c.send(map);  // the app closes the map after the choice
+        CHECK(c.wait([](const vrx_state &s) { return !s.scanning && s.signal && s.standard == VRX_STANDARD_PAL; }));
+        pause();
+        search.type = VRX_COMMAND_SEARCH, search.search = 1;
+        c.send(search);
+        CHECK(c.wait([](const vrx_state &s) { return s.scanning == VRX_SCAN_SEARCH; }));
+        CHECK(c.wait([](const vrx_state &s) { return !s.scanning && s.signal; }, 20000));
+        search.search = 0;
+        c.send(search);
+        pause();
+        channel.channel = 0;  // nobody is there
+        c.send(channel);
+        CHECK(c.wait(kNoSignal));
+        pause();
+    }
+    std::ifstream in(folder / "vrx.log", std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    std::string modes, signals, after;  // without the time
+    for (size_t at = 0, end; (end = text.find('\n', at)) != std::string::npos; at = end + 1) {
+        const std::string line = text.substr(at, end - at) + "\n";
+        if (const size_t mode = line.find("  mode: "); mode != std::string::npos) modes += line.substr(mode + 8);
+        if (const size_t signal = line.find("  signal: "); signal != std::string::npos) {
+            const size_t comma = std::min(line.find(", ", signal), line.size() - 1);
+            signals += line.substr(signal + 10, comma - signal - 10) + "\n", after += line.substr(comma);
+        }
+    }
+    CHECK(modes.starts_with("closed -> viewing R8, source opened\nviewing R8 -> map, map opened\nmap -> viewing R4, channel chosen\n"
+                            "viewing R4 -> searching (auto search), auto search turned on\n"));
+    CHECK(modes.find("\nsearching (auto search) -> viewing ") != std::string::npos && modes.find(", auto search turned off\n") != std::string::npos);
+    CHECK(modes.ends_with(" -> viewing R1, channel chosen\nviewing R1 -> closed, source closed\n"));
+    CHECK(signals.starts_with("NTSC\nPAL\n") && signals.find("lost\n") == signals.size() - 5);  // the only loss is the real one
+    CHECK(after.find(" s after the source opened\n") != std::string::npos && after.find(" s after the scan\n") != std::string::npos);  // how long the picture took
+    CHECK(text.find("  scan: ") != std::string::npos);
+    std::error_code error;
+    fs::remove_all(folder, error);
+}
+
+#ifdef __linux__
+namespace {
+// A switch brings the program down: a process of its own. See the test below
+const bool crashed = [] {
+    const char *const where = std::getenv("VRX_CRASH_CORE");
+    if (!where) return false;
+    prctl(PR_SET_DUMPABLE, 0);  // no system report
+    Core c(where);
+    vrx_command picture{};
+    picture.type = VRX_COMMAND_PICTURE, picture.picture.saturation = 0.25f;
+    c.send(picture), c.send(open_air(7));
+    c.wait(kSignal);
+    picture.picture.comb = 1;
+    c.send(picture);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    std::raise(SIGSEGV);
+    return true;
+}();
+}  // namespace
+
+TEST("a crash right after a switch: the log has the line about it") {
+    (void)crashed;
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "vrx-core-switch";
+    setenv("VRX_CRASH_CORE", folder.c_str(), 1);
+    const int code = std::system(("exec '" + fs::read_symlink("/proc/self/exe").string() + "'").c_str());
+    unsetenv("VRX_CRASH_CORE");
+    CHECK(WIFSIGNALED(code) && WTERMSIG(code) == SIGSEGV);
+    std::ifstream in(folder / "vrx.log", std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    const size_t line = text.find("  pipeline: comb off -> on\n");
+    CHECK(line != std::string::npos && line < text.find("  crash: SIGSEGV"));
+    std::error_code error;
+    fs::remove_all(folder, error);
+}
+
+namespace {
+// The core that does not start is the first one in its process: there is no thread of the log either. See the test below
+const bool alone = [] {
+    const char *const where = std::getenv("VRX_NO_THREADS");
+    if (!where) return false;
+    rlimit none{};
+    getrlimit(RLIMIT_NPROC, &none), none.rlim_cur = 0;
+    setrlimit(RLIMIT_NPROC, &none);
+    const vrx_config config{sizeof config, where, nullptr, nullptr, nullptr};
+    vrx_core *core = nullptr;
+    std::_Exit(vrx_create(&config, &core) == VRX_FAILED && !core ? 42 : 43);
+}();
+}  // namespace
+
+TEST("the core does not start: the reason is in the log when vrx_create returns, since the process ends right after") {
+    if (geteuid() == 0) return;  // the limit below does not apply to root
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "vrx-core-none";
+    fs::remove_all(folder);
+    const std::string dir = folder.string();
+    const vrx_config config{sizeof config, dir.c_str(), nullptr, nullptr, nullptr};
+    vrx_core *core = nullptr;
+    CHECK(vrx_create(&config, &core) == VRX_OK);  // the thread of the log lives on
+    vrx_destroy(core);
+    rlimit usual{};
+    CHECK(getrlimit(RLIMIT_NPROC, &usual) == 0);
+    const rlimit none{0, usual.rlim_max};  // not one more thread
+    for (int k = 0; k < 10; k++) {
+        CHECK(setrlimit(RLIMIT_NPROC, &none) == 0);
+        const vrx_result result = vrx_create(&config, &core);
+        std::ifstream in(folder / "vrx.log", std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(in), {}};
+        setrlimit(RLIMIT_NPROC, &usual);
+        CHECK(result == VRX_FAILED && !core);
+        const size_t at = text.rfind("core: started\n");
+        CHECK(at != std::string::npos && text.find("  core: does not start: ", at) != std::string::npos);
+    }
+    fs::remove_all(folder);
+    setenv("VRX_NO_THREADS", dir.c_str(), 1);
+    const int code = std::system(("exec '" + fs::read_symlink("/proc/self/exe").string() + "'").c_str());
+    unsetenv("VRX_NO_THREADS");
+    CHECK(WIFEXITED(code) && WEXITSTATUS(code) == 42);
+    std::ifstream in(folder / "vrx.log", std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    const size_t started = text.find("  core: started\n"), reason = text.find("  core: does not start: ");
+    CHECK(text.find("  VRX ") == 24 + 23 && reason != std::string::npos && started < reason);  // after the line of dashes and the time
+    std::error_code error;
+    fs::remove_all(folder, error);
+}
+#endif

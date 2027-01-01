@@ -9,6 +9,8 @@ Item {
     readonly property bool sides: pic.freeRight >= 96
     readonly property bool plate: !sides && pic.freeBottom < 72
 
+    Connections { target: Store; function onWeakShownChanged() { if (Store.weakShown) Store.got(() => Store.channel + " " + qsTr("weak")) } }
+
     Column {
         visible: !f.plate && Store.weakShown
         x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 20 + f.lift

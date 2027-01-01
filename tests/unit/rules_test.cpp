@@ -487,39 +487,137 @@ TEST("auto search turned on during recording scans after it stops") {
     CHECK(off.view(kR4) && off.scans == 0);
 }
 
-TEST("log: readings once per minute of viewing, none without a picture") {
-    FactsClock clock;
-    Time now{1h};
-    const auto count = [&](std::chrono::seconds time, bool watching) {
-        int n = 0;
-        for (const Time end = now + time; now < end; now += 200ms) n += clock.due(now, watching);
-        return n;
-    };
-    CHECK(count(3600s, false) == 0);
-    CHECK(count(4s, true) == 0 && count(2s, true) == 1);  // the first ones once the metrics have settled
-    CHECK(count(600s, true) == 10);
-    CHECK(count(600s, false) == 0);
-    // Auto search scans every 30 s: a minute is still a minute
-    int n = 0;
-    for (int k = 0; k < 20; k++) n += count(28s, true) + count(2s, false);
-    CHECK(n >= 9 && n <= 11);
-}
-
-TEST("log: all settings first, then only changed ones, a slider in one line") {
+TEST("log: all settings first, then a switch at once, a slider in one line when it calms down") {
     SettingsNote note;
     Time now{1h};
     CHECK(!note.waiting() && note.tell(now).empty());
-    note.toggle("comb", true, now), note.put("gain", "auto", now), note.put("saturation", "0.00", now);
-    CHECK(note.waiting() && note.tell(now + 900ms).empty());
+    note.toggle("comb", true, now), note.put("gain", "auto", now), note.slide("saturation", "0.00", now);
+    CHECK(note.waiting() && note.tell(now + 900ms).empty());  // settings come in several commands
     CHECK(note.tell(now + 1s) == "comb on, gain auto, saturation 0.00" && !note.waiting());
     for (int k = 0; k < 100; k++) {
-        note.put("saturation", "0." + std::to_string(10 + k % 90), now += 50ms);
+        note.slide("saturation", "0." + std::to_string(10 + k % 90), now += 50ms);
         CHECK(note.tell(now).empty());
     }
-    note.toggle("comb", false, now), note.toggle("comb", true, now);  // turned back: nothing changed
-    CHECK(note.tell(now + 1s) == "saturation 0.19");
-    note.put("gain", "auto", now += 5s);
+    note.toggle("comb", false, now);
+    CHECK(note.tell(now) == "comb on -> off" && note.waiting());  // the slider does not hold the switch back
+    CHECK(note.tell(now + 1s) == "saturation 0.00 -> 0.19" && !note.waiting());
+    note.slide("saturation", "0.50", now += 5s), note.slide("saturation", "0.19", now);  // moved back: nothing changed
     CHECK(!note.waiting() && note.tell(now + 1s).empty());
     note.put("gain", "30 dB", now);
-    CHECK(note.tell(now, true) == "gain 30 dB");  // closing the program does not wait
+    CHECK(note.tell(now) == "gain auto -> 30 dB");
+    note.slide("gain", "31 dB", now);
+    CHECK(note.tell(now).empty() && note.tell(now, true) == "gain 30 dB -> 31 dB");  // closing the program does not wait
+    CHECK(note.all() == "comb off, gain 31 dB, saturation 0.19");
+
+    SettingsNote late;  // the source opens before the second of silence has passed
+    late.toggle("comb", false, now);
+    CHECK(late.tell(now, true) == "comb off");
+    late.put("rate", "auto", now);  // came later: there is no value before it
+    CHECK(late.tell(now) == "rate auto");
+}
+
+TEST("log: switches turned all at once are one change") {
+    SettingsNote note;
+    Time now{1h};
+    const auto filters = [&](bool comb, bool sparkles, bool hold) {
+        note.put("receivers", "both", now);
+        note.toggle("comb", comb, now, "filters"), note.toggle("sparkles", sparkles, now, "filters"), note.toggle("hold torn", hold, now, "filters");
+        note.toggle("smooth lines", false, now, "enhancements"), note.toggle("auto levels", true, now, "enhancements");
+    };
+    filters(true, true, false);
+    CHECK(note.tell(now, true) == "receivers both, comb on, sparkles on, hold torn off, smooth lines off, auto levels on");  // every option by its name
+    CHECK(note.all() == "receivers both, filters on (comb, sparkles), enhancements on (auto levels)");
+    filters(false, false, false);
+    CHECK(note.tell(now) == "filters off (comb, sparkles)" && note.all() == "receivers both, filters off, enhancements on (auto levels)");
+    filters(true, true, true);
+    CHECK(note.tell(now) == "filters on (comb, sparkles, hold torn)");
+    filters(true, false, true);
+    CHECK(note.tell(now) == "sparkles on -> off");
+    filters(false, true, true);
+    CHECK(note.tell(now) == "comb on -> off, sparkles off -> on");
+}
+
+TEST("log: a group that comes after the first line is told by its names, those that are off too") {
+    for (const bool comb : {true, false}) {
+        SettingsNote note;
+        Time now{1h};
+        note.put("rate", "auto", now);
+        CHECK(note.tell(now, true) == "rate auto");
+        const auto filters = [&](bool first, bool others) {
+            note.toggle("comb", first, now, "filters"), note.toggle("sparkles", others, now, "filters"), note.toggle("weak signal", others, now, "filters");
+        };
+        filters(comb, false);
+        CHECK(note.tell(now) == (comb ? "comb on, sparkles off, weak signal off" : "comb off, sparkles off, weak signal off"));
+        filters(true, true);
+        CHECK(note.tell(now) == (comb ? "sparkles off -> on, weak signal off -> on" : "filters on (comb, sparkles, weak signal)"));  // from now on as usual
+        filters(false, false);
+        CHECK(note.tell(now) == "filters off (comb, sparkles, weak signal)");
+    }
+}
+
+TEST("log: a scan by the clock is a routine one, any other is not") {
+    Table t = watching(kR4);
+    t.did(t.rules.search(true));
+    CHECK(t.searches() && !t.rules.routine());  // the user has asked for it
+    t.pass(1);
+    CHECK(!t.rules.routine());
+    for (const bool empty : {false, true}) {
+        t.run(31s);
+        CHECK(t.searches() && t.rules.routine());
+        t.pass(empty ? 0 : 1, kR4);
+        CHECK(t.view(kR4) && !t.rules.routine());
+    }
+    t.run(31s).did(t.rules.map(true));
+    CHECK(!t.rules.routine());
+    t.did(t.rules.map(false)).run(1s);
+    t.signal = false;
+    t.run(3s);
+    CHECK(t.searches() && !t.rules.routine());  // the signal is lost
+    t.pass(1, kR8);
+    t.signal = true;
+    t.run(1s).did(t.rules.record(true, false)).run(31s).did(t.rules.search(false)).did(t.rules.search(true)).did(t.rules.record(false, false));
+    CHECK(t.searches() && !t.rules.routine());  // it was waiting for the end of the recording
+}
+
+TEST("log: every change of the mode has a reason") {
+    const auto why = [](const Table &t) { return std::string(t.rules.why()); };
+    Table t;
+    t.did(t.rules.open(-1));
+    CHECK(t.searches() && why(t) == "no saved channel");
+    t.did(t.rules.search(false));
+    CHECK(t.view(kR1) && why(t) == "search stopped");
+    t = watching(kR4);
+    CHECK(why(t) == "source opened");
+    t.did(t.rules.pick(kR8));
+    CHECK(why(t) == "channel chosen");
+    t.did(t.rules.map(true));
+    CHECK(why(t) == "map opened");
+    t.did(t.rules.map(false));
+    CHECK(t.view(kR8) && why(t) == "map closed");
+    t.run(1s).did(t.rules.search(true));
+    CHECK(t.searches() && why(t) == "auto search turned on");
+    t.pass(1);
+    CHECK(t.view(kR8) && why(t) == "scan finished");
+    t.run(31s);
+    CHECK(t.searches() && why(t) == "time to scan");
+    t.pass(0);  // the decoder sees a weaker signal
+    CHECK(t.view(kR8) && why(t) == "nothing found");
+    t.run(31s).pass(2, kR4);
+    CHECK(t.view(kR4) && why(t) == "stronger signal");
+    t.signal = false;
+    t.run(3s);
+    CHECK(t.searches() && why(t) == "no signal for 2 s");
+    t.pass(1, kR8);
+    CHECK(t.view(kR8) && why(t) == "transmitter found");
+    t.signal = true;
+    t.run(31s).did(t.rules.record(true, false));
+    CHECK(t.view(kR8) && t.rules.recording() && why(t) == "recording started");
+    t.signal = false;
+    t.run(61s);
+    CHECK(t.searches() && why(t) == "recording stopped");
+    t.link = Link::Down;
+    t.run(1s);
+    CHECK(t.view(kR8) && why(t) == "adapter gone");
+    t.did(t.rules.search(false));
+    CHECK(t.view(kR8) && why(t) == "auto search turned off");
 }

@@ -228,10 +228,19 @@ Rectangle {
             function number(value, digits) { return Number(value).toLocaleString(Qt.locale(Host.language), "f", digits) }
             id: d
             component Fact: SetRow { id: fact; property string value; implicitHeight: 32; Label { digits: true; text: fact.value; font.weight: Font.DemiBold } }
+            Smoothness {}
             Group {
-                readonly property var verdict: ({ 2: ["circle-check", Theme.ok, qsTr("The port is good"), ""],
+                function about(usb) { return ({ 2: ["circle-check", Theme.ok, qsTr("The port is good"), ""],
                                                   3: ["triangle-alert", Theme.warn, qsTr("The port loses a little data"), qsTr("Short glitches are possible. Another USB 3 port may be better")],
-                                                  4: ["triangle-alert", Theme.warn, qsTr("The port is not good enough"), qsTr("Try another USB 3 port without a hub")] })[Core.usb]
+                                                  4: ["triangle-alert", Theme.warn, qsTr("The port is not good enough"), qsTr("Try another USB 3 port without a hub")] })[usb] }
+                readonly property var verdict: about(Core.usb)
+                onVerdictChanged: tell()
+                Component.onCompleted: tell()   // the check has ended while the page was closed
+                function tell() {
+                    if (!verdict || Store.verdictRead) return
+                    Store.verdictRead = true
+                    Store.got(() => about(Core.usb)[2])
+                }
                 id: usb
                 name: qsTr("USB check")
                 Label { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; color: Theme.muted; text: qsTr("Takes about 20 s and tells whether this port is good enough"); lineHeight: 1.3 }
@@ -255,7 +264,6 @@ Rectangle {
                 Fact { title: qsTr("USB losses"); value: d.number(Core.sourceLoss, 1) + " %" }
                 Fact { title: qsTr("Processor losses"); value: d.number(Core.cpuLoss, 1) + " %" }
                 Fact { title: qsTr("Recording encoder"); value: Core.encoder || "–" }
-                Fact { title: qsTr("Frames missing from the recording"); value: Core.recordLost }
             }
             Group {
                 name: qsTr("Log")

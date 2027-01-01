@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesors netiek līdzi. Izslēdziet filtru “Vājš signāls”</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Iestatījumi</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesors netiek līdzi. Izslēdziet priekšierakstu</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesors netiek līdzi. Aizveriet citas programmas</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Ieraksta kodētājs</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Kadri, kuru ierakstā trūkst</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Žurnāls</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB pārtrūkst. Izmēģiniet citu USB 3 portu bez centrmezgla</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Vāja uztveršana. Pavērsiet antenu pret dronu vai pielidojiet tuvāk</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Ekrāns netiek līdzi. Aizveriet citas programmas</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Cēlonis nav zināms. Saglabājiet žurnālu, tas var palīdzēt to atrast</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB pārtrūka</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesors netika līdzi</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Vāja uztveršana</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Ekrāns netika līdzi</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Nezināms cēlonis</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Attēla plūstamība</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Attēls raustās</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Pašlaik nav attēla</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Tagad attēls ir plūstošs</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Attēls plūst vienmērīgi</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Pēdējo reizi noraustījās pirms mazāk nekā minūtes</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Pēdējo reizi noraustījās pirms %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>%1 min laikā nav raustījies</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Iestatījumi</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Raustīšanās reizes %1 min laikā</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%1 min laikā noraustījās %n reizi</numerusform>
+            <numerusform>%1 min laikā noraustījās %n reizes</numerusform>
+            <numerusform>%1 min laikā noraustījās %n reižu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Procesora rezerve</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nav</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>maza</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>liela</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Uztveršana pazuda %n reizi</numerusform>
+            <numerusform>Uztveršana pazuda %n reizes</numerusform>
+            <numerusform>Uztveršana pazuda %n reižu</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Ierakstā trūkst %n kadra</numerusform>
+            <numerusform>Ierakstā trūkst %n kadru</numerusform>
+            <numerusform>Ierakstā trūkst %n kadru</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Neizdevās. Restartējiet datoru un mēģiniet vēlreiz</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesors netiek līdzi. Izslēdziet priekšierakstu</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesors netiek līdzi. Izslēdziet filtru “Vājš signāls”</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesors netiek līdzi. Aizveriet citas programmas</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

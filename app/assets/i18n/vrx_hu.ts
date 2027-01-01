@@ -298,20 +298,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>A processzor nem bírja a terhelést. Kapcsolja ki a „Gyenge jel” szűrőt</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Beállítások</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>A processzor nem bírja a terhelést. Kapcsolja ki az előrögzítést</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>A processzor nem bírja a terhelést. Zárjon be más programokat</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -692,10 +680,6 @@
         <translation>Felvétel kódolója</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>A felvételből hiányzó képkockák</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Napló</translation>
     </message>
@@ -769,10 +753,135 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>Az USB megszakad. Próbáljon ki egy másik USB 3 portot, hub nélkül</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Gyenge vétel. Irányítsa az antennát a drónra, vagy repüljön közelebb</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>A képernyő nem bírja a terhelést. Zárjon be más programokat</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Az ok ismeretlen. Mentse a naplót, segíthet megtalálni</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>Az USB megszakadt</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>A processzor nem bírta a terhelést</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Gyenge vétel</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>A képernyő nem bírta a terhelést</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Ismeretlen ok</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>A kép folyamatossága</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>A kép akadozik</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Most nincs kép</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>A kép most folyamatos</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>A kép folyamatos</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Utoljára kevesebb mint egy perce akadt meg</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Utoljára %1 perce akadt meg</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>%1 perc alatt nem akadt meg</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Beállítások</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Akadások %1 perc alatt</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%1 perc alatt %n alkalommal akadt meg</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>A processzor tartaléka</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nincs</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>kicsi</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>nagy</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>A vétel %n alkalommal szakadt meg</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>A felvételből %n képkocka hiányzik</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nem sikerült. Indítsa újra a számítógépet, és próbálja meg ismét</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>A processzor nem bírja a terhelést. Kapcsolja ki az előrögzítést</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>A processzor nem bírja a terhelést. Kapcsolja ki a „Gyenge jel” szűrőt</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>A processzor nem bírja a terhelést. Zárjon be más programokat</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

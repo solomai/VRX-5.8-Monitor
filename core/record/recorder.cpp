@@ -114,7 +114,6 @@ void Recorder::clear() {
 }
 
 void Recorder::start(const std::string &label) {
-    char text[160];
     {
         std::lock_guard lock(mutex_);
         if (recording()) return;
@@ -132,11 +131,9 @@ void Recorder::start(const std::string &label) {
         if (take.next == end()) cut_++;  // the encoder may have been in the middle of a second
         lost_ = 0;
         disk_asked_ = true;
-        std::snprintf(text, sizeof text, "record: started, %u kb/s, %s, %.1f s pre-recorded", kbps_, encoder_name(found_.value_or(VRX_ENCODER_NONE)),
-                      static_cast<double>(take.lead_s));
+        log::add("record: started, %u kb/s, %s, %.1f s pre-recorded", kbps_, encoder_name(found_.value_or(VRX_ENCODER_NONE)), take.lead_s);
         takes_.push_back(std::move(take));
     }
-    log::line(text);
     encode_wake_.notify_one();
     write_wake_.notify_one();
 }
@@ -265,9 +262,13 @@ bool Recorder::open(const Encoder::Job &job, std::unique_ptr<Encoder> &encoder) 
     return encoder != nullptr;
 }
 
-void Recorder::add(std::vector<Packet> &packets, uint32_t cut) {
+void Recorder::add(std::vector<Packet> &packets, uint32_t cut, Clock::duration took) {
     {
         std::lock_guard lock(mutex_);
+        if (recording() && took > Clock::duration::zero()) {
+            Take &now = takes_.back();
+            now.encoded++, now.encoding += took, now.slowest = std::max(now.slowest, took);
+        }
         if (cut == cut_)
             for (Packet &p : packets) ring_.push_back(std::make_shared<const Packet>(std::move(p)));
         trim();
@@ -354,6 +355,7 @@ void Recorder::encode() {
             }
             job = wanted;
         }
+        const Time began = Clock::now();
         if (!encoder->push(*frame, colour, time, cut != now_cut, packets)) {  // the driver restarted or does not give another session
             packets.clear(), encoder.reset();
             const std::vector<vrx_encoder> all = parts_.encoders();
@@ -372,7 +374,7 @@ void Recorder::encode() {
             failures = 0;
         }
         cut = now_cut;
-        add(packets, cut);
+        add(packets, cut, Clock::now() - began);
     }
 }
 
@@ -422,6 +424,7 @@ void Recorder::write() {
         out.leave();
         Told told{.type = VRX_EVENT_VIDEO_SAVED, .reason = take.reason, .path = out.path};
         told.bytes = out.bytes, told.files = out.files, told.lost = take.lost;
+        if (take.encoded) told.encoding_ms = vrx::milliseconds(take.encoding) / static_cast<double>(take.encoded), told.slowest_ms = vrx::milliseconds(take.slowest);
         if (out.stream) {
             told.width = out.stream->width, told.height = out.stream->height;
             told.seconds = static_cast<double>(out.last - out.begin + ticks(period(out.stream->pal))) / kTicks;
@@ -503,7 +506,7 @@ void Recorder::save(const Shot &shot) {
         platform::File file = platform::File::create(new_path(shot.path, shot.label, std::time(nullptr), ".png"));
         path = file.path();
         good = file && file.write(png.data(), png.size());
-        if (!good) log::add("shot: cannot write: %s", platform::error_text(errno).c_str());
+        if (!good) log::add("shot: cannot write: %s", log::Error{errno});
         const bool created = static_cast<bool>(file);
         if (!(file.close() && good)) {
             good = false;

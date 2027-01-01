@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesor nestíhá. Vypněte filtr „Slabý signál“</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Nastavení</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesor nestíhá. Vypněte přednahrávání</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesor nestíhá. Zavřete jiné programy</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Kodér nahrávání</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Snímky, které v nahrávce chybí</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Protokol</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB vypadává. Zkuste jiný port USB 3 bez rozbočovače</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Slabý příjem. Nasměrujte anténu na dron nebo přileťte blíž</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Obrazovka nestíhá. Zavřete jiné programy</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Příčina není známa. Uložte protokol, může ji pomoci najít</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB vypadávalo</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesor nestíhal</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Slabý příjem</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Obrazovka nestíhala</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Neznámá příčina</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Plynulost obrazu</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Obraz se seká</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Právě teď není žádný obraz</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Teď je obraz plynulý</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Obraz je plynulý</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Naposledy se zasekl před méně než minutou</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Naposledy se zasekl před %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Bez zaseknutí za %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Zaseknutí za %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Zasekl se %nkrát za %1 min</numerusform>
+            <numerusform>Zasekl se %nkrát za %1 min</numerusform>
+            <numerusform>Zasekl se %nkrát za %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Rezerva procesoru</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>žádná</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>malá</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>velká</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Příjem vypadl %nkrát</numerusform>
+            <numerusform>Příjem vypadl %nkrát</numerusform>
+            <numerusform>Příjem vypadl %nkrát</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>V nahrávce chybí %n snímek</numerusform>
+            <numerusform>V nahrávce chybí %n snímky</numerusform>
+            <numerusform>V nahrávce chybí %n snímků</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nepodařilo se to. Restartujte počítač a zkuste to znovu</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesor nestíhá. Vypněte přednahrávání</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor nestíhá. Vypněte filtr „Slabý signál“</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesor nestíhá. Zavřete jiné programy</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

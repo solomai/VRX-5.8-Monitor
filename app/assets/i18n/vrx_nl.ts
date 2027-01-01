@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>De processor kan het niet bijhouden. Zet het filter “Zwak signaal” uit</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Instellingen</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>De processor kan het niet bijhouden. Zet de vooropname uit</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>De processor kan het niet bijhouden. Sluit andere programma’s</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Encoder voor opname</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Beelden die in de opname ontbreken</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Logboek</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB valt weg. Probeer een andere USB 3-poort zonder hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Zwakke ontvangst. Richt de antenne op de drone of vlieg dichterbij</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Het scherm kan het niet bijhouden. Sluit andere programma’s</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>De oorzaak is onbekend. Sla het logboek op, dat kan helpen om die te vinden</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB viel weg</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>De processor kon het niet bijhouden</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Zwakke ontvangst</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Het scherm kon het niet bijhouden</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Onbekende oorzaak</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Vloeiendheid van het beeld</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Het beeld hapert</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Nu geen beeld</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Het beeld is nu vloeiend</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Het beeld loopt vloeiend</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>De laatste hapering was minder dan een minuut geleden</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>De laatste hapering was %1 min geleden</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Geen haperingen in %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Instellingen</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Haperingen in %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n keer gehaperd in %1 min</numerusform>
+            <numerusform>%n keer gehaperd in %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Processorreserve</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>geen</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>klein</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>groot</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>De ontvangst viel %n keer weg</numerusform>
+            <numerusform>De ontvangst viel %n keer weg</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>In de opname ontbreekt %n beeld</numerusform>
+            <numerusform>In de opname ontbreken %n beelden</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Het is niet gelukt. Start de pc opnieuw op en probeer het nog eens</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>De processor kan het niet bijhouden. Zet de vooropname uit</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>De processor kan het niet bijhouden. Zet het filter “Zwak signaal” uit</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>De processor kan het niet bijhouden. Sluit andere programma’s</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

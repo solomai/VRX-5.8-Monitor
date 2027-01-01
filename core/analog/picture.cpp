@@ -277,6 +277,7 @@ void Picture::row(int number, Yuv &line, float noise, float colour_noise, bool i
     const auto at = static_cast<size_t>(number);
     const bool follows = last_ >= 0 && number == last_ + 2;
     if (options_.noise_filter && options_.comb && noise > 0.7f) {
+        const Timed timed(probe_, kNoisePart);
         smooth(line, follows ? &rows_[at - 2] : nullptr, rows_[at].filled ? &rows_[at] : nullptr, noise, colour_noise);
         noise *= 0.45f;  // so much is left where nothing moves
     }
@@ -308,7 +309,10 @@ void Picture::restore(int above, int below, const Moved &moved, float noise) {
     Row &lost = rows_[static_cast<size_t>(middle)];
     Line line;
     if (lost.filled) lost.moved = moved;
-    between(rows_[static_cast<size_t>(above)].now, lost.now, rows_[static_cast<size_t>(below)].now, lost.moved, noise, line);
+    {
+        const Timed timed(probe_, kLinesPart);
+        between(rows_[static_cast<size_t>(above)].now, lost.now, rows_[static_cast<size_t>(below)].now, lost.moved, noise, line);
+    }
     lost.now = line;
     lost.filled = true;
     restore(above, middle, moved, noise), restore(middle, below, moved, noise);
@@ -326,11 +330,16 @@ void Picture::draw(int number, bool follows, float noise, bool interlaced) {
         for (size_t k = 0; k < kWidth; k += kWhole)
             store(&moved.by[k], most(load<S>(&still.moved.by[k]), most(load<S>(&above.moved.by[k]), load<S>(&here.moved.by[k]))));
         Line middle;
-        between(above.now, still.now, here.now, moved, noise, middle);
+        {
+            const Timed timed(probe_, kLinesPart);
+            between(above.now, still.now, here.now, moved, noise, middle);
+        }
+        const Timed timed(probe_, kOutputPart);
         convert(middle, out_.data());
         convert(here.now, out_.data() + stride);
         sink_(out_.data(), number - 1, number + 1);
     } else {
+        const Timed timed(probe_, kOutputPart);
         convert(here.now, out_.data());
         const bool twice = !interlaced && number + 1 < standard_->height;
         if (twice) std::copy_n(out_.data(), stride, out_.data() + stride);

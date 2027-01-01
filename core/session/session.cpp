@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "log/log.h"
+#include "platform/device.h"
 #include "platform/threads.h"
 #include "source/adapter_source.h"
 #include "source/file_source.h"
@@ -45,8 +46,9 @@ void note_file(const Recorder::Told &told) {
     if (shot && file.empty()) return log::line("shot: not saved");
     if (shot) return log::add("shot: %s, %ux%u, %.1f MB", file.c_str(), told.width, told.height, mb);
     if (file.empty()) return log::add("record: nothing saved, %s", why(told.reason));
-    log::add("record: %s, %.1f s, %.1f MB, %ux%u%s, missed frames %llu, %s", file.c_str(), told.seconds, mb, told.width, told.height,
-             told.files > 1 ? (", the last of " + std::to_string(told.files) + " files").c_str() : "", static_cast<unsigned long long>(told.lost), why(told.reason));
+    const std::string more = told.files > 1 ? ", the last of " + std::to_string(told.files) + " files" : "";
+    log::add("record: %s, %.1f s, %.1f MB, %ux%u%s, missed frames %llu, encoding %.1f / %.1f ms a frame, %s", file.c_str(), told.seconds, mb, told.width, told.height,
+             more.c_str(), static_cast<unsigned long long>(told.lost), told.encoding_ms, told.slowest_ms, why(told.reason));
 }
 }  // namespace
 
@@ -72,7 +74,8 @@ Session::Session(Hardware hardware)
               scanned_ = true;
           }
           wake_.notify_one();
-      }) {
+      }), journal_(pipeline_.metrics(), delay_, log::time_of_day) {
+    told_files_ = log::files();
     thread_ = std::thread([this] { control(); });
 }
 
@@ -113,7 +116,7 @@ std::optional<vrx_event> Session::next_event() {
 vrx_rows_result Session::read_rows(uint64_t &seen, uint8_t *dst, uint32_t stride, vrx_rows &rows) {
     thread_local std::vector<Time> captured;
     const vrx_rows_result result = feed_.read(seen, dst, stride, rows, &captured);
-    if (result == VRX_ROWS_NEW) delay_.taken(captured);
+    if (result == VRX_ROWS_NEW) delay_.taken(captured, pipeline_.metrics().taken());
     return result;
 }
 
@@ -125,8 +128,8 @@ void Session::control() {
         {
             std::unique_lock lock(mutex_);
             const auto ready = [this] { return stop_ || !commands_.empty() || gain_asked_ || scanned_; };
-            if (source_ || !writer_prefix_.empty() || settings_.waiting() || overlooked_) wake_.wait_for(lock, kTick, ready);
-            else wake_.wait(lock, ready);
+            if (source_ || !writer_prefix_.empty() || processing_.waiting() || settings_.waiting() || overlooked_) wake_.wait_for(lock, kTick, ready);
+            else log::tick(true), wake_.wait(lock, ready);
             if (stop_) break;
             scanned_ = false;
             gain.swap(gain_asked_);
@@ -141,7 +144,7 @@ void Session::control() {
         if (command) changed();
     }
     close();
-    if (const std::string now = settings_.tell({}, true); !now.empty()) log::line("settings: " + now);
+    note_settings(true);
     log::finish();
 }
 
@@ -151,10 +154,15 @@ void Session::execute(const Command &c) {
         close();  // a new source starts with viewing, even if the previous one was scanning
         if (c.source == VRX_SOURCE_ADAPTER || c.source == VRX_SOURCE_AIR) {
             radio_ = c.radio, radio_on_ = true;
-            note_radio();
-            rule([&](Rules &r) { return r.open(c.radio.freq_hz > 0 ? 0 : c.channel); });
-            if (c.radio.freq_hz > 0) go(c.radio.freq_hz);
+            note_radio(false);
+            const bool exact = c.radio.freq_hz > 0;
+            const int channel = exact ? at(c.radio.freq_hz) : c.channel;
+            rule([&](Rules &r) {
+                const Rules::Do todo = r.open(exact ? 0 : channel);
+                return exact ? r.pick(channel) : todo;
+            });
         }
+        note_settings(true);  // before the source: if it brings the program down, the log already has them
 #ifdef VRX_DEV
         if (c.source == VRX_SOURCE_SIM || c.source == VRX_SOURCE_AIR) {
             auto sim = c.source == VRX_SOURCE_AIR ? std::make_unique<SimSource>(c.sim, wanted()) : std::make_unique<SimSource>(c.sim);
@@ -168,7 +176,7 @@ void Session::execute(const Command &c) {
             const std::u8string path(c.path.begin(), c.path.end());
             open(std::make_unique<FileSource>(path, FileSource::Options{.loop = c.loop}), c.source);
         } else if (c.source == VRX_SOURCE_ADAPTER && hardware_.radio) {
-            rate_.reset(), moves_ = 0;
+            fast_again("source opened"), moves_ = 0;
             std::unique_ptr<Radio> radio;
             try {
                 radio = hardware_.radio();
@@ -200,9 +208,11 @@ void Session::execute(const Command &c) {
         break;
     case VRX_COMMAND_RADIO:
         if (c.radio.rate != radio_.rate) rate_.reset();
-        radio_ = c.radio;  // tune() right after the command
-        note_radio();
-        if (radio_on_ && c.radio.freq_hz > 0) go(c.radio.freq_hz);
+        note_radio(std::exchange(radio_, c.radio).manual_gain && c.radio.manual_gain);  // tune() right after the command
+        if (radio_on_ && c.radio.freq_hz > 0) {
+            const int channel = at(c.radio.freq_hz);
+            rule([&](Rules &r) { return r.pick(channel); });
+        }
         break;
     case VRX_COMMAND_USB_CHECK: {
         std::lock_guard lock(mutex_);
@@ -220,6 +230,7 @@ void Session::execute(const Command &c) {
         break;
     case VRX_COMMAND_INTERVAL:
         settings_.put("search every", std::to_string(c.interval_s) + " s", Clock::now());
+        note_settings(false);
         rule([&](Rules &r) { return r.every(std::chrono::seconds(c.interval_s)), Rules::Do{}; });
         break;
     case VRX_COMMAND_RECORD_IQ: record_iq(c.path); break;
@@ -227,18 +238,23 @@ void Session::execute(const Command &c) {
         const Time now = Clock::now();
         settings_.put("quality", std::to_string(c.recording.kbps) + " kb/s", now);
         settings_.put("pre-record", std::to_string(c.recording.before_s) + " s", now);
+        note_settings(false);
         recorder_.set(c.recording);
         break;
     }
     case VRX_COMMAND_ADAPTER:
         wanted_adapter_ = c.adapter;
         settings_.put("adapter", c.adapter.empty() ? "any" : "at " + c.adapter, Clock::now());
+        note_settings(false);
         if (adapter_) adapter_->choose(c.adapter);
         break;
-    case VRX_COMMAND_RECORD:
+    case VRX_COMMAND_RECORD: {
         if (source_) watch();  // the picture may have just appeared
+        const bool was = rules_.recording();
         rule([&](Rules &r) { return r.record(c.record, recorder_.status().ready); });
+        if (!was && rules_.recording()) log::line(summary());
         break;
+    }
     case VRX_COMMAND_SHOT: {
         if (source_) watch();
         std::lock_guard lock(mutex_);
@@ -253,6 +269,8 @@ void Session::rule(Event &&event) {
     std::lock_guard lock(mutex_);
     const int was = rules_.channel();
     const Rules::Do todo = event(rules_);
+    if (todo.scan) scan_began_ = Clock::now(), told_scan_ = false;
+    note_mode(rules_.why());
     if (rules_.channel() != was) weak_.reset();
     if (rules_.scan() != VRX_SCAN_NONE) check_.stop();
     if (todo.scan) {
@@ -274,12 +292,16 @@ std::string Session::label() const {
     return radio_on_ ? std::to_string(std::lround(elsewhere_hz_ / 1e6)) + "MHz" : "";
 }
 
-void Session::go(double freq_hz) {
-    int channel = -1;
-    for (int c = 0; c < static_cast<int>(scan::kChannels) && channel < 0; c++)
-        if (scan::channels_mhz(c) == freq_hz / 1e6) channel = c;
+int Session::at(double freq_hz) {
     elsewhere_hz_ = freq_hz;
-    rule([&](Rules &r) { return r.pick(channel); });
+    for (int c = 0; c < static_cast<int>(scan::kChannels); c++)
+        if (scan::channels_mhz(c) == freq_hz / 1e6) return c;
+    return -1;
+}
+
+void Session::fast_again(const char *why) {
+    if (!rate_.fast()) log::add("pipeline: rate 20 -> 40 MS/s, %s", why);
+    rate_.reset();
 }
 
 void Session::watch() {
@@ -298,54 +320,99 @@ void Session::watch() {
             rule([&](Rules &r) { return r.pass({seen.videos, scanner_.strongest(r.channel()).value_or(-1), seen.loud}); });
         }
     }
+    if (adapter_ && status.moves != moves_) {  // another adapter or port, or it was pulled out for a while: USB is not to blame for the pause
+        std::lock_guard lock(journal_mutex_);
+        journal_.moved(now, nullptr);
+    }
+    keep_journal(p, running);
     std::lock_guard lock(mutex_);
     weak_.update(now, running && p.signal && rules_.scan() == VRX_SCAN_NONE, p.snr_db);
     usb_loss_.update(now, p.banks, p.banks_lost);
     cpu_loss_.update(now, p.banks, p.demod_lost + p.decode_lost);
     if (!adapter_) return;
     // That was another port. Loss counters without banks stand still, so the old "falls behind" sign would cancel 40 MS/s at once
-    if (std::exchange(moves_, status.moves) != status.moves) rate_.reset(), check_.reset(), usb_loss_.reset(), cpu_loss_.reset();
+    if (std::exchange(moves_, status.moves) != status.moves) fast_again("another port"), check_.reset(), usb_loss_.reset(), cpu_loss_.reset();
     const UsbCount count{p.banks, p.banks_lost, status.restarts};
     const bool checking = check_.running();
     check_.update(now, running && p.sample_rate == 40e6, count);
-    if (checking && (check_.result() == VRX_USB_GOOD || check_.result() == VRX_USB_FAIR)) rate_.reset();  // the port holds 40 MS/s
+    if (checking && (check_.result() == VRX_USB_GOOD || check_.result() == VRX_USB_FAIR)) fast_again("the port passed the check");
     if (radio_.rate != VRX_RATE_AUTO || check_.running()) return;
+    const bool fast = rate_.fast();
     rate_.update(now, running, count);
     if (cpu_loss_.losing() > 0) rate_.slow();
+    if (fast && !rate_.fast()) log::add("pipeline: rate 40 -> 20 MS/s, %s", rate_.why());
 }
 
 void Session::note_picture(const vrx_picture &p) {
     const Time now = Clock::now();
     static constexpr const char *kReceivers[] = {"A", "B", "both"};
-    settings_.put("receivers", std::string(kReceivers[std::min<uint32_t>(p.antenna, VRX_ANTENNA_COMBINED)]), now);
-    settings_.toggle("comb", p.comb != 0, now);
-    settings_.toggle("smooth lines", p.smooth_lines != 0, now);
-    settings_.toggle("noise filter", p.noise_filter != 0, now);
-    settings_.toggle("sparkles", p.sparkles != 0, now);
-    settings_.toggle("weak signal", p.weak_signal != 0, now);
-    settings_.toggle("hold torn", p.hold_torn != 0, now);
-    settings_.toggle("auto levels", p.auto_levels != 0, now);
-    settings_.toggle("whole fields", p.whole_fields != 0, now);
-    settings_.put("shape", std::string(p.wide ? "16:9" : "4:3"), now);
-    settings_.put("brightness", number("%.2f", static_cast<double>(p.brightness)), now);
-    settings_.put("contrast", number("%.2f", static_cast<double>(p.contrast)), now);
-    settings_.put("saturation", number("%.2f", static_cast<double>(p.saturation)), now);
+    static constexpr const char *kFilters = "filters", *kEnhancements = "enhancements";  // as in the app
+    processing_.put("receivers", std::string(kReceivers[std::min<uint32_t>(p.antenna, VRX_ANTENNA_COMBINED)]), now);
+    processing_.toggle("comb", p.comb != 0, now, kFilters);
+    processing_.toggle("noise filter", p.noise_filter != 0 && p.comb != 0, now, kFilters);  // it does nothing without comb
+    processing_.toggle("sparkles", p.sparkles != 0, now, kFilters);
+    processing_.toggle("weak signal", p.weak_signal != 0, now, kFilters);
+    processing_.toggle("hold torn", p.hold_torn != 0, now, kFilters);
+    processing_.toggle("smooth lines", p.smooth_lines != 0, now, kEnhancements);
+    processing_.toggle("whole fields", p.whole_fields != 0, now, kEnhancements);
+    processing_.toggle("auto levels", p.auto_levels != 0, now, kEnhancements);
+    processing_.put("shape", std::string(p.wide ? "16:9" : "4:3"), now);
+    processing_.slide("brightness", number("%.2f", static_cast<double>(p.brightness)), now);
+    processing_.slide("contrast", number("%.2f", static_cast<double>(p.contrast)), now);
+    processing_.slide("saturation", number("%.2f", static_cast<double>(p.saturation)), now);
+    weak_chosen_ = p.weak_signal != 0;
+    note_settings(false);
 }
 
-void Session::note_radio() {
+void Session::note_radio(bool slides) {
     const Time now = Clock::now();
-    settings_.put("rate", std::string(radio_.rate == VRX_RATE_40 ? "40 MS/s" : radio_.rate == VRX_RATE_20 ? "20 MS/s" : "auto"), now);
-    settings_.put("gain", radio_.manual_gain ? number("%.0f dB", static_cast<double>(radio_.gain_db)) : "auto", now);
+    processing_.put("rate", std::string(radio_.rate == VRX_RATE_40 ? "40 MS/s" : radio_.rate == VRX_RATE_20 ? "20 MS/s" : "auto"), now);
+    const std::string gain = radio_.manual_gain ? number("%.0f dB", static_cast<double>(radio_.gain_db)) : "auto";
+    if (slides) processing_.slide("gain", gain, now);
+    else processing_.put("gain", gain, now);
+    note_settings(false);
 }
 
-// Signals appearing and disappearing in the log. The level is for reference only: it changes every pass
+void Session::note_settings(bool at_once) {
+    const Time now = Clock::now();
+    if (const std::string fresh = processing_.tell(now, at_once); !fresh.empty()) {
+        log::line("pipeline: " + fresh);
+        std::lock_guard lock(journal_mutex_);
+        journal_.settings_changed();
+    }
+    if (const std::string fresh = settings_.tell(now, at_once); !fresh.empty()) log::line("settings: " + fresh);
+    std::string all = processing_.all();
+    if (const std::string rest = settings_.all(); !rest.empty()) all += (all.empty() ? "" : ", ") + rest;
+    std::lock_guard lock(mutex_);
+    chosen_ = std::move(all);
+}
+
+void Session::note_mode(const char *why) {
+    std::string now = "closed";
+    if (radio_on_) {
+        now = rules_.scan() == VRX_SCAN_MAP ? "map" : rules_.scan() == VRX_SCAN_SEARCH ? "searching"
+              : rules_.channel() >= 0 ? "viewing " + label() : number("viewing %.0f MHz", elsewhere_hz_ / 1e6);
+        if (rules_.searching()) now += " (auto search)";
+    } else if (kind_ != VRX_SOURCE_NONE) {
+        now = kind_ == VRX_SOURCE_FILE ? "viewing a file" : "viewing the simulator";
+    }
+    if (now == mode_) return;
+    // Auto search looks around every half a minute, and usually nothing changes. Such a scan is counted in the metrics (note_signal),
+    // while the log hears about one that takes long. One that ends on another channel is a single change, from channel to channel
+    if (rules_.routine() && Clock::now() - scan_began_ < kLongScan) return;
+    told_scan_ |= rules_.scan() != VRX_SCAN_NONE;  // until note_signal() has seen its end
+    log::add("mode: %s -> %s, %s", mode_.c_str(), now.c_str(), why);
+    mode_ = now;
+}
+
+// Transmitters appearing and disappearing in the log. The level is for reference only: it changes every pass. Wi-Fi networks are not
+// here: on the edge of hearing they come and go all the time, and how many there are is in the line about the scan
 void Session::note_air() {
     std::set<std::string> now;
     for (const scan::SignalView &s : scanner_.signals()) {
+        if (s.kind == VRX_CHANNEL_WIFI) continue;
         char name[64];
-        const double low = s.mhz - static_cast<double>(s.half_mhz), high = s.mhz + static_cast<double>(s.half_mhz);
-        if (s.kind == VRX_CHANNEL_WIFI) std::snprintf(name, sizeof name, "Wi-Fi %.0f-%.0f MHz", low, high);
-        else std::snprintf(name, sizeof name, "%s on %s", s.kind == VRX_CHANNEL_VIDEO ? "video" : "digital", s.channel >= 0 ? scan::channels()[static_cast<size_t>(s.channel)].name().c_str() : "?");
+        std::snprintf(name, sizeof name, "%s on %s", s.kind == VRX_CHANNEL_VIDEO ? "video" : "digital", s.channel >= 0 ? scan::channels()[static_cast<size_t>(s.channel)].name().c_str() : "?");
         if (now.insert(name).second && !on_air_.contains(name)) log::add("scan: pass %u: + %s, %.1f MHz, %.0f dB", passes_, name, s.mhz, static_cast<double>(s.level_db));
     }
     for (const std::string &name : on_air_)
@@ -370,6 +437,13 @@ void Session::tune() {
     const RadioSettings now = wanted();
     recorder_.place(now.freq_hz);
     source_->tune(now);
+    // The picture stops here, but not because something falls behind
+    const char *const moved = !tuned_ ? nullptr : now.steps.empty() != tuned_->steps.empty() ? (now.steps.empty() ? "the scan" : "the scan began")
+                              : now.freq_hz != tuned_->freq_hz ? "the channel changed" : now.fast != tuned_->fast ? "the rate changed" : nullptr;
+    tuned_ = now;
+    if (!moved) return;
+    std::lock_guard lock(journal_mutex_);
+    journal_.moved(Clock::now(), moved);
 }
 
 void Session::record_iq(const std::string &prefix) {
@@ -408,6 +482,11 @@ void Session::open(std::unique_ptr<BankSource> source, vrx_source kind) {
         std::lock_guard lock(mutex_);
         source_ = shared;
         kind_ = kind;
+        note_mode("source opened");
+    }
+    {
+        std::lock_guard lock(journal_mutex_);
+        journal_.opened({pipeline_.demod_lost(), pipeline_.decode_lost()}), journal_.moved(Clock::now(), "the source opened");
     }
     // Stream numbers of different sources must not coincide: the decoder sees a break by a change of number
     const uint32_t first_run = ++opened_ << 16;
@@ -438,9 +517,15 @@ void Session::close() {
         check_.stop();
         rules_.close();
         weak_.reset(), usb_loss_.reset(), cpu_loss_.reset();
+        radio_on_ = false;
+        note_mode("source closed");
     }
-    radio_on_ = false;
-    if (old) old->stop();  // without mutex_: the last banks are still going into the pipeline
+    if (old) {
+        old->stop();  // without mutex_: the last banks are still going into the pipeline
+        std::lock_guard lock(journal_mutex_);
+        for (const std::string &one : journal_.closed(Clock::now(), {pipeline_.demod_lost(), pipeline_.decode_lost()})) log::line(one);
+    }
+    tuned_.reset();
     recorder_.clear();
     record_iq({});
     last_info_.reset();
@@ -452,50 +537,127 @@ std::vector<AdapterSource::Listed> Session::adapters() const {
 }
 
 std::string Session::facts() const {
+    std::string text;
+    {
+        std::lock_guard lock(journal_mutex_);
+        for (const std::string &one : journal_.report(Clock::now())) text += one + "\n";
+    }
+    if (const std::string device = platform::device(); !device.empty()) text += "device: " + device + "\n";
+    return text + summary();
+}
+
+vrx_smoothness Session::smoothness() const {
+    std::lock_guard lock(journal_mutex_);
+    return journal_.smoothness(Clock::now());
+}
+
+void Session::keep_journal(const PipelineStats &p, bool running) {
+    Journal::Seen seen{.sample_rate = p.sample_rate, .centre_hz = p.centre_hz, .snr_db = p.snr_db, .gain_db = p.gain_db,
+                       .demod_lost = pipeline_.demod_lost(), .decode_lost = pipeline_.decode_lost(), .view_changed = view_changed_};
+    {
+        std::lock_guard lock(mutex_);
+        seen.viewing = running && rules_.scan() == VRX_SCAN_NONE, seen.signal = seen.viewing && p.signal;
+        seen.usb_losing = usb_loss_.losing(), seen.cpu_losing = cpu_loss_.losing();
+        seen.relieved = p.weak_rests || (radio_.rate == VRX_RATE_AUTO && rate_.processor());
+    }
+    seen.restarts = source_->status().restarts;
+    const Time now = Clock::now();
+    if (now >= device_at_) device_at_ = now + std::chrono::minutes(1), note_device();
+    Journal::Lines lines;
+    {
+        std::lock_guard lock(journal_mutex_);
+        lines = journal_.look(now, seen);
+    }
+    const bool numbers = std::any_of(lines.begin(), lines.end(), [](const std::string &one) { return one.starts_with("perf: "); });
+    for (const std::string &one : lines) log::line(one);
+    // All settings: from time to time, and in every file, since the older one will be gone
+    if (!numbers || (now - told_state_ < kState && log::files() == told_files_)) return;
+    told_state_ = now, told_files_ = log::files();
+    log::line(summary());
+    if (!told_device_.empty()) log::line("device: " + told_device_);
+}
+
+void Session::note_device() {
+    std::string now = platform::device();
+    if (now == told_device_) return;
+    told_device_ = std::move(now);
+    if (!told_device_.empty()) log::line("device: " + told_device_);
+}
+
+std::string Session::summary() const {
     const vrx_state s = state();
-    char text[600];
-    std::snprintf(text, sizeof text,
-                  "stream: %.0f MS/s, %.1f MHz, banks %llu, lost: usb %llu, demod %llu, decode %llu, restarts %u; "
-                  "reception: SNR %.1f dB, sync %.1f, gain %.0f dB, %.1f fields/s; age %.1f / %.1f ms, delay %.1f / %.1f ms, adapters %u",
-                  s.sample_rate / 1e6, s.centre_hz / 1e6, static_cast<unsigned long long>(s.banks), static_cast<unsigned long long>(s.banks_lost),
-                  static_cast<unsigned long long>(s.demod_lost), static_cast<unsigned long long>(s.decode_lost), s.restarts, s.snr_db, s.sync_snr, s.gain_db,
-                  s.field_rate, s.age_ms, s.age_max_ms, s.delay_ms, s.delay_p99_ms, s.adapters);
+    const bool rests = pipeline_.stats().weak_rests;
+    std::string text;
+    {
+        std::lock_guard lock(mutex_);
+        text = "state: " + mode_ + ", recording " + (rules_.recording() ? "on" : "off");
+        if (s.sample_rate > 0 && kind_ != VRX_SOURCE_NONE) text += number(", stream %.0f MS/s", s.sample_rate / 1e6);
+        if (!chosen_.empty()) text += ", " + chosen_;
+        if (rests && kind_ != VRX_SOURCE_NONE) text += ", weak signal paused";
+    }
+    if (s.encoder != VRX_ENCODER_NONE) text += std::string(", encoder ") + encoder_name(static_cast<vrx_encoder>(s.encoder));
+    if (s.disk_left_s >= 0) text += number(", disk free %.1f GB", static_cast<double>(s.disk_free) / 1e9);
     return text;
 }
 
 void Session::note() {
     constexpr std::chrono::milliseconds kLook{200};
     const Time now = Clock::now();
+    log::tick();
     overlooked_ = now - looked_ < kLook;
     if (overlooked_) return;
     looked_ = now;
-    log::tick();
-    if (const std::string fresh = settings_.tell(now); !fresh.empty()) log::line("settings: " + fresh);
+    if (processing_.waiting() || settings_.waiting()) note_settings(false);
     const vrx_state s = state(), was = std::exchange(noted_, s);
-    if (s.source != was.source) {
-#ifdef VRX_DEV
-        static constexpr const char *kSources[] = {"none", "simulator", "file", "adapter", "air simulator"};
-#else
-        static constexpr const char *kSources[] = {"none", "", "file", "adapter", ""};
-#endif
-        log::add("source: %s", kSources[s.source]);
-    }
-    if (s.channel != was.channel && s.source) log::add("channel: %s", s.channel >= 0 ? scan::channels()[static_cast<size_t>(s.channel)].name().c_str() : "none");
-    if (s.scanning != was.scanning) {
-        if (s.scanning) log::add("scan: %s", s.scanning == VRX_SCAN_MAP ? "map" : "search");
-        else log::add("scan: off, %u passes, transmitters %d, Wi-Fi networks %d", s.scan_passes, scanner_.progress().videos, scanner_.progress().networks);
-    }
-    if (s.search != was.search) log::add("auto search: %s", s.search ? "on" : "off");
-    if (s.signal != was.signal || (s.signal && s.standard != was.standard))
-        log::add("signal: %s", !s.signal ? "lost" : s.standard == VRX_STANDARD_PAL ? "PAL" : "NTSC");
-    if (s.sample_rate != was.sample_rate && s.sample_rate > 0) log::add("stream: %.0f MS/s", s.sample_rate / 1e6);
+    note_signal(s, was, now);
     if (s.weak != was.weak && s.weak) log::add("weak reception: %.1f dB", s.snr_db);
-    else if (s.weak != was.weak) log::add("weak reception: over%s", s.signal ? number(", %.1f dB", static_cast<double>(s.snr_db)).c_str() : "");
-    if ((s.usb_losing > 0) != (was.usb_losing > 0)) log::add("usb losses: %.1f %%", 100 * s.usb_losing);
-    if ((s.cpu_losing > 0) != (was.cpu_losing > 0)) log::add("processor losses: %.1f %%", 100 * s.cpu_losing);
-    if (s.usb != was.usb && s.usb > VRX_USB_CHECKING) log::add("usb check: %s, lost %.2f %%", s.usb == VRX_USB_GOOD ? "good" : s.usb == VRX_USB_FAIR ? "fair" : "poor", 100 * s.usb_loss);
+    else if (s.weak != was.weak && s.signal) log::add("weak reception: over, %.1f dB", s.snr_db);
+    else if (s.weak != was.weak) log::add("weak reception: over");
+    if (const bool rests = pipeline_.stats().weak_rests; rests != std::exchange(told_rest_, rests)) {
+        if (rests) log::line("pipeline: weak signal paused, the processor falls behind");
+        else if (weak_chosen_) log::line("pipeline: weak signal resumed");  // otherwise it was turned off
+    }
+    if (s.usb != was.usb && s.usb == VRX_USB_CHECKING) log::line("usb check: started");
+    else if (s.usb == VRX_USB_UNKNOWN && was.usb == VRX_USB_CHECKING) log::line("usb check: cancelled");
+    else if (s.usb != was.usb && s.usb != VRX_USB_UNKNOWN) log::add("usb check: %s, lost %.2f %%", s.usb == VRX_USB_GOOD ? "good" : s.usb == VRX_USB_FAIR ? "fair" : "poor", 100 * s.usb_loss);
     if (s.encoder != was.encoder) log::add("encoder: %s", encoder_name(static_cast<vrx_encoder>(s.encoder)));
-    if (facts_.due(now, s.signal && !s.scanning)) log::line(facts());
+}
+
+void Session::note_signal(const vrx_state &s, const vrx_state &was, Time now) {
+    const bool elsewhere = !s.source || s.channel != was.channel;
+    if (was.scanning && !s.scanning) {
+        if (told_scan_ || (elsewhere && s.source && s.scan_passes)) {
+            const scan::Scanner::Progress seen = scanner_.progress();
+            log::add("scan: %u %s, transmitters %d, Wi-Fi networks %d", s.scan_passes, s.scan_passes == 1 ? "pass" : "passes", seen.videos, seen.networks);
+        }
+        if (!told_scan_) returns_from_ = now;
+    }
+    if (s.scanning || elsewhere) returns_from_.reset();
+    // The viewing is interrupted, the signal is not lost
+    if (!s.source || told_scan_ || (was.scanning && elsewhere)) told_signal_ = false;
+    if (s.scanning || !s.source) return;
+    told_scan_ = false;
+    const bool there = s.signal && s.standard != VRX_STANDARD_UNKNOWN;
+    const Time turned = pipeline_.stats().turned;
+    std::string more;
+    if (returns_from_) {
+        constexpr std::chrono::seconds kSoon{1};  // the decoder needs a few fields
+        if (!there && now - *returns_from_ < kSoon) return;
+        returns_from_.reset();
+        if (!there) more = ", not back after the scan";
+        std::lock_guard lock(journal_mutex_);
+        if (there) journal_.scanned(turned - scan_began_);
+    }
+    const bool before = std::exchange(told_signal_, there);
+    const bool other = there && std::exchange(told_standard_, s.standard) != s.standard;
+    if (there == before && !other) return;
+    if (!there) {
+        told_lost_ = turned;
+    } else if (!before) {
+        std::lock_guard lock(journal_mutex_);
+        more = journal_.waited(turned, std::exchange(told_lost_, {}));
+    }
+    log::add("signal: %s%s", !there ? "lost" : s.standard == VRX_STANDARD_PAL ? "PAL" : "NTSC", more.c_str());
 }
 
 vrx_state Session::state() const {

@@ -21,4 +21,5 @@ class QQuickWindow;
 // sim:a=b      changes the simulator: pal, muted, snr, busy (the CPU cannot keep up)
 // state:name   shows the state of an adapter that is not here now: names in CoreBridge::link
 // adapters:n   shows n adapters until the next list refresh
+// smooth:a=b/c=d  shows such numbers of CoreBridge::smoothness, a list is 3,9,0,2,0
 void play(QQuickWindow *window, QStringList steps);

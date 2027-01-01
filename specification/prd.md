@@ -155,6 +155,7 @@ There are no other requirements; [further analysis](constraints.md#hdzero) will 
 | U7 | A new language is added as a dictionary file, without code changes. A string without a translation is shown in English | M |
 | U8 | Short messages and warnings look the same and appear in the same place in every window, also in full screen. They may cover the picture for up to 8 s; after that a warning stays only as a mark until its cause is gone | M |
 | U9 | The settings and the log show the app version; a build that is not a release also shows its commit | M |
+| U10 | When the picture stutters, the app finds out why: USB, the processor, reception or the screen. The settings say it in plain words, the log with the time and the numbers, the same on every device. Collecting this costs ≤ 0.5 % of a core | M |
 
 ## 5. Non-functional requirements
 

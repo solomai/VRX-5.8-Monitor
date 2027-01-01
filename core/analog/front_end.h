@@ -11,6 +11,7 @@
 
 #include "analog/carrier.h"
 #include "analog/coupling.h"
+#include "analog/probe.h"
 #include "vrx/core.h"
 
 namespace vrx::analog {
@@ -121,9 +122,11 @@ public:
     static constexpr size_t kPart = 256;  // video samples, 12.8 µs: the carrier level does not change in that time
     static constexpr size_t kPiece = 64;  // 3.2 µs: in such a piece it is seen that the carrier is not alone or not there
     // out: frequency in MHz relative to the transmitter, kVideoMhz samples per µs
-    void process(const uint64_t *words, size_t count, const Mode &mode, const Hints &hints, std::vector<float> &out);
+    void process(const uint64_t *words, size_t count, const Mode &mode, const Hints &hints, std::vector<float> &out, Probe *probe = nullptr);
     void cut();  // there is a gap before the next samples
     float snr_db() const { return snr_db_; }  // carrier to noise within the filter band
+    bool weak() const { return weak_; }       // the weak signal mode was at work in the last samples
+    uint32_t specks() const { return follower_.specks(); }  // removed from them
     // For every kPiece samples
     enum Carrier : uint8_t { kHere, kLow, kBroken };  // kLow: not visible in the noise. kBroken: a hole or interference as strong as the carrier
     const std::vector<uint8_t> &gone() const { return gone_; }

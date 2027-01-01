@@ -4,7 +4,7 @@ import QtQuick
 // One message in the middle and no more than one button
 Column {
     id: m
-    readonly property var texts: ({
+    function about(problem) { return ({
         starting: ["usb", qsTr("Starting the adapter"), qsTr("This takes a few seconds"), ""],
         noadapter: ["usb", qsTr("Connect the adapter"), Host.mobile ? qsTr("Plug the RTL8812BU/8822B adapter into the phone. The phone and the converter to USB-C must support USB 3")
                                                                     : qsTr("Plug the RTL8812BU/8822B adapter into a USB 3 port: it is blue or marked SS"), ""],
@@ -18,11 +18,18 @@ Column {
         nosignal: ["antenna", qsTr("No signal on %1").arg(Store.channel), qsTr("The picture will return by itself as soon as the signal does"), Core.search ? "" : qsTr("Auto search")],
         digital: ["radio-tower", qsTr("Digital video on %1").arg(Store.channel), qsTr("Only analog video is supported. Choose another channel"), ""],
         restart: ["refresh-cw", qsTr("Restarting"), qsTr("The picture will be back in a moment"), ""]
-    })
+    })[problem] || ["", "", "", ""] }
     // I3: consent must be deliberate if the network disappears after it
     readonly property string online: Access.network ? qsTr("This PC is connected to the network through this very adapter.") + " " : ""
     readonly property bool permission: Store.problem === "driver" || Store.problem === "access"
-    readonly property var now: texts[Store.problem] || ["", "", "", ""]
+    readonly property var now: about(Store.problem)
+    property string told              // the title that is already in the log
+    Connections { target: Store; function onProblemChanged() { Qt.callLater(m.tell) } }   // may change several times at once
+    function tell() {
+        const title = now[1]
+        if (title && title !== told) Store.got(() => about(Store.problem)[1])
+        told = title
+    }
     spacing: 8
     Glyph { anchors.horizontalCenter: parent.horizontalCenter; size: 32; icon: m.now[0]; color: Theme.accent }
     Item { width: 1; height: 4 }

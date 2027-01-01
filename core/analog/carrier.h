@@ -33,6 +33,7 @@ public:
     // active: the signal is really weak. repair: remove specks when active is off: a narrow band has almost none anyway.
     // z: a multiple of kStep samples. out: frequency, MHz
     void process(const Iq &z, const Known &known, bool active, bool repair, std::vector<float> &out);
+    uint32_t specks() const { return followed_ ? 0 : sparkles_.repaired(); }  // removed in the last call
 
 private:
     static constexpr size_t kStep = 4;      // samples: path step. The spectrum window is two steps

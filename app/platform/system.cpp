@@ -65,6 +65,22 @@ std::vector<int16_t> tone() {
 }  // namespace
 #endif
 
+QString power() {
+#if defined(_WIN32)
+    SYSTEM_POWER_STATUS now{};
+    if (!GetSystemPowerStatus(&now)) return {};
+    // The fourth byte is SystemStatusFlag, in older headers it has another name
+    if (reinterpret_cast<const BYTE *>(&now)[3] == 1) return QStringLiteral("power saving");
+    return now.ACLineStatus == 0 ? QStringLiteral("on battery") : QString();
+#elif defined(__ANDROID__)
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    const QJniObject manager = context.callObjectMethod("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", QJniObject::fromString("power").object<jstring>());
+    return manager.isValid() && manager.callMethod<jboolean>("isPowerSaveMode") ? QStringLiteral("power saving") : QString();
+#else
+    return {};
+#endif
+}
+
 #ifndef __ANDROID__
 void add_to_gallery(const QString &) {}
 void share_file(const QString &) {}

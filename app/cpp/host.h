@@ -9,6 +9,16 @@
 #include <QUrl>
 #include <QVariantList>
 
+// The dictionary of the window. The log is in English in any language, and the texts of the messages have to be there only
+// once: for the log they are asked for again, with the dictionary silent, and then qsTr() gives the text from the source
+class Words : public QTranslator {
+public:
+    bool silent = false;
+    QString translate(const char *context, const char *text, const char *comment, int n) const override {
+        return silent ? QString() : QTranslator::translate(context, text, comment, n);
+    }
+};
+
 struct HostOptions {
     QString language;     // dictionary code: en, uk, de
     QString settings;     // settings file
@@ -80,6 +90,8 @@ public:
     static QString systemLanguage();
     static QString dictionary(const QString &language) { return ":/i18n/vrx_" + language + ".qm"; }
 
+    Q_INVOKABLE void plain(bool on) { translator_.silent = on; }  // qsTr() gives English. Only for the length of one call: Store.english()
+
     // A letter by the key's position, not by the layout
     Q_INVOKABLE QString letter(quint32 scan_code) const;
     static quint32 scanCode(const QString &letter);
@@ -104,7 +116,7 @@ private:
     void load(const QString &language);
 
     QQmlEngine *engine_;
-    QTranslator translator_;
+    Words translator_;
     QRect start_;
     QString language_;
 };

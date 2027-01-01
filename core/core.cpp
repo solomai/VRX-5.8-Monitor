@@ -64,17 +64,21 @@ vrx_result vrx_create(const vrx_config *config, vrx_core **out) {
     if (folders && !(folders->create && folders->close && folders->remove && folders->free_bytes)) return VRX_BAD_ARGUMENT;
     try {
         if (folders) vrx::platform::use_folders(*folders);
-        if (ours.log_dir && vrx::log::open(ours.log_dir)) vrx::log::begin(VRX_VERSION), vrx::log::watch_crashes();
+        if (ours.log_dir && vrx::log::open(ours.log_dir)) vrx::log::begin(ours.log_about ? ours.log_about : "VRX " VRX_FULL_VERSION), vrx::log::watch_crashes();
         *out = new vrx_core(ours.usb);
         return VRX_OK;
     } catch (const std::exception &e) {
         vrx::log::add("core: does not start: %s", e.what());
+        vrx_log_flush(200);  // the caller has nothing left but to end the process
         *out = nullptr;
         return VRX_FAILED;
     }
 }
 
-void vrx_destroy(vrx_core *core) { delete core; }
+void vrx_destroy(vrx_core *core) {
+    delete core;
+    vrx_log_flush(200);
+}
 
 vrx_result vrx_send(vrx_core *core, const vrx_command *command) {
     vrx_command c;
@@ -122,6 +126,11 @@ vrx_result vrx_send(vrx_core *core, const vrx_command *command) {
 vrx_result vrx_get_state(vrx_core *core, vrx_state *state) {
     if (!core || !state) return VRX_BAD_ARGUMENT;
     return give(core->session.state(), state) ? VRX_OK : VRX_BAD_ARGUMENT;
+}
+
+vrx_result vrx_get_smoothness(vrx_core *core, vrx_smoothness *out) {
+    if (!core || !out) return VRX_BAD_ARGUMENT;
+    return give(core->session.smoothness(), out) ? VRX_OK : VRX_BAD_ARGUMENT;
 }
 
 uint32_t vrx_next_event(vrx_core *core, vrx_event *event) {
@@ -173,6 +182,8 @@ void vrx_log(const char *text) {
     if (text) vrx::log::line(text);
 }
 
+uint32_t vrx_log_flush(uint32_t most_ms) { return vrx::log::flush(std::chrono::milliseconds(most_ms)); }
+
 vrx_result vrx_save_log(vrx_core *core, const char *path, const char *about) {
     if (!core || !path) return VRX_BAD_ARGUMENT;
     try {
@@ -199,8 +210,13 @@ void vrx_rows_shown(vrx_core *core) {
     if (core) core->session.rows_shown();
 }
 
+void vrx_view_changed(vrx_core *core) {
+    if (core) core->session.view_changed();
+}
+
 void vrx_thread_priority(uint32_t high) {
     using namespace vrx::platform;
+    prepare_for_crash();
     set_priority(high ? Priority::High : Priority::Normal);
 }
 

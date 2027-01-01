@@ -7,6 +7,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyleHints>
@@ -14,6 +15,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <clocale>
+#include <cmath>
 #include <memory>
 #include <utility>
 #ifdef Q_OS_ANDROID
@@ -28,12 +30,19 @@
 #include "core_bridge.h"
 #include "host.h"
 #include "one_line.h"
+#include "platform/system.h"
 #include "steps.h"
 
 // Qt and QML messages also go to the log: otherwise an error in QML would go unnoticed
 static QtMessageHandler to_console = nullptr;
 static void to_log(QtMsgType type, const QMessageLogContext &context, const QString &text) {
-    if (type != QtDebugMsg) vrx_log(("qt: " + one_line(text.toStdString())).c_str());
+    if (type != QtDebugMsg) {
+        const std::string line = "qt: " + one_line(text.toStdString());
+        vrx_log(line.c_str());
+        // Qt ends the process right after this, on Windows so that a crash handler does not see it. The second time: there was no
+        // room for the line in the log's queue, and now there may be
+        if (type == QtFatalMsg && !vrx_log_flush(200)) vrx_log(line.c_str()), vrx_log_flush(200);
+    }
     if (to_console) to_console(type, context, text);
 }
 
@@ -59,6 +68,18 @@ static QString media_folder(QStandardPaths::StandardLocation kind) {
     return folder + "/VRX";
 }
 
+// The picture cannot go more smoothly than the screen refreshes, and a device that saves power is slower. A screen may change its rate
+// by itself every few seconds, so the log is told once a minute at most
+static void note_screen(const QQuickWindow *window) {
+    static QString told;
+    const QScreen *const screen = window->screen();
+    if (!screen) return;
+    const QString power = vrx::app::power();
+    const QString now = QStringLiteral("screen: %1 Hz, %2 x %3").arg(screen->refreshRate(), 0, 'f', 0).arg(std::lround(screen->size().width() * screen->devicePixelRatio())).arg(std::lround(screen->size().height() * screen->devicePixelRatio()))
+                        + (power.isEmpty() ? QString() : ", " + power);
+    if (now != std::exchange(told, now)) vrx_log(now.toUtf8().constData());
+}
+
 int main(int argc, char *argv[]) {
     if (!cpuFits()) {  // before the first core call: otherwise it would simply crash
 #ifdef Q_OS_WIN
@@ -77,6 +98,10 @@ int main(int argc, char *argv[]) {
 #endif
     QSurfaceFormat::setDefaultFormat(format);
 
+    // Destroyed after the engine and Qt itself, which still write while they close
+    const struct LastLines {
+        ~LastLines() { vrx_log_flush(200); }
+    } last_lines;
     QGuiApplication app(argc, argv);
     std::setlocale(LC_NUMERIC, "C");  // on Ubuntu Qt takes the system locale, while numbers in the log and the metrics must use a dot
     QGuiApplication::setApplicationName("VRX");
@@ -147,7 +172,9 @@ int main(int argc, char *argv[]) {
     // Android: in the background reception stops, and the system may end the app itself at any time
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app, [away = false](Qt::ApplicationState state) mutable {
         const bool now = state == Qt::ApplicationSuspended || (away && state != Qt::ApplicationActive);
-        if (std::exchange(away, now) != now) vrx_log(now ? "app: in the background" : "app: back on the screen");
+        if (std::exchange(away, now) == now) return;
+        vrx_log(now ? "app: in the background" : "app: back on the screen");
+        if (now) vrx_log_flush(50);
     });
 #ifdef Q_OS_WIN
     // Hundreds of drawings per second take a third less CPU time through Direct3D 12 than through 11, which Qt prefers.
@@ -160,6 +187,11 @@ int main(int argc, char *argv[]) {
     engine.loadFromModule("Vrx", "Main");
     auto *window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (window && !steps.isEmpty()) QTimer::singleShot(0, window, [=] { play(window, steps); });
+    if (window) {
+        auto *const often = new QTimer(window);
+        QObject::connect(often, &QTimer::timeout, window, [=] { note_screen(window); });
+        often->start(60000), note_screen(window);
+    }
     const int code = app.exec();
     // The core is stopped first, so the adapter and the files are released at once. Then the graphics driver may hold the
     // process for a few seconds: its background threads have the lowest priority and wait long for their turn under full

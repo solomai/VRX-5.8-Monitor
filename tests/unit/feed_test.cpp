@@ -168,6 +168,23 @@ TEST("latency: median and 99 % of lines, only the last 5 seconds") {
     CHECK(at(8.5).median_ms == 0);
 }
 
+TEST("latency: the picture that stood, and the numbers since the last time they were asked for") {
+    DelayMeter meter;
+    const Time start = Clock::now();
+    const auto draw = [&](int ms, int ready = 0) {
+        const Time now = start + std::chrono::milliseconds(ms);
+        meter.taken({now - std::chrono::milliseconds(5)}, ready ? start + std::chrono::milliseconds(ready) : Time{}), meter.shown(now);
+    };
+    draw(0), draw(20), draw(40), draw(85), draw(131, 90), draw(150);
+    meter.shown(start + std::chrono::milliseconds(300));  // nothing new on it
+    const auto stops = meter.stops();
+    CHECK(stops.size() == 1 && meter.stops().empty());  // 45 ms is still not a stop
+    CHECK(stops[0].from == start + std::chrono::milliseconds(85) && stops[0].to == start + std::chrono::milliseconds(131) && stops[0].ready == start + std::chrono::milliseconds(90));
+    CHECK(meter.whole().draws == 6 && std::fabs(meter.whole().median_ms - 5) < 0.2f);
+    meter.start_over();
+    CHECK(meter.whole().draws == 0 && meter.result(start + std::chrono::milliseconds(300)).median_ms > 4);
+}
+
 TEST("whole fields: the reader never gets a part of one") {
     VideoFeed f;
     const std::vector<Time> all(484, Clock::now());

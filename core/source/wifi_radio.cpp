@@ -73,20 +73,24 @@ public:
         vrx_usb_device all[32]{};
         const uint32_t count = std::min<uint32_t>(host_.list(host_.user, all, std::size(all)), std::size(all));
         std::map<std::pair<int, int>, const vrx_usb_device *> ours;  // bus and the device number on it
-        std::string seen;
+        std::string seen, others;
         for (uint32_t k = 0; k < count; k++) {
             all[k].name[sizeof all[k].name - 1] = 0;
             char one[120];
-            std::snprintf(one, sizeof one, "%s%04x:%04x at %.*s, USB %d", k ? "; " : "", all[k].vendor, all[k].product,
+            std::snprintf(one, sizeof one, "%04x:%04x at %.*s, USB %d", all[k].vendor, all[k].product,
                           static_cast<int>(sizeof all[k].name - 1), all[k].name, all[k].usb3 ? 3 : 2);
-            seen += one;
+            const bool known = wsdr::realtek_pid(static_cast<uint16_t>(all[k].vendor), static_cast<uint16_t>(all[k].product)) == wsdr::kPid8812bu;
+            seen += (seen.empty() ? "" : "; ") + std::string(one);
+            if (!known) others += (others.empty() ? "" : "; ") + std::string(one);
             int bus = 0, number = static_cast<int>(k);
             if (const char *const at = std::strstr(all[k].name, "/usb/")) std::sscanf(at, "/usb/%d/%d", &bus, &number);
-            if (wsdr::realtek_pid(static_cast<uint16_t>(all[k].vendor), static_cast<uint16_t>(all[k].product)) == wsdr::kPid8812bu) ours[{bus, number}] = &all[k];
+            if (known) ours[{bus, number}] = &all[k];
         }
-        // All devices, not just the adapter: a regular USB 3 flash drive shows whether the converter passes USB 3
-        if (seen != seen_) log::add("usb: %s", seen.empty() ? "nothing connected" : seen.c_str());
-        seen_ = std::move(seen);
+        // What is there besides the adapter: a regular USB 3 flash drive shows whether the converter passes USB 3. About the
+        // adapter itself `adapter:` says enough, and the whole list is only a detail: it changes twice in every switch to USB 3
+        if (others != others_) log::add("usb: %s%s", others.empty() ? "no other devices" : "other devices: ", others.c_str());
+        if (seen != seen_) log::detail("usb: " + (seen.empty() ? "nothing connected" : seen));
+        others_ = std::move(others), seen_ = std::move(seen);
         std::vector<UsbAdapter> found;
         names_.clear();
         for (int last = -1, order = 0; const auto &[where, device] : ours) {
@@ -123,7 +127,7 @@ public:
 private:
     const vrx_usb_host host_;
     std::map<std::string, std::string> names_;  // the place from the last list and what the system calls it
-    std::string seen_ = "?";                    // what is already written to the log
+    std::string seen_ = "?", others_;           // what is already written to the log
 };
 
 wsdr::Usb3Switch request_usb3(const UsbAdapter &adapter, std::string *detail, bool force) {
@@ -224,7 +228,7 @@ public:
     }
 
     // A command to the chip, and if it came back on USB 2, a port reset too. Then the same forced: sometimes right after
-    // power-up the chip says it has already tried.
+    // power-up the chip says it has already tried. The steps are details: the log needs them only if nothing has helped
     Usb3 to_usb3(const UsbAdapter &adapter, int attempt) override {
         enum class Way { Ask, Reset, Force };
 #ifdef __linux__
@@ -234,18 +238,20 @@ public:
 #endif
         static constexpr const char *kNames[] = {"request", "port reset", "forced request"};
         const auto granted = granted_ ? granted_->open(adapter) : nullptr;
-        if (granted && granted->fd < 0) return attempt < static_cast<int>(std::size(kWays)) ? Usb3::Stayed : Usb3::Over;
         const bool over = attempt >= static_cast<int>(std::size(kWays));
+        if (over) log::details(true);
+        if (granted && granted->fd < 0) return over ? Usb3::Over : Usb3::Stayed;
+        const auto tell = [over](const std::string &text) { over ? log::line(text) : log::detail(text); };
         Usb3 result = Usb3::Stayed;
         const auto look = [&](Peek &peek) {
-            if (!peek.handle) return log::add("adapter: link: does not open");
+            if (!peek.handle) return tell("adapter: link: does not open");
             const UsbLink link = usb_link(peek.handle, granted ? granted->fd : -1);
-            log::add("adapter: link: %s", link.text.c_str());
+            tell("adapter: link: " + link.text);
             if (over && link.mode)
                 log::add("adapter: %s", *link.mode == 2 ? "the chip keeps the request but finds no USB 3 on the line: plug, converter or port"
                                                         : "the chip has lost the request: power or reset");
             if (over) return;
-            log::add("adapter: USB 2 to 3, try %d: %s", attempt + 1, kNames[static_cast<int>(kWays[attempt])]);
+            log::detail("adapter: USB 2 to 3, try " + std::to_string(attempt + 1) + ": " + kNames[static_cast<int>(kWays[attempt])]);
             if (kWays[attempt] == Way::Reset && reset_port(peek.handle)) result = Usb3::Left;
         };
         if (granted) {
@@ -264,7 +270,7 @@ public:
         const bool force = kWays[attempt] == Way::Force;
         const auto answer = granted ? wsdr::request_usb3_fd(granted->fd, &detail, force)
                                     : request_usb3(adapter, &detail, force);
-        log::add("adapter: USB 3 switch: %s%s%s", wsdr::usb3_switch_name(answer), detail.empty() ? "" : ": ", detail.c_str());
+        log::detail(std::string("adapter: USB 3 switch: ") + wsdr::usb3_switch_name(answer) + (detail.empty() ? "" : ": " + detail));
         return answer == wsdr::Usb3Switch::Requested ? Usb3::Left : Usb3::Stayed;
     }
 

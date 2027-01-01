@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>O processador não acompanha. Desative o filtro «Sinal fraco»</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Definições</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>O processador não acompanha. Desative a pré-gravação</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>O processador não acompanha. Feche outros programas</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Codificador da gravação</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Fotogramas em falta na gravação</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Registo</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>O USB interrompe-se. Experimente outra porta USB 3 sem hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Receção fraca. Aponte a antena ao drone ou aproxime-o</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>O ecrã não acompanha. Feche outros programas</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>A causa é desconhecida. Guarde o registo, pode ajudar a encontrá-la</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>O USB interrompeu-se</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>O processador não acompanhou</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Receção fraca</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>O ecrã não acompanhou</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Causa desconhecida</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Fluidez da imagem</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>A imagem anda aos solavancos</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Agora não há imagem</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>A imagem está agora fluida</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>A imagem está fluida</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>O último solavanco foi há menos de um minuto</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>O último solavanco foi há %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Nenhum solavanco em %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Definições</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Solavancos em %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n solavanco em %1 min</numerusform>
+            <numerusform>%n solavancos em %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Margem do processador</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nenhuma</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>pequena</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>grande</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>A receção perdeu-se %n vez</numerusform>
+            <numerusform>A receção perdeu-se %n vezes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Falta %n fotograma na gravação</numerusform>
+            <numerusform>Faltam %n fotogramas na gravação</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Não resultou. Reinicie o PC e tente novamente</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>O processador não acompanha. Desative a pré-gravação</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>O processador não acompanha. Desative o filtro «Sinal fraco»</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>O processador não acompanha. Feche outros programas</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

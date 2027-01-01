@@ -148,12 +148,13 @@ Window {
             width: Math.min(440, pic.width - 24)
             x: pic.width - width - 12
             y: app.height - (app.controls && !(map.visible && map.full) ? bar.height : 0) - height - 12
+            Connections { target: Store; function onAppeared(notice) { Store.got(() => note.about(notice)[1]) } }
         }
         Btn {   // in full screen the settings button with its mark is hidden: the same corner
             visible: Store.fullscreen && !app.controls && !Store.panel && !Store.mapOpen && !note.visible && Store.notices.length > 0
             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 12
             radius: height / 2; fill: Theme.surface; ink: Theme.warn
-            readonly property var first: note.warnings[Store.notices[0]] || ["", ""]
+            readonly property var first: note.about(Store.notices[0]) || ["", ""]
             glyph: first[0]; tip: first[1]
             onClicked: Store.tellAgain()
         }

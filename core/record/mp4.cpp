@@ -51,7 +51,7 @@ public:
 
     bool open(const std::string &path, const Stream &s, bool wide) {
         file_ = platform::File::create(path);
-        if (!file_) log::add("record: cannot create the file: %s", platform::error_text(errno).c_str());
+        if (!file_) log::add("record: cannot create the file: %s", log::Error{errno});
         if (!file_ || avformat_alloc_output_context2(&format_, nullptr, "mp4", nullptr) < 0) return false;
         auto *const buffer = static_cast<unsigned char *>(av_malloc(kBuffer));
         if (!buffer) return false;
@@ -117,7 +117,7 @@ private:
         Mp4 &m = *static_cast<Mp4 *>(self);
         if (!m.file_.write(data, static_cast<size_t>(size))) {
             const int why = errno;
-            if (!std::exchange(m.failed_, true)) log::add("record: cannot write: %s", platform::error_text(why).c_str());
+            if (!std::exchange(m.failed_, true)) log::add("record: cannot write: %s", log::Error{why});
             return AVERROR(EIO);
         }
         m.at_ += size;

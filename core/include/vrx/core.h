@@ -213,6 +213,7 @@ typedef struct vrx_config {
     const char *log_dir; /* UTF-8: log folder, it will be created. NULL: no log. There is one per process */
     const vrx_usb_host *usb; /* NULL: the core looks for devices by itself. vrx_create makes a copy */
     const vrx_folder_host *folders; /* NULL: folders only by path. vrx_create makes a copy, one per process */
+    const char *log_about; /* UTF-8: the first lines of this run in the log: versions, system. NULL: only the version of the core */
 } vrx_config;
 
 typedef struct vrx_command {
@@ -285,6 +286,35 @@ typedef struct vrx_state {
     uint32_t adapters;     /* how many adapters are connected. During reception only as of the last vrx_get_adapters */
     float scan_mhz;        /* below this frequency the current pass has already updated the map and the graph, above it the data is still old */
 } vrx_state;
+
+/* Why the picture stood still for a moment */
+typedef enum vrx_cause {
+    VRX_CAUSE_USB = 0,       /* the data came late or not at all */
+    VRX_CAUSE_PROCESSOR = 1, /* demodulation or decoding did not keep up */
+    VRX_CAUSE_RECEPTION = 2, /* the carrier faded */
+    VRX_CAUSE_SCREEN = 3,    /* the lines were ready, but nobody drew them */
+    VRX_CAUSE_UNKNOWN = 4
+} vrx_cause;
+#define VRX_CAUSES 5
+
+/* How much of the processor is left */
+typedef enum vrx_spare {
+    VRX_SPARE_UNKNOWN = 0, /* there has been no picture for the last seconds */
+    VRX_SPARE_NONE = 1,
+    VRX_SPARE_LITTLE = 2,
+    VRX_SPARE_PLENTY = 3
+} vrx_spare;
+
+/* A stutter: no new lines on the screen for over 45 ms, though the signal was not lost and nobody switched anything */
+typedef struct vrx_smoothness {
+    uint32_t size;
+    uint32_t stutters[VRX_CAUSES]; /* since vrx_create, by vrx_cause */
+    uint32_t recent[VRX_CAUSES];   /* ... in the last minute */
+    uint32_t breaks;  /* how many times the signal was lost and came back, since vrx_create */
+    uint32_t spare;   /* vrx_spare */
+    float watched_s;  /* for how long there was a picture, since vrx_create */
+    float last_s;     /* how long ago the last stutter was, < 0: there were none */
+} vrx_smoothness;
 
 typedef enum vrx_event_type {
     VRX_EVENT_STRONGER = 1,     /* auto search switched to channel: the signal there is stronger */
@@ -368,6 +398,8 @@ VRX_API void vrx_destroy(vrx_core *core);
 VRX_API vrx_result vrx_send(vrx_core *core, const vrx_command *command);
 /* A snapshot of the state, always consistent. state->size must be filled in. */
 VRX_API vrx_result vrx_get_state(vrx_core *core, vrx_state *state);
+/* How smoothly the picture goes. size must be filled in. Only frames told about through vrx_rows_shown count. */
+VRX_API vrx_result vrx_get_smoothness(vrx_core *core, vrx_smoothness *out);
 /* The oldest unread event. 0: no events */
 VRX_API uint32_t vrx_next_event(vrx_core *core, vrx_event *event);
 /* The last scan. Return how many elements were written, up to n. The first element of the array must have size filled in:
@@ -379,7 +411,11 @@ VRX_API uint32_t vrx_get_spectrum(vrx_core *core, float *db, uint32_t n);      /
 VRX_API uint32_t vrx_get_adapters(vrx_core *core, vrx_adapter *out, uint32_t n);
 /* A line to the log, UTF-8. The filter strips personal data from it: MAC addresses, serial numbers, the user name. */
 VRX_API void vrx_log(const char *text);
-/* The log as one file: about (versions, system), core metrics, the entries themselves. Replaces an existing file. */
+/* vrx_log does not wait for the disk. This does, but not longer than most_ms: call it where the process may end right after.
+ * 0: the disk did not make it in time or refuses, or something was lost since this thread began to write after its last call */
+VRX_API uint32_t vrx_log_flush(uint32_t most_ms);
+/* The log as one file: about (versions, system), core metrics, the mode with all settings, the entries themselves. Replaces an
+ * existing file. */
 VRX_API vrx_result vrx_save_log(vrx_core *core, const char *path, const char *about);
 /* Call before the first command. */
 VRX_API void vrx_on_change(vrx_core *core, vrx_notify notify, void *user);
@@ -387,8 +423,12 @@ VRX_API void vrx_on_change(vrx_core *core, vrx_notify notify, void *user);
  * now is skipped until the next call, so for a new size fill dst with zeros first. After VRX_ROWS_NONE dst may hold a part of
  * the field that is being written: do not draw it. */
 VRX_API vrx_rows_result vrx_read_rows(vrx_core *core, uint64_t *seen, void *dst, uint32_t stride, vrx_rows *rows);
-/* A frame with all the lines already taken through vrx_read_rows has been handed to the screen. Needed only to measure latency. */
+/* A frame with all the lines already taken through vrx_read_rows has been handed to the screen. Needed only to measure latency
+ * and to notice stutters. */
 VRX_API void vrx_rows_shown(vrx_core *core);
+/* The picture on the screen has got another size, or it was hidden and is back. If it stands for a moment, that is why, so it
+ * does not count as a stutter. */
+VRX_API void vrx_view_changed(vrx_core *core);
 /* Priority of the current thread: 1 as for core threads, 0 normal. For the thread that draws: under CPU load a frame must
  * not wait for other work. */
 VRX_API void vrx_thread_priority(uint32_t high);

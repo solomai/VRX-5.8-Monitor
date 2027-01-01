@@ -93,6 +93,7 @@ inline auto passes_near(T a, T b, T along, T across, T limit) {
 }
 
 void Sparkles::demodulate(const float *i, const float *q, size_t n, float carrier, float *f) {
+    repaired_ = 0;
     if (carrier <= 0) {
         for (size_t k = 0; k < n; k += kLanes) {
             const size_t at = std::min(k, n - kLanes);  // the last ones may be computed twice
@@ -124,7 +125,7 @@ void Sparkles::demodulate(const float *i, const float *q, size_t n, float carrie
     if (found) repair(n, f);
 }
 
-void Sparkles::repair(size_t n, float *f) const {
+void Sparkles::repair(size_t n, float *f) {
     constexpr size_t kMargin = kSide + kWide;
     for (size_t k = kMargin; k + kMargin < n; k++) {
         if (!near_[k]) {
@@ -136,6 +137,7 @@ void Sparkles::repair(size_t n, float *f) const {
         const size_t from = k - kWide, length = end + kWide - from;
         k = end;
         if (length > kLongest) continue;
+        repaired_++;
         std::array<float, kKnown> known;
         float mean = 0;
         for (size_t s = 0; s < kSide; s++) known[s] = f[from - kSide + s], known[kSide + s] = f[from + length + s];

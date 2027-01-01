@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Processorn hinner inte med. Stäng av filtret ”Svag signal”</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Inställningar</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Processorn hinner inte med. Stäng av förinspelning</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Processorn hinner inte med. Stäng andra program</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Kodare för inspelning</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Bildrutor som saknas i inspelningen</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Logg</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB avbryts. Prova en annan USB 3-port utan hubb</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Svag mottagning. Rikta antennen mot drönaren eller flyg närmare</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Skärmen hinner inte med. Stäng andra program</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Orsaken är okänd. Spara loggen, den kan hjälpa till att hitta den</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB avbröts</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Processorn hann inte med</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Svag mottagning</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Skärmen hann inte med</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Okänd orsak</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Hur jämn bilden är</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Bilden hackar</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Ingen bild just nu</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Bilden är jämn nu</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Bilden flyter jämnt</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Hackade senast för mindre än en minut sedan</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Hackade senast för %1 min sedan</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Inga hack på %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Inställningar</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Hack på %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Hackade %n gång på %1 min</numerusform>
+            <numerusform>Hackade %n gånger på %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Processorns marginal</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>ingen</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>liten</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>stor</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Mottagningen försvann %n gång</numerusform>
+            <numerusform>Mottagningen försvann %n gånger</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>%n bildruta saknas i inspelningen</numerusform>
+            <numerusform>%n bildrutor saknas i inspelningen</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Det fungerade inte. Starta om datorn och försök igen</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Processorn hinner inte med. Stäng av förinspelning</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Processorn hinner inte med. Stäng av filtret ”Svag signal”</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Processorn hinner inte med. Stäng andra program</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

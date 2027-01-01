@@ -81,8 +81,10 @@ public:
     void push(Block &&b) {
         {
             std::lock_guard lock(mutex_);
+            const Time now = Clock::now();
+            if (queue_.empty()) since_ = now;
             queue_.push_back(std::move(b));
-            drop_old(Clock::now(), limit_.limit());
+            drop_old(now, limit_.limit());
         }
         ready_.notify_one();
     }
@@ -91,6 +93,7 @@ public:
         {
             std::unique_lock lock(mutex_);
             room_.wait(lock, [&] { return queue_.size() < most || stop; });
+            if (queue_.empty()) since_ = Clock::now();
             queue_.push_back(std::move(b));
         }
         ready_.notify_one();
@@ -108,6 +111,7 @@ public:
             }
             out = std::move(queue_.front());
             queue_.pop_front();
+            offered_ = since_;
         }
         room_.notify_one();
         return true;
@@ -123,6 +127,7 @@ public:
     }
     uint64_t lost() const { return lost_; }
     bool behind() const { return behind_; }  // the reader constantly falls behind
+    Time offered() const { return offered_; }  // for the reader: since when it could have taken what it has just taken, or what was dropped before it
 
 private:
     static constexpr size_t kKept = 128;
@@ -143,6 +148,7 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable ready_, room_;
     std::deque<Block> queue_;
+    Time since_{}, offered_{};  // the queue has not been empty since then
     std::vector<Block> free_;
     AgeLimit limit_;
     std::atomic<uint64_t> lost_{0};

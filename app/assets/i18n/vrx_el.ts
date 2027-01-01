@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε το φίλτρο «Ασθενές σήμα»</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ρυθμίσεις</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε την προεγγραφή</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε άλλα προγράμματα</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Κωδικοποιητής εγγραφής</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Καρέ που λείπουν από την εγγραφή</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Αρχείο καταγραφής</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>Το USB διακόπτεται. Δοκιμάστε άλλη θύρα USB 3 χωρίς διανομέα</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Ασθενής λήψη. Στρέψτε την κεραία προς το drone ή πετάξτε πιο κοντά</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Η οθόνη δεν προλαβαίνει. Κλείστε άλλα προγράμματα</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Η αιτία είναι άγνωστη. Αποθηκεύστε την καταγραφή, ίσως βοηθήσει να βρεθεί</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>Το USB διακοπτόταν</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Ο επεξεργαστής δεν προλάβαινε</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Ασθενής λήψη</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Η οθόνη δεν προλάβαινε</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Άγνωστη αιτία</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Ομαλότητα εικόνας</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Η εικόνα κολλάει</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Δεν υπάρχει εικόνα αυτή τη στιγμή</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Τώρα η εικόνα είναι ομαλή</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Η εικόνα κυλάει ομαλά</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Κόλλησε τελευταία φορά πριν από λιγότερο από ένα λεπτό</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Κόλλησε τελευταία φορά πριν από %1 λεπτά</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Κανένα κόλλημα σε %1 λεπτά</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Ρυθμίσεις</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Κολλήματα σε %1 λεπτά</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Κόλλησε %n φορά σε %1 λεπτά</numerusform>
+            <numerusform>Κόλλησε %n φορές σε %1 λεπτά</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Περιθώριο επεξεργαστή</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>κανένα</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>μικρό</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>μεγάλο</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Η λήψη χάθηκε %n φορά</numerusform>
+            <numerusform>Η λήψη χάθηκε %n φορές</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Λείπει %n καρέ από την εγγραφή</numerusform>
+            <numerusform>Λείπουν %n καρέ από την εγγραφή</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Δεν τα κατάφερε. Επανεκκινήστε τον υπολογιστή και δοκιμάστε ξανά</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε την προεγγραφή</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε το φίλτρο «Ασθενές σήμα»</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Υπερφόρτωση επεξεργαστή. Κλείστε άλλα προγράμματα</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

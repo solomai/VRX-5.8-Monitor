@@ -55,7 +55,9 @@ public:
     bool searching() const { return search_; }
     bool first() const { return first_; }
     bool alive() const { return alive_; }  // there was a picture before the scan
+    bool routine() const { return scan_ == VRX_SCAN_SEARCH && routine_; }  // the time for a scan has come, and nothing else happened
     uint32_t empty() const { return empty_; }
+    const char *why() const { return why_; }  // the last event that could change the mode, for the log
     // Until the next scan, < 0: the countdown is not running
     double left() const {
         const bool counts = search_ && !recording_ && scan_ == VRX_SCAN_NONE && link_ == Link::Running && signal_ && !hold_;
@@ -63,18 +65,19 @@ public:
     }
 
 private:
-    Do begin_search(bool alive);
+    Do begin_search(bool alive, const char *why);
     Do end_record(vrx_stop reason);
-    void view();
+    void view(const char *why);
 
     vrx_scan scan_ = VRX_SCAN_NONE;
     int channel_ = -1, keep_ = -1;
     bool search_ = false;  // auto search is on
     bool first_ = false;   // there was no channel yet: we search by ourselves until we find one or get stopped
-    bool alive_ = false, again_ = false;
+    bool alive_ = false, again_ = false, routine_ = false;
     uint32_t empty_ = 0;  // passes without transmitters
     bool recording_ = false;
     bool owed_ = false;  // auto search was turned on during recording: scan right after it
+    const char *why_ = "";
 
     Link link_ = Link::Down;
     bool signal_ = false, hold_ = false;
