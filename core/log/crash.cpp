@@ -142,10 +142,20 @@ void send_again(int number, [[maybe_unused]] siginfo_t *info) {
     raise(number);
 }
 
-void failed(int number, siginfo_t *info, void *) {
+// Apple silicon: macOS gives a fault and the same signal from raise() or kill() the same code. But a thread that is in a system
+// call, as in raise() or while it waits, has not touched any memory of its own
+bool in_call([[maybe_unused]] const void *context) {
+#if defined(__APPLE__) && defined(__aarch64__)
+    return static_cast<const ucontext_t *>(context)->uc_mcontext->__es.__esr >> 26 == 0x15;  // the class of the exception: SVC
+#else
+    return false;
+#endif
+}
+
+void failed(int number, siginfo_t *info, void *context) {
     const size_t k = static_cast<size_t>(std::find_if(std::begin(kSignals), std::end(kSignals), [&](const auto &one) { return one.number == number; }) - std::begin(kSignals));
     // Sent by kill() or raise() and not by the instruction that failed. macOS numbers such codes from 0x10001
-    const bool sent = info->si_code <= 0 || info->si_code > 0x10000;
+    const bool sent = info->si_code <= 0 || info->si_code > 0x10000 || in_call(context);
     Text text;
     text << kSignals[k].name;
     bool known = true;  // the 0 there would look like a null pointer

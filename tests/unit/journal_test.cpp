@@ -547,7 +547,7 @@ namespace {
 enum class Fault { None, DemodWorks, DemodWaits, DecodeWorks, DecodeWaits, UsbPauses, UsbLoses, Screen, Fades, Overload };
 
 void hold(Clock::duration time, bool works) {
-    if (!works) return std::this_thread::sleep_for(time);
+    if (!works) return platform::sleep_until(Clock::now() + time);  // here and below: an ordinary sleep is too long on Windows and macOS
     for (const Time end = Clock::now() + time; Clock::now() < end;) {}
 }
 
@@ -599,7 +599,7 @@ struct Live {
             std::vector<uint8_t> pixels;
             std::vector<Time> captured;
             for (Time next = Clock::now(); !stop; next += 16667us) {
-                std::this_thread::sleep_until(next);
+                platform::sleep_until(next);
                 if (fault == Fault::Screen && due.exchange(false)) hold(kHolds, false);
                 vrx_rows_result result = feed.read(seen, pixels.data(), rows.width * 4, rows, &captured);
                 if (result == VRX_ROWS_RESIZED) pixels.resize(size_t{rows.width} * rows.height * 4), result = feed.read(seen, pixels.data(), rows.width * 4, rows, &captured);
@@ -619,7 +619,7 @@ struct Live {
             const PipelineStats p = pipeline.stats();
             note(journal.look(now, {.viewing = true, .signal = p.signal, .sample_rate = p.sample_rate, .centre_hz = p.centre_hz, .snr_db = p.snr_db, .gain_db = p.gain_db,
                                     .demod_lost = pipeline.demod_lost(), .decode_lost = pipeline.decode_lost()}));
-            std::this_thread::sleep_for(10ms);
+            platform::sleep_until(Clock::now() + 10ms);
         }
         stop = true;
         source.stop(), screen.join();

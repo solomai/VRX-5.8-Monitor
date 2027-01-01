@@ -17,6 +17,7 @@
 #include <unistd.h>
 #ifdef __APPLE__
 #include <pthread/qos.h>
+#include <sys/event.h>
 #else
 #include <dlfcn.h>
 #include <sys/resource.h>
@@ -212,7 +213,25 @@ Clock::duration thread_time() {
     return std::chrono::duration_cast<Clock::duration>(std::chrono::seconds(time.tv_sec) + std::chrono::nanoseconds(time.tv_nsec));
 }
 
+#ifdef __APPLE__
+// To save power macOS wakes an ordinary sleep later, in a background process by up to 100 ms. A critical timer it does not touch
+void sleep_until(Time when) {
+    struct Queue {
+        const int number = kqueue();
+        ~Queue() {
+            if (number >= 0) close(number);
+        }
+    };
+    thread_local Queue queue;
+    const auto left = std::chrono::duration_cast<std::chrono::nanoseconds>(when - Clock::now()).count();
+    if (left <= 0) return;
+    struct kevent timer{}, rang{};
+    EV_SET(&timer, 1, EVFILT_TIMER, EV_ADD | EV_ONESHOT, NOTE_NSECONDS | NOTE_CRITICAL, left, nullptr);
+    if (kevent(queue.number, &timer, 1, &rang, 1, nullptr) != 1 || (rang.flags & EV_ERROR)) std::this_thread::sleep_until(when);
+}
+#else
 void sleep_until(Time when) { std::this_thread::sleep_until(when); }
+#endif
 
 // A pipe: write() is among the few calls allowed in a signal handler, and macOS has no unnamed POSIX semaphores. It does
 // not block: a full one means that the thread is being woken already
