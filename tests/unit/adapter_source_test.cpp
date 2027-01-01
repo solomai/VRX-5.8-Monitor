@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "pipeline/gain.h"
+#include "platform/threads.h"
 #include "session/session.h"
 #include "session/usb_rules.h"
 #include "source/adapter_source.h"
@@ -442,7 +443,7 @@ TEST("scanning: a pause between steps is not a restart, a hung stream is") {
 TEST("log: pauses while scanning, in one line with the gains") {
     TestLog log("pauses");
     AdapterSource::Times times = kQuick;  // a busy PC also holds the substitute stream for dozens of ms
-    times.silent = 250ms, times.pause = 3s, times.sum = 700ms, times.slow = 700ms;
+    times.silent = 250ms, times.pause = 3s, times.sum = 700ms, times.slow = 600ms;
     Rig r({}, times);
     CHECK(r.reaches(VRX_LINK_RUNNING));
     RadioSettings round;
@@ -450,7 +451,7 @@ TEST("log: pauses while scanning, in one line with the gains") {
     r.source->tune(round);
     const auto pause = [&](std::chrono::milliseconds time = 400ms) {
         r.world->with([&] { r.world->silent = true; });
-        std::this_thread::sleep_for(time);
+        platform::sleep_until(Clock::now() + time);  // an ordinary sleep on macOS is up to 100 ms longer
         r.world->with([&] { r.world->silent = false; });
         std::this_thread::sleep_for(50ms);
     };
@@ -461,7 +462,7 @@ TEST("log: pauses while scanning, in one line with the gains") {
     CHECK(!log.has("pause"));  // neither a steady scan nor a single short pause has anything to tell
     r.source->tune(round);
     std::this_thread::sleep_for(50ms);
-    pause(900ms);
+    pause(800ms);
     round.plan = 2;
     r.source->tune(round);
     r.source->tune({});  // the scan is over: the line does not wait for its time
@@ -564,7 +565,7 @@ TEST("log: a scan of auto search is there only if it changes something") {
     {
         Session session;  // the synthetic air: R8 and, 5 dB weaker, R4
         const auto wait = [&](const std::function<bool(const vrx_state &)> &done) {
-            for (const Time end = Clock::now() + 10s; Clock::now() < end; std::this_thread::sleep_for(5ms))
+            for (const Time end = Clock::now() + 10s; Clock::now() < end; platform::sleep_until(Clock::now() + 5ms))
                 if (done(session.state())) return true;
             return false;
         };
@@ -899,7 +900,7 @@ TEST("user: another adapter or one that was pulled out is not a stutter, a bad c
         uint64_t seen = 0;
         vrx_rows rows{.size = sizeof rows};
         std::vector<uint8_t> pixels;
-        for (; !stop; std::this_thread::sleep_for(16ms)) {
+        for (; !stop; platform::sleep_until(Clock::now() + 16ms)) {
             const vrx_rows_result result = air.session->read_rows(seen, pixels.data(), rows.width * 4, rows);
             if (result == VRX_ROWS_RESIZED) pixels.resize(size_t{rows.width} * rows.height * 4);
             if (result == VRX_ROWS_NEW) air.session->rows_shown();
