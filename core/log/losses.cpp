@@ -27,6 +27,10 @@ bool Losses::take(const std::string &line) {
         reach(count);
         return true;
     }
+    if (std::sscanf(line.c_str(), "stream: bank %u: the chip pulsed its RX DMA to free a stalled packet (%u this run", &bank, &count) == 2) {
+        pulses_ += count - (count > pulse_run_ ? pulse_run_ : 0), pulse_run_ = count;  // not more than before: another run
+        return true;
+    }
     if (line.starts_with("stream: stray bank ")) return strays_++, true;
     return false;
 }
@@ -35,9 +39,9 @@ std::string Losses::tell() {
     std::string text = "stream";
     if (banks_) text += ": lost " + std::to_string(banks_) + (banks_ == 1 ? " bank in " : " banks in ") + std::to_string(runs_) + (runs_ == 1 ? " run" : " runs");
     const char *before = ": ";
-    for (const auto &[name, n] : {std::pair("skipped ", skipped_), std::pair("late ", late_), std::pair("broken ", broken_), std::pair("stray packets ", strays_)})
+    for (const auto &[name, n] : {std::pair("skipped ", skipped_), std::pair("late ", late_), std::pair("broken ", broken_), std::pair("stray packets ", strays_), std::pair("RX DMA pulses ", pulses_)})
         if (n) text += before + (name + std::to_string(n)), before = ", ";
-    banks_ = runs_ = strays_ = skipped_ = late_ = broken_ = 0;
+    banks_ = runs_ = strays_ = pulses_ = skipped_ = late_ = broken_ = 0;
     return text;
 }
 

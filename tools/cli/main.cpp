@@ -312,7 +312,7 @@ int main(int argc, char **argv) {
     vrx_recording recording{8000, 0, nullptr, nullptr};
     bool check = false, scanning = false, searching = false, go = false;
     uint32_t every = 5;
-    vrx_config config{sizeof config, nullptr, nullptr, nullptr};
+    vrx_config config{sizeof config, nullptr, nullptr, nullptr, nullptr};
     for (int k = 1; k + 1 < argc; k++)  // the log starts together with the core
         if (!std::strcmp(argv[k], "--log")) config.log_dir = argv[k + 1];
     vrx_core *created = nullptr;

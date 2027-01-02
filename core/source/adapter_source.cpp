@@ -19,10 +19,11 @@ bool holds(const std::string &id, const std::string &place) {
 }
 
 // Pauses while scanning change no state, so the log is the only trace of a slow scan. The gains tell whether a strong
-// transmitter is behind it: with several of them the stream also stops between the parts of a round.
+// transmitter is behind it: with several of them the stream also stops between the parts of a round. A single short pause is
+// usual and not in the log: with auto search there would be a line about it every half a minute.
 class ScanPauses {
 public:
-    ScanPauses(Clock::duration least, Clock::duration sum) : least_(least), sum_(sum) {}
+    ScanPauses(Clock::duration least, Clock::duration slow, Clock::duration sum) : least_(least), slow_(slow), sum_(sum) {}
     ~ScanPauses() { tell(); }
     ScanPauses(const ScanPauses &) = delete;
     ScanPauses &operator=(const ScanPauses &) = delete;
@@ -48,13 +49,13 @@ public:
 
 private:
     void tell() {
-        if (count_)
+        if (count_ > 1 || longest_ >= slow_)
             log::add("scan: %d %s, the longest %.2f s, gain %.0f-%.0f dB, parts in a round %d, new rounds %d", count_, count_ > 1 ? "pauses" : "pause",
                      std::chrono::duration<double>(longest_).count(), static_cast<double>(low_), static_cast<double>(high_), parts_, rounds_);
         count_ = parts_ = rounds_ = 0, longest_ = {}, paused_ = false;
     }
 
-    const Clock::duration least_, sum_;
+    const Clock::duration least_, slow_, sum_;
     bool paused_ = false;
     int count_ = 0, parts_ = 0, rounds_ = 0;  // since the first pause of the line
     uint32_t plan_ = 0;
@@ -168,7 +169,8 @@ void AdapterSource::met(const UsbAdapter &before, const UsbAdapter &after) {
     const std::string usb2 = before.place(), usb3 = after.place();
     std::erase_if(twins_, [&](const auto &t) { return t.first == usb2 || t.second == usb3; });
     twins_.emplace_back(usb2, usb3);
-    log::add("adapter: from %s to %s, USB 3", usb2.c_str(), usb3.c_str());
+    if (usb3_tries_ > 1) log::add("adapter: from %s to %s, USB 3, try %d", usb2.c_str(), usb3.c_str(), usb3_tries_);
+    else log::add("adapter: from %s to %s, USB 3", usb2.c_str(), usb3.c_str());
     if (holds(wanted_, usb2) || holds(wanted_, usb3)) wanted_ = usb2 + " " + usb3;
     if (used_ == usb2) used_ = usb3;
 }
@@ -179,9 +181,13 @@ void AdapterSource::say(vrx_link link, vrx_error error) {
         if (status_.link == link && status_.error == error) return;
         status_.link = link, status_.error = error;
     }
+    // How long the user waited for the stream: since it stopped or since there is something to start
+    if (link == VRX_LINK_WAITING) start_ = {};
+    else if (link != VRX_LINK_RUNNING && start_ == Time{}) start_ = Clock::now();
     static constexpr const char *kLinks[] = {"closed", "opening", "running", "ended", "failed", "waiting", "restarting"};
     static constexpr const char *kErrors[] = {"", ": file", ": format", ": internal", ": no adapter", ": no driver", ": no access", ": busy", ": USB 2", ": does not start"};
-    log::add("adapter: %s%s", kLinks[link], kErrors[error]);
+    if (link == VRX_LINK_RUNNING && start_ != Time{}) log::add("adapter: running, after %.1f s", std::chrono::duration<double>(Clock::now() - std::exchange(start_, {})).count());
+    else log::add("adapter: %s%s", kLinks[link], kErrors[error]);
     if (changed_) changed_();
 }
 
@@ -228,6 +234,7 @@ bool AdapterSource::prepare(UsbAdapter &adapter) {
         const bool same = std::any_of(found.begin(), found.end(), [&](const UsbAdapter &a) { return a.place() == switching_->place(); });
         if (fresh != found.end()) met(*switching_, *fresh);
         else if (!same && Clock::now() < grace_) return wait(times_.look), false;  // wait for exactly this one instead of taking another
+        else if (!same) log::line("adapter: has not come back after the switch to USB 3"), log::details(true);
         switching_.reset();
         if (!found.empty()) grace_ = Clock::now() + times_.settle;  // it came back: from now on as if just connected
     }
@@ -305,7 +312,7 @@ void AdapterSource::receive() {
     bool steady = false;
     Time listed = began;
     Radio::Status known;  // what is already in the log
-    ScanPauses pauses(times_.silent, times_.sum);
+    ScanPauses pauses(times_.silent, times_.slow, times_.sum);
     for (;;) {
         RadioSettings now;
         bool fresh, other = false, list = false;
@@ -331,7 +338,9 @@ void AdapterSource::receive() {
         }
         if (s.restarts != known.restarts || (s.gone && s.fault != known.fault)) {
             const uint32_t more = s.restarts - known.restarts;
-            log::add("adapter: %s%s", s.fault.empty() ? "stream restarted" : s.fault.c_str(), more > 1 ? (", " + std::to_string(more) + " restarts").c_str() : "");
+            const char *const why = s.fault.empty() ? "stream restarted" : s.fault.c_str();
+            if (more > 1) log::add("adapter: %s, %u restarts", why, more);
+            else log::add("adapter: %s", why);
             known = s;
         }
         const Time last{Clock::duration(last_bank_.load())};

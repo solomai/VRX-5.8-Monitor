@@ -26,6 +26,7 @@ public:
         std::chrono::milliseconds pause{3000};   // the same while scanning: every retune stops the stream, pauses up to 2 s were seen
         std::chrono::milliseconds list{2000};    // how often to refresh the adapter list during reception
         std::chrono::milliseconds sum{10000};    // pauses while scanning get one log line per this time
+        std::chrono::milliseconds slow{1000};    // ... a single one only if it is this long
     };
     AdapterSource(std::unique_ptr<Radio> radio, const RadioSettings &settings, Times times);
     AdapterSource(std::unique_ptr<Radio> radio, const RadioSettings &settings) : AdapterSource(std::move(radio), settings, Times{}) {}
@@ -85,6 +86,7 @@ private:
     bool only_usb2_ = false;  // all ways to switch to USB 3 are exhausted
     bool seen_ = false, received_ = false;
     Time grace_{};  // until this time troubles count as temporary
+    Time start_{};  // since when the stream has been starting, {}: it runs, or there is nothing to start
     uint32_t restarts_before_ = 0;
 
     std::optional<UsbAdapter> switching_;  // just asked to switch to USB 3

@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Процесорът не смогва. Изключете филтъра „Слаб сигнал“</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Настройки</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Процесорът не смогва. Изключете предварителния запис</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Процесорът не смогва. Затворете други програми</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Кодер за записа</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Кадри, които липсват в записа</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Дневник</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB прекъсва. Опитайте друг порт USB 3 без хъб</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Слабо приемане. Насочете антената към дрона или долетете по-близо</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Екранът не смогва. Затворете други програми</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Причината е неизвестна. Запазете дневника, той може да помогне да се открие</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB прекъсваше</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Процесорът не смогваше</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Слабо приемане</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Екранът не смогваше</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Неизвестна причина</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Плавност на картината</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Картината насича</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>В момента няма картина</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Сега картината е плавна</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Картината върви плавно</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Последното насичане беше преди по-малко от минута</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Последното насичане беше преди %1 мин</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Без насичане за %1 мин</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Насичания за %1 мин</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Насече %n път за %1 мин</numerusform>
+            <numerusform>Насече %n пъти за %1 мин</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Резерв на процесора</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>няма</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>малък</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>голям</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Приемането прекъсна %n път</numerusform>
+            <numerusform>Приемането прекъсна %n пъти</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>В записа липсва %n кадър</numerusform>
+            <numerusform>В записа липсват %n кадъра</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Не се получи. Рестартирайте компютъра и опитайте отново</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Процесорът не смогва. Изключете предварителния запис</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Процесорът не смогва. Изключете филтъра „Слаб сигнал“</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Процесорът не смогва. Затворете други програми</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesorul nu face față. Dezactivați filtrul „Semnal slab”</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Setări</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesorul nu face față. Dezactivați preînregistrarea</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesorul nu face față. Închideți alte programe</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Codor pentru înregistrare</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Cadre care lipsesc din înregistrare</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Jurnal</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB se întrerupe. Încercați alt port USB 3, fără hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Recepție slabă. Îndreptați antena spre dronă sau zburați mai aproape</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Ecranul nu face față. Închideți alte programe</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Cauza este necunoscută. Salvați jurnalul, poate ajuta la găsirea ei</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB s-a întrerupt</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesorul nu a făcut față</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Recepție slabă</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Ecranul nu a făcut față</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Cauză necunoscută</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Fluiditatea imaginii</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Imaginea sacadează</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Acum nu există imagine</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Acum imaginea este fluidă</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Imaginea este fluidă</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Ultima sacadare a fost acum mai puțin de un minut</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Ultima sacadare a fost acum %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Nicio sacadare în %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Setări</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Sacadări în %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>A sacadat o dată în %1 min</numerusform>
+            <numerusform>A sacadat de %n ori în %1 min</numerusform>
+            <numerusform>A sacadat de %n de ori în %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Rezerva procesorului</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>deloc</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>mică</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>mare</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Recepția s-a pierdut o dată</numerusform>
+            <numerusform>Recepția s-a pierdut de %n ori</numerusform>
+            <numerusform>Recepția s-a pierdut de %n de ori</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Din înregistrare lipsește un cadru</numerusform>
+            <numerusform>Din înregistrare lipsesc %n cadre</numerusform>
+            <numerusform>Din înregistrare lipsesc %n de cadre</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nu a reușit. Reporniți PC-ul și încercați din nou</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesorul nu face față. Dezactivați preînregistrarea</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesorul nu face față. Dezactivați filtrul „Semnal slab”</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesorul nu face față. Închideți alte programe</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

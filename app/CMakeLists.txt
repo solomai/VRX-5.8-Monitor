@@ -15,7 +15,7 @@ target_compile_options(vrx PRIVATE -Wall -Wextra)
 string(TIMESTAMP built "%Y-%m-%d %H:%M")   # for the log: the version stays the same for long, while there are many builds
 # Not for the whole target: the commit changes often and would rebuild everything
 set_source_files_properties(cpp/main.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_VERSION=\"${VRX_VERSION_TEXT}\"")
-set_source_files_properties(cpp/about.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_VERSION=\"${VRX_VERSION_TEXT}\";VRX_BUILT=\"${built}\"")
+set_source_files_properties(cpp/about.cpp PROPERTIES COMPILE_DEFINITIONS "VRX_VERSION=\"${VRX_VERSION_TEXT}\";VRX_FULL_VERSION=\"${VRX_FULL_VERSION}\";VRX_BUILT=\"${built}\"")
 
 file(GLOB qml RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS qml/*.qml)
 if(VRX_DEV)   # the simulator in the settings

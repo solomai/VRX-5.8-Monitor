@@ -9,7 +9,7 @@ Rules of look and behavior. Requirements: [prd.md](prd.md). The exact texts are 
 - **Nothing over the edges of the picture:** the drone's OSD is there. Only a [message](#messages-and-warnings) may cover it, for a few seconds. Video is never cropped or stretched.
 - **The same look on every OS.** The system provides the window frame, the folder picker, the language and the scale.
 - **The shape of the window determines the layout,** not the OS.
-- **A message says what to do** and has at most one action. Error codes go to the log.
+- **A message says what to do** and has at most one action. Error codes go to the log, and so does the message itself, in English: `user got message "…"`. A new one has to get there too, see the [rules](architecture/log.md#rules-for-new-code).
 
 ## Main screen
 
@@ -93,6 +93,17 @@ How the mode interacts with the channel, the map and recording: [session](archit
 - **A group is a frame** with its name on a strip, the same on every page.
 - **A switch on the strip** turns the whole group off: filters, enhancements, indicators. Its rows go dull and keep their own marks for when it is on again.
 - **A check mark** is an item of such a group, **a round mark** is one of several, **a switch in a row** is a setting of its own. A row with a mark can be pressed anywhere.
+
+### Picture smoothness
+
+The first group on the Diagnostics page. It answers one question: does the picture go smoothly, and if not, why. It appears once there has been a picture.
+
+- **The answer is first:** “The picture runs smoothly”, “The picture is smooth now” or “The picture stutters” with the cause and what to do. It is about the last minute: two stutters in it, or losses that go on right now. One stutter is not a reason to worry. While auto search looks around for a moment, the answer stays: the picture will be back.
+- **How often** it has happened since the app was started, by causes: USB, the processor, reception, the screen. The bars have one neutral color: they compare, they do not warn. If there is one cause and it is already named above, only the number remains.
+- **A button** only if something in the settings helps, the same as in the warning about the processor.
+- **Processor headroom:** large, small or none. Hidden when the processor is the cause.
+- **Lost reception and frames missing from a recording** are there only if there were any.
+- **No graphs, percentages or milliseconds.** Those who need them have the group below and the log, where the same stutters are with their time.
 
 ## Decoder settings
 

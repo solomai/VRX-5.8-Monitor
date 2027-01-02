@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesor ne stiže. Isključite filtar „Slab signal”</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Postavke</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesor ne stiže. Isključite predsnimanje</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesor ne stiže. Zatvorite druge programe</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Koder za snimanje</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Sličice koje nedostaju u snimci</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Zapisnik</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB se prekida. Pokušajte s drugim priključkom USB 3 bez razdjelnika</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Slab prijem. Usmjerite antenu prema dronu ili doletite bliže</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Zaslon ne stiže. Zatvorite druge programe</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Uzrok je nepoznat. Spremite zapisnik, može pomoći da se pronađe</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB se prekidao</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesor nije stizao</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Slab prijem</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Zaslon nije stizao</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Nepoznat uzrok</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Glatkoća slike</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Slika trza</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Trenutačno nema slike</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Slika je sada glatka</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Slika teče glatko</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Posljednji trzaj bio je prije manje od minute</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Posljednji trzaj bio je prije %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Bez trzaja u %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Postavke</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Trzaji u %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Trznula je %n put u %1 min</numerusform>
+            <numerusform>Trznula je %n puta u %1 min</numerusform>
+            <numerusform>Trznula je %n puta u %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Rezerva procesora</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nema</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>mala</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>velika</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Prijem se prekinuo %n put</numerusform>
+            <numerusform>Prijem se prekinuo %n puta</numerusform>
+            <numerusform>Prijem se prekinuo %n puta</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>U snimci nedostaje %n sličica</numerusform>
+            <numerusform>U snimci nedostaju %n sličice</numerusform>
+            <numerusform>U snimci nedostaje %n sličica</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nije uspjelo. Ponovno pokrenite računalo i pokušajte još jednom</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesor ne stiže. Isključite predsnimanje</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor ne stiže. Isključite filtar „Slab signal”</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesor ne stiže. Zatvorite druge programe</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

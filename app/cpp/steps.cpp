@@ -46,6 +46,14 @@ void play(QQuickWindow *window, QStringList steps) {
         core->setSimulator(sim);
     } else if (what == "state") {
         qmlEngine(window)->singletonInstance<CoreBridge *>("Vrx", "Core")->pretend(value);
+    } else if (what == "smooth") {
+        QVariantMap all;
+        for (const QString &one : value.split('/')) {
+            QVariantList numbers;
+            for (const QString &n : one.section('=', 1).split(',')) numbers += n.toInt();
+            all[one.section('=', 0, 0)] = numbers.size() == 1 ? numbers[0] : QVariant(numbers);
+        }
+        qmlEngine(window)->singletonInstance<CoreBridge *>("Vrx", "Core")->pretendSmoothness(all);
     } else if (what == "adapters") {
         QVariantList all;
         for (int k = 1; k <= value.toInt(); k++) all += QVariantMap{{"id", QString("1-%1").arg(k)}, {"port", QString("1-%1").arg(k)}, {"usb3", true}, {"used", k == 1}, {"wanted", false}};

@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>El procesador no da abasto. Desactiva el filtro «Señal débil»</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ajustes</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>El procesador no da abasto. Desactiva la pregrabación</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>El procesador no da abasto. Cierra otros programas</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Codificador de grabación</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Fotogramas que faltan en la grabación</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Registro</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>El USB se interrumpe. Prueba otro puerto USB 3 sin hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Recepción débil. Apunta la antena al dron o acércalo</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>La pantalla no da abasto. Cierra otros programas</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>La causa es desconocida. Guarda el registro, puede ayudar a encontrarla</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>El USB se interrumpió</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>El procesador no dio abasto</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Recepción débil</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>La pantalla no dio abasto</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Causa desconocida</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Fluidez de la imagen</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>La imagen va a tirones</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Ahora no hay imagen</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Ahora la imagen es fluida</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>La imagen va fluida</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>El último tirón fue hace menos de un minuto</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>El último tirón fue hace %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Ningún tirón en %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Tirones en %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n tirón en %1 min</numerusform>
+            <numerusform>%n tirones en %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Margen del procesador</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>ninguno</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>pequeño</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>grande</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>La recepción se perdió %n vez</numerusform>
+            <numerusform>La recepción se perdió %n veces</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Falta %n fotograma en la grabación</numerusform>
+            <numerusform>Faltan %n fotogramas en la grabación</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>No ha funcionado. Reinicia el PC e inténtalo de nuevo</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>El procesador no da abasto. Desactiva la pregrabación</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>El procesador no da abasto. Desactiva el filtro «Señal débil»</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>El procesador no da abasto. Cierra otros programas</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

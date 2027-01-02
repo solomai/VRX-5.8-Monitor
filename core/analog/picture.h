@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "analog/colour.h"
+#include "analog/probe.h"
 #include "vrx/core.h"
 
 namespace vrx::analog {
@@ -19,6 +20,7 @@ public:
 
     void start(const Standard &s);
     void set(const vrx_picture &options) { options_ = options; }
+    void watch(Probe *probe) { probe_ = probe; }  // until the next call
     // noise, colour_noise: luma and color noise, IRE. interlaced: adjacent lines belong to the other field
     void row(int row, Yuv &line, float noise, float colour_noise, bool interlaced);
     void field_end();  // levels for the next field
@@ -50,6 +52,7 @@ private:
     const Sink sink_;
     const Standard *standard_ = &kNtsc;
     vrx_picture options_{};
+    Probe *probe_ = nullptr;
     std::vector<Row> rows_;
     int last_ = -1;  // the last row of this field that has come, -1: none yet
     std::array<uint32_t, 128> histogram_{};

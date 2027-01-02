@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "analog/math.h"
 #include "analog/simd.h"
@@ -46,7 +47,7 @@ void Decoder::set_picture(const vrx_picture &options) {
 
 Decoder::Stats Decoder::stats() const {
     Stats s;
-    s.fields = fields_;
+    s.fields = fields_, s.lines = lines_due_, s.broken = broken_;
     if (!standard_) return s;
     s.standard = standard_;
     s.sync_snr = tracker_.snr();
@@ -55,7 +56,8 @@ Decoder::Stats Decoder::stats() const {
     return s;
 }
 
-void Decoder::decode(const float *mhz, size_t count, const std::vector<uint8_t> &gone, uint64_t lost, bool restart) {
+void Decoder::decode(const float *mhz, size_t count, const std::vector<uint8_t> &gone, uint64_t lost, bool restart, Probe *probe) {
+    probe_ = probe, picture_.watch(probe);
     if (restart) {
         samples_ = {}, search_ = {};
         holes_.clear();
@@ -112,6 +114,7 @@ void Decoder::line() {
     GridLine &g = lines_[static_cast<size_t>(number) % kLines];
     const bool fade = faded();
     dark_ = fade ? dark_ + 1 : 0;
+    std::optional<Timed> timed(std::in_place, probe_, kSyncPart);
     const bool have = fade && dark_ <= kFadedLines ? tracker_.coast(samples_, plain) : tracker_.measure(samples_, plain, fade);
     g.number = number;
     g.missing = !have;
@@ -128,9 +131,11 @@ void Decoder::line() {
         field_.skip();
         poor_++;
     }
+    timed.emplace(probe_, kColourPart);
     // In the first lines after vertical sync there is no burst yet
     const int64_t row = field_.row(2 * number);
     colour_.add(g, have && !fade && number >= settled_ && field_.locked() && row >= -8 && row < standard_->height);
+    timed.reset();
     if (poor_ == 0) {
         const float white = tracker_.blank() + tracker_.depth() * 100 / standard_->sync_ire;
         hints_.centre_mhz = std::clamp((tracker_.tip() + white) / 2, -3.f, 3.f);
@@ -204,6 +209,7 @@ void Decoder::show(int64_t number) {
         return;
     }
     in_field_ = true;
+    lines_due_++, broken_ += line.torn || poor_ > kBlindLines;
     if (poor_ > kBlindLines) return;
     if (line.torn && (options_.hold_torn || line.missing)) return;  // the screen keeps the line of the previous frame
     const auto neighbour = [&](int64_t n) {
@@ -212,7 +218,10 @@ void Decoder::show(int64_t number) {
         return l.number == n && !l.torn && r >= 0 && r < standard_->height ? &l : nullptr;
     };
     const int apart = colour_.lines_apart();
-    colour_.split(line, neighbour(number - apart), options_.comb ? neighbour(number + apart) : nullptr, options_.comb, yuv_);
+    {
+        const Timed timed(probe_, kColourPart);
+        colour_.split(line, neighbour(number - apart), options_.comb ? neighbour(number + apart) : nullptr, options_.comb, yuv_);
+    }
     picture_.row(static_cast<int>(row), yuv_, noise_, colour_.noise(), field_.interlaced());
 }
 

@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Процесор не встигає. Вимкніть фільтр «Слабкий сигнал»</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Налаштування</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Процесор не встигає. Вимкніть передзапис</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Процесор не встигає. Закрийте інші програми</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Кодер запису</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Кадрів, яких немає в записі</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Журнал</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>Переривається USB. Спробуйте інший порт USB 3 без хаба</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Слабкий прийом. Спрямуйте антену на дрон або підлетіть ближче</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Екран не встигає. Закрийте інші програми</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Причина невідома. Збережіть журнал: він може допомогти її знайти</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>Переривався USB</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Не встигав процесор</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Слабкий прийом</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Не встигав екран</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Причина невідома</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Плавність картинки</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Картинка смикається</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Зараз картинки немає</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Зараз картинка плавна</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Картинка йде плавно</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Востаннє смикнулася менше хвилини тому</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Востаннє смикнулася %1 хв тому</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>За %1 хв жодного ривка</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Налаштування</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Ривків за %1 хв</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>За %1 хв смикнулася %n раз</numerusform>
+            <numerusform>За %1 хв смикнулася %n рази</numerusform>
+            <numerusform>За %1 хв смикнулася %n разів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Запас процесора</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>немає</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>малий</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>великий</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Прийом переривався %n раз</numerusform>
+            <numerusform>Прийом переривався %n рази</numerusform>
+            <numerusform>Прийом переривався %n разів</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>У записі бракує %n кадру</numerusform>
+            <numerusform>У записі бракує %n кадрів</numerusform>
+            <numerusform>У записі бракує %n кадрів</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Не вдалося. Перезавантажте ПК і спробуйте ще раз</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Процесор не встигає. Вимкніть передзапис</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Процесор не встигає. Вимкніть фільтр «Слабкий сигнал»</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Процесор не встигає. Закрийте інші програми</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

@@ -8,6 +8,7 @@
 
 #include "about.h"
 #include "host.h"
+#include "one_line.h"
 #include "platform/system.h"
 #ifdef Q_OS_ANDROID
 #include "platform/folders.h"
@@ -23,13 +24,12 @@ CoreBridge::CoreBridge(QObject *parent) : QObject(parent) {
     setSimulator({{"on", Host::options.simulator}, {"pal", true}, {"muted", false}, {"snr", 30}});
 #endif
     state_.channel = -1, state_.search_in_s = -1;
-    const QByteArray log = Host::options.log.toUtf8();
-    vrx_config config{sizeof config, log.isEmpty() ? nullptr : log.constData(), nullptr, nullptr};
+    const QByteArray log = Host::options.log.toUtf8(), about = about::text().toUtf8();
+    vrx_config config{sizeof config, log.isEmpty() ? nullptr : log.constData(), nullptr, nullptr, about.constData()};
 #ifdef Q_OS_ANDROID
     config.usb = vrx::app::usb_host(), config.folders = vrx::app::folder_host();
 #endif
     if (vrx_create(&config, &core_) != VRX_OK) qFatal("vrx_create");
-    vrx_log(about::text().toUtf8().constData());
     vrx_on_change(core_, [](void *user) { static_cast<CoreBridge *>(user)->rows.call(); }, this);
     for (const vrx_channel &c : channels()) channel_names_ += QString::fromLatin1(c.name), channel_mhz_ += int(c.mhz);
     kinds_.fill(QString(), channel_names_.size()), levels_.fill(0, channel_names_.size());
@@ -81,6 +81,7 @@ void CoreBridge::poll() {
     if (++polls_ % kPollsPerMeasure) return;
     if (polls_ % kPollsPerSecond == 0) {
         if (watch_adapters_) read_adapters();
+        if (watch_smoothness_) read_smoothness();
         const auto since = [&](uint64_t vrx_state::*field) {
             const uint64_t now = state_.*field, before = second_ago_.*field;
             return double(now >= before ? now - before : now);  // after the source opens, counting starts from zero
@@ -114,6 +115,32 @@ void CoreBridge::read_adapters() {
     emit adaptersChanged();
 }
 
+void CoreBridge::setWatchSmoothness(bool on) {
+    if (on == watch_smoothness_) return;
+    watch_smoothness_ = on;
+    if (on) read_smoothness();  // the page opens with the numbers in place
+    emit watchChanged();
+}
+
+void CoreBridge::read_smoothness() {
+    vrx_smoothness now{};
+    now.size = sizeof now;
+    if (vrx_get_smoothness(core_, &now) != VRX_OK) return;
+    const auto list = [](const auto &counts) {
+        QVariantList all;
+        for (const uint32_t n : counts) all += int(n);
+        return all;
+    };
+    QVariantMap all{{"stutters", list(now.stutters)}, {"recent", list(now.recent)}, {"breaks", int(now.breaks)}, {"spare", int(now.spare)},
+                    {"watched", int(now.watched_s)}, {"ago", int(now.last_s)}};
+#ifdef VRX_DEV
+    for (const auto &[key, value] : pretended_smoothness_.asKeyValueRange()) all[key] = value;
+#endif
+    if (all == smoothness_) return;
+    smoothness_ = all;
+    emit smoothnessChanged();
+}
+
 void CoreBridge::setAdapter(const QString &id) {
     const QByteArray text = id.toUtf8();
     vrx_command c = command(VRX_COMMAND_ADAPTER);
@@ -124,6 +151,8 @@ void CoreBridge::setAdapter(const QString &id) {
 bool CoreBridge::saveLog(const QString &path) const {
     return vrx_save_log(core_, path.toUtf8().constData(), about::text().toUtf8().constData()) == VRX_OK;
 }
+
+void CoreBridge::log(const QString &line) const { vrx_log(one_line(line.toStdString()).c_str()); }
 
 void CoreBridge::read_scan() {
     static const auto name = [](uint32_t state) {
@@ -234,6 +263,11 @@ QString CoreBridge::link() const {
 void CoreBridge::pretend(const QString &link) {
     pretended_ = link;
     emit changed();
+}
+
+void CoreBridge::pretendSmoothness(const QVariantMap &smoothness) {
+    pretended_smoothness_ = smoothness;
+    read_smoothness();
 }
 
 void CoreBridge::setSimulator(const QVariantMap &simulator) {

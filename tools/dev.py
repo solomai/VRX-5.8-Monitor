@@ -300,7 +300,7 @@ def build(target, *cmake_targets, simulator=True):
         fail(f"first run: python tools/dev.py setup {target}")
     cmake = TOOLS / "cmake" / "bin" / ("cmake" + EXE)
     run(cmake, "--preset", target, "-B", out, "-Wno-dev", f"-DVRX_DEV={'ON' if simulator else 'OFF'}",
-        f"-DVRX_VERSION={version()}", f"-DVRX_COMMIT={commit()}", env=env)
+        f"-DVRX_VERSION={version()}", f"-DVRX_COMMIT={commit()}", f"-DVRX_RELEASE={'ON' if release() else 'OFF'}", env=env)
     run(cmake, "--build", out, *(a for t in cmake_targets for a in ("--target", t)), env=env)
     return env
 
@@ -383,16 +383,18 @@ def version():
 
 
 def commit():
-    """What the app shows after the version: "fcae7c9" or "fcae7c9, modified". Empty in a release, that is, with the variable
-    VRX_RELEASE=true (.github/workflows/release.yml) or in an unchanged checkout of the tag."""
+    """What this is built from: "fcae7c9" or "fcae7c9, modified". Always in the log, and except in a release also after the version."""
+    # The variable comes from in_wsl. The length does not depend on the git settings: the log hides 12 digits as a MAC address
+    return os.environ.get("VRX_COMMIT") or git("describe", "--always", "--abbrev=7", "--dirty=, modified", "--exclude=*") or "unknown commit"
+
+
+def release():
+    """With the variable VRX_RELEASE=true (.github/workflows/release.yml) or in an unchanged checkout of the tag."""
     if os.environ.get("VRX_RELEASE") == "true":
-        return ""
-    if given := os.environ.get("VRX_COMMIT"):  # from in_wsl
-        return given
-    found = git("describe", "--always", "--dirty=, modified", "--exclude=*")
-    if found and "modified" not in found and f"v{version()}" in git("tag", "--points-at", "HEAD").split():
-        return ""
-    return found or "unknown commit"
+        return True
+    if os.environ.get("VRX_COMMIT"):  # from in_wsl, which would have said it
+        return False
+    return "modified" not in commit() and f"v{version()}" in git("tag", "--points-at", "HEAD").split()
 
 
 def windows_installer(folder):
@@ -636,7 +638,7 @@ def sign(apk, out, env):
         print(f"Note: a new test key {key} was created. An APK with another key does not install over an installed one: to "
               "update it, copy test.keystore here from the PC where you built before")
     aligned = out.with_suffix(".aligned")
-    zopfli = [] if commit() else ["-z"]  # 5 % smaller, but takes minutes: only for a release
+    zopfli = ["-z"] if release() else []  # 5 % smaller, but takes minutes: only for a release
     run(tools / ("zipalign" + EXE), "-f", *zopfli, "-P", "16", "4", apk, aligned, env=env)
     run(java / ("java" + EXE), "-jar", tools / "lib" / "apksigner.jar", "sign", "--ks", key, "--ks-pass",
         "pass:android", "--out", out, aligned, env=env)
@@ -663,9 +665,9 @@ def in_wsl(action):
     name = wsl_ubuntu()
     if not name:
         fail("the Ubuntu package is built in WSL, and there is no Ubuntu there. Install it and run again:\n  wsl --install -d Ubuntu-24.04")
-    # We pass the version and the commit: git in WSL may not trust a repository on a Windows drive that it considers foreign
-    build_of = f"VRX_COMMIT={commit()}" if commit() else "VRX_RELEASE=true"
-    run("wsl.exe", "-d", name, "--cd", ROOT, "-e", "env", f"VRX_VERSION={version()}", build_of, "python3", "tools/dev.py", action, "ubuntu")
+    # We pass what git knows: in WSL it may not trust a repository on a Windows drive that it considers foreign
+    build_of = f"VRX_VERSION={version()}", f"VRX_COMMIT={commit()}", f"VRX_RELEASE={'true' if release() else 'false'}"
+    run("wsl.exe", "-d", name, "--cd", ROOT, "-e", "env", *build_of, "python3", "tools/dev.py", action, "ubuntu")
 
 
 def main():

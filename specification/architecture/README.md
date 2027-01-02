@@ -21,15 +21,15 @@ How the app that meets the requirements in [prd.md](../prd.md) is built. Externa
 
 | Module | Responsible for | Requirements |
 |---|---|---|
-| `core/session` | Commands, the rules automaton, timers, stream rate choice, state for the UI | C2, C3, C7–C12, A3, D10, V5, V11, U5 |
+| `core/session` | Commands, the rules automaton, timers, stream rate choice, state for the UI, what stops the picture ([metrics](metrics.md)) | C2, C3, C7–C12, A3, D10, V5, V11, U5, U10 |
 | `core/source` | IQ banks with a timestamp: adapter with recovery, file, simulator | A1–A3, A5, N3 |
 | `core/pipeline` | Threads, queues, gain, signal presence, `VideoFeed` | C5, C6, T1–T5, V1 |
 | `core/analog` | Combining receivers, demodulator, speck removal, NTSC and PAL decoder | C4, N1, T3, V9, V10 |
 | `core/scan` | Passes, state of the 48 channels, spectrum, choice of the strongest | C1, C7, C8, C13, N2, H1 |
 | `core/record` | Encoding, pre-recording, MP4, PNG, disk space | D1–D10 |
 | `core/log` | Log, personal data filter, crashes | U6 |
-| `core/platform` | Thread priorities, files by path and by `content://` address | A3, D6, Q9 |
-| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK, the macOS app | U1–U4, U6–U8, V2–V8, D6, I7, I8 |
+| `core/platform` | Thread priorities, files by path and by `content://` address, what the device gives the app | A3, D6, Q9, U10 |
+| `app` | QML, `CoreBridge`, `VideoItem`, settings, sound, keeping the screen on, APK, the macOS app | U1–U4, U6–U10, V2–V8, D6, I7, I8 |
 | `tools/setup` | `vrx-setup`: driver or access | A4, I1–I4 |
 | `installer` | Packages for Windows and Ubuntu, signing | I1, I2, I5, I6 |
 | `tools/cli` | `vrx-cli`: the core without a window, measurements, IQ recording | Q1–Q6 |
@@ -56,6 +56,7 @@ The rest of the repository: `firmware/` the chip program ([description](../firmw
 | `control` | normal | commands | nothing |
 | `encode` | below normal | 4 frames | the oldest frame, which will be missing from the recording |
 | `writer` | below normal | a packet ring, from 5 s | the oldest seconds if the disk hangs for long |
+| `log` | normal | 1024 lines | the newest lines, and it writes how many |
 
 - **Age is counted from the capture of the bank,** not from its arrival: after a host pause banks arrive together, and only this way can the old ones be told apart. So 20 and 26 ms do not add up, and Q2 (30 ms) is met. The clock is monotonic; changes to the OS clock do not affect it.
 - **`demod` decodes by itself** while demodulation and decoding together take less than 0.6 of a bank's time and fewer than four banks wait. This saves a wake-up for every bank and keeps the data in the cache of one core: a fifth less CPU time, and the lines are ready sooner. Otherwise the block goes to `decode`, and the two work at the same time.
@@ -113,7 +114,7 @@ The `BankSource` interface has three implementations: `AdapterSource`, `FileSour
 - **Several adapters** (A5). The RTL8812BU/8822B has no serial number, so an adapter is recognized by its connector. In USB 2 and USB 3 modes the same connector has different port numbers, and the ID holds both. If the chosen adapter is absent, whichever is present works; when the chosen one returns, the picture does not jump to it by itself.
 - **USB 2 → 3** (A2). The adapter disappears from the bus and appears again. In the “Opening” state this is not a disconnection: `source` waits up to 14 s. First comes a normal request, then a forced one, and on Linux and Android also a port reset. There are no further attempts, otherwise on a port without USB 3 the adapter would switch forever. On macOS the system may never answer the command that disconnects the chip, so the request runs in its own thread, and after 2.5 s `source` goes on without it.
 - **Failure reason:** no adapter, no driver or no rights, busy, USB 2 only, does not start (three failed starts in a row). As soon as the cause is gone, reception starts by itself. For the first 2 s after connection no errors are shown: the OS is still setting the device up.
-- **Recovery** goes from cheap to expensive: a pulse in the chip (0.4 ms) → stream restart (~250 ms) → reopening (~2.3 s) → waiting for the device. If there are no banks for 150 ms, the state becomes “Restarting”. While scanning it takes 3 s, because every retune stops the stream; shorter pauses are summed up in the log every 10 s.
+- **Recovery** goes from cheap to expensive: a pulse in the chip (0.4 ms) → stream restart (~250 ms) → reopening (~2.3 s) → waiting for the device. If there are no banks for 150 ms, the state becomes “Restarting”. While scanning it takes 3 s, because every retune stops the stream; shorter pauses are summed up in the log every 10 s, a single one only if it took more than 1 s.
 - **Gain** (C5, C6). `demod` measures the level, a rule in `core/pipeline` chooses the gain, and the stream is not restarted. Each bank carries its own gain, so a change does not cause another one until it takes effect. The target is −12 dBFS, and within −18…−6 the gain stays put; a louder signal is turned down in 1 ms, a quieter one is turned up after 50 ms, so Wi-Fi bursts do not make it swing.
 - **Auto rate** (N3): 40 → 20 MS/s when 3 of 5 seconds have over 2 % losses, when there were 3 restarts in 10 s, or when the CPU constantly cannot keep up. It does not go back by itself, because the picture would blink. What returns it to 40: a choice in the settings, a good or fair port check, another port, reconnection, a new launch.
 - **Android** hands over the device only through `UsbManager`: `app` passes three functions to the core (`vrx_usb_host`), and the core gets a descriptor. The system asks for the permission, and asks again after USB 2 → 3 unless “Always” is chosen: to it, this is a new device. Android does not name the connector, so the adapter's place is the bus and the order on it. In the background reception stops.
@@ -128,7 +129,7 @@ Changes in the behavior of `waybeam-sdr` and devourer that the build makes, beca
 
 ![Session states](session.svg)
 
-`control` is the only thread that changes the state, so the rules have no locks. It passes an event to the rules (`Rules`) and performs the actions they return.
+`control` is the only thread that changes the state, so the rules have no locks. It passes an event to the rules (`Rules`) and performs the actions they return. The rules also name the event (`Rules::why()`), and the log shows it as the reason: `mode: viewing R8 -> map, map opened`.
 
 | Event | Reception | Auto search | Recording |
 |---|---|---|---|
@@ -249,11 +250,29 @@ Full description: [`core/include/vrx/core.h`](../../core/include/vrx/core.h).
 
 ## Log
 
-One per process, in English, 2 files of 5 MB. Every line goes through a filter that removes MAC addresses, serial numbers, the user name and the home folder (U6).
+One per process, in English, 2 files of 5 MB. Every line goes through a filter that removes MAC addresses, serial numbers, the user name and the home folder (U6). How it works inside, with a diagram: [log.md](log.md).
 
-- **Where to look for a cause:** state changes, `settings:`, `scan:` (signals appearing and disappearing), `encoder:`, `ffmpeg:`, `setup:`, `qt:`; metrics once a minute while there is a picture.
-- **A crash:** the `crash:` line. If the process simply vanished, the next launch writes `the previous run did not finish`; on Android after `app: in the background` this is normal.
-- **The chip driver:** lost banks are summed up once a second; details wait in memory and get into the log only when the adapter did not open, the stream stopped or the program crashed. All lines at once: `VRX_DRIVER_LOG=1`, stderr.
+- **Whoever writes never waits.** `log::add()` copies the format's address and the arguments into a queue without a lock. The `log` thread makes the text, filters it and writes the file. The compiler checks the arguments against the format.
+- **Urgent threads** (`usb`, `demod`, `decode`, `scan`, `render`) do not even wake `log`, since a wake-up costs more than the line itself: while a source is open, `control` does it every 50 ms. If `control` is stuck, `log` wakes by the clock after 150 ms; after that, or if no source is open, they wake it themselves. The driver's `fprintf` goes the same way (`third_party/config/driver_log.h`), because it reports lost banks from `usb`.
+- **Before the process may end,** the log is given time to finish: `vrx_log_flush` at the exit, after a fatal Qt error and when Android moves the app to the background. If the system kills the app, only lines not yet written are lost, usually those of the last fraction of a millisecond, for urgent threads of the last 50 ms, or 150 ms if `control` is stuck.
+- **Where to look for a cause:** the table below, then `adapter:`, `signal:`, `scan:` (transmitters appearing and disappearing), `record:`, `encoder:`, `ffmpeg:`, `setup:`, `qt:`; metrics once a minute of viewing. **If the picture stuttered,** look for `problem:`: [Metrics](metrics.md#reading-a-log) explains it and the lines `perf:`, `reception:`, `filters:`, `device:`.
+
+| Line | What it tells | When |
+|---|---|---|
+| `user got message "No signal on R8"` | Every message the user saw: short ones, warnings, the title in the middle of the window, the search for a transmitter, weak reception, the result of the USB check | When it appears. That it went away is not written |
+| `mode: viewing R8 -> map, map opened` | Viewing and where, `searching`, `map`, `closed`; `(auto search)` if it is on; the reason | At every change, before its consequences. Not for a scan of auto search that changes nothing: `perf:` counts those |
+| `pipeline: sparkles on -> off` | What the received data goes through: receivers, filters, enhancements, format, colour, rate, gain. With a reason, if the app did it itself: `pipeline: rate 40 -> 20 MS/s, USB losses`, `pipeline: weak signal paused, …` | All of them before the source opens, then a switch at once, a slider after a second of silence |
+| `settings: search every 30 s -> 15 s` | The other settings of the core: recording, auto search, the chosen adapter | The same |
+| `app: …`, `window: …` | What the core does not know: language, indicators, sound, whether the folders are the usual ones; the map, the settings, full screen | At the start and at every change |
+| `problem: …` | The picture stood or data is lost all the time, and because of what | At once |
+| `perf: …`, `reception: …`, `filters: …` | Load, losses, latency, stutters; the signal; what the filters do and cost | Once a minute of viewing, and sooner after a change |
+| `state: …` | The mode and all settings in one line | Next to the metrics, half an hour after the start and then every 30 minutes, in every new file, at the start of a recording, at the top of a saved log |
+
+- **A crash:** the `crash:` line, after everything that was in the queue. The crashed thread gives `log` 0.2 s for this. If `log` does not answer, the thread writes only the reason itself, without details. If the process simply vanished, the next launch writes `the previous run did not finish`; on Android after `app: in the background` this is normal.
+- **The chip driver:** lost banks are summed up once a minute; details wait in memory and get into the log only when the adapter did not open or did not get to USB 3, the stream stopped or the program crashed. All lines at once: `VRX_DRIVER_LOG=1`, stderr.
+- **`usb: other devices: …`** (Android): what is connected besides the adapter. A USB 3 flash drive there shows whether the converter passes USB 3.
+- **`log: N lines lost`:** the queue was full, that is, more than 1024 lines came faster than the disk took them; or the file did not take them, for example because there was no space.
+- **`log: slow disk`:** writing the log took more than 200 ms, usually it is a few µs. How many times, how long and when; at once the first time, then once a minute. Recording goes to a disk too, so compare the time with its troubles.
 
 ## Build
 
@@ -283,7 +302,7 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 4. **`publish`** attests the packages and creates the tag and the release only when all of them are ready, then deletes the releases with lower numbers. Their tags stay, and with them the source code of every version.
 
 - **The version** exists only as a git tag `vX.Y.Z`, each number up to 999. `dev.py` takes it from the `VRX_VERSION` variable, on a developer's PC from the latest tag, and while there are no tags, from `CMakeLists.txt`.
-- **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, the log, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
+- **The commit** follows the number in every build that is not a release, for example `0.1.0 (fcae7c9)` or `0.1.0 (fcae7c9, modified)`: such a build repeats the number of the last release. It is shown in the app, `vrx --version` and `vrx-cli`; package and exe properties hold only the number. The log names the commit in a release too: every start begins, under a line of dashes, with `VRX 0.1.0 (fcae7c9), built 2026-12-31 17:17, Qt 6.12.1`, in `vrx-cli` only up to the comma. A release is a build with `VRX_RELEASE=true` or from an unchanged checkout of the tag.
 - **File names have no version,** so links to the latest packages are permanent: `https://github.com/solomai/VRX-5.8-Monitor/releases/latest/download/<file>`.
 - **Authenticity.** `gh attestation verify <file> --repo solomai/VRX-5.8-Monitor` confirms that this workflow built the file; the commit is on the [attestations page](https://github.com/solomai/VRX-5.8-Monitor/attestations). This does not vouch for the third-party code inside.
 - **Releases are immutable** (Settings → General → Releases): the files and the tag of a published one do not change. The number of a deleted one cannot be used again, so a mistake is fixed by the next version.
@@ -300,16 +319,18 @@ Packages for users are built by GitHub Actions (`.github/workflows/release.yml`)
 | Test | What it checks |
 |---|---|
 | `rules_test` | The [session](#session) event table |
+| `journal_test` | The cause of a stutter: on made up numbers and on the live pipeline with one stage slowed down on purpose; what the log and the user get (U10) |
 | `queue_test`, `feed_test` | Age, order and gaps in the queues; passing lines to the screen (T1–T3, Q2) |
 | `adapter_source_test` | A fake `Radio`: connection, USB 2 → 3, rights, hangs, sleep, losses, two adapters (A1–A3, A5, C5, N3, U5) |
 | `adapter_test` | The `waybeam-sdr` build with our substitutions, the adapter list, Android access |
 | `signal_test` | Before the picture: the error of the demodulated frequency, two receivers, line search, no memory allocated during reception |
 | `analog_test`, `decode_test` | Colors, standard, frequency offset, losses, noise, fading |
 | `picture_test` | Picture quality: what every filter and setting leaves of its own defect (V9, V10), weak signal, lines in place, how soon the picture comes |
-| `pipeline_test` | Between the threads: capture time, dropping old data, the last lines, the frame for recording (Q1, Q2) |
+| `pipeline_test` | Between the threads: capture time, dropping old data, the last lines, the frame for recording, counting (Q1, Q2) |
 | `scan_test` | One VTX is one channel, Wi-Fi is not video, aging |
 | `record_test` | Pre-recording, pauses, splitting, a slow disk, a crash, proportions, `content://` folders |
-| `log_test`, `setup_test`, `core_test` | The log without personal data; `vrx-setup` for Ubuntu on a substitute file system; the ABI |
+| `log_test`, `driver_log_test` | The log without personal data, nobody waits for it, the last lines and the reason of a crash; the driver's lines |
+| `setup_test`, `core_test` | `vrx-setup` for Ubuntu on a substitute file system; the ABI |
 
 - **Quality** is an error from the known truth of a generated scene, with an upper limit only: a better result never fails. A known defect is printed without a limit, so that the test does not call it normal.
 - **`tests/mutants.py`** breaks the core in a hundred places, which the tests must notice, and makes a dozen changes for the better or just as good, which they must accept. Run it after changing the decoder, the queues, the recording colors or their tests.

@@ -3,6 +3,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 #include "clock.h"
 #include "vrx/core.h"
@@ -31,23 +32,30 @@ public:
 
     bool fast() const { return fast_; }
     void reset() { *this = {}; }
-    void slow() { fast_ = false; }  // the CPU constantly falls behind: half the samples
+    void slow() { short_ |= fast_, slow("the processor falls behind"); }  // half the samples
+    bool processor() const { return short_; }  // that was why
+    const char *why() const { return why_; }  // why it is not fast, for the log
     // running: banks are coming
     void update(Time now, bool running, const UsbCount &count) {
         if (!fast_) return;
         if (window_at_ == Time{} || now - window_at_ > kRestartWindow) window_at_ = now, restarts_then_ = count.restarts;
-        if (count.restarts - restarts_then_ >= kRestarts) fast_ = false;
+        if (count.restarts - restarts_then_ >= kRestarts) slow("stream restarts");
         if (second_at_ == Time{}) second_at_ = now, then_ = count;
         if (now - second_at_ < std::chrono::seconds(1)) return;
         if (running) {
             history_ = (history_ << 1 | (count.loss_since(then_) > kLoss)) & ((1u << kWindow) - 1);
-            if (__builtin_popcount(history_) >= kBadSeconds) fast_ = false;
+            if (__builtin_popcount(history_) >= kBadSeconds) slow("USB losses");
         }
         second_at_ = now, then_ = count;
     }
 
 private:
-    bool fast_ = true;
+    void slow(const char *why) {
+        if (std::exchange(fast_, false)) why_ = why;
+    }
+
+    bool fast_ = true, short_ = false;
+    const char *why_ = "";
     Time second_at_{}, window_at_{};
     UsbCount then_;
     uint32_t restarts_then_ = 0;

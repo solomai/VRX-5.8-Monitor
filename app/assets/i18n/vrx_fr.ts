@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Le processeur ne suit pas. Désactivez le filtre « Signal faible »</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Réglages</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Le processeur ne suit pas. Désactivez le préenregistrement</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Le processeur ne suit pas. Fermez d’autres programmes</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Encodeur d’enregistrement</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Images manquantes dans l’enregistrement</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Journal</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>L’USB s’interrompt. Essayez un autre port USB 3 sans hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Réception faible. Orientez l’antenne vers le drone ou rapprochez-le</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>L’écran ne suit pas. Fermez d’autres programmes</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>La cause est inconnue. Enregistrez le journal, il peut aider à la trouver</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>L’USB s’est interrompu</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Le processeur n’a pas suivi</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Réception faible</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>L’écran n’a pas suivi</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Cause inconnue</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Fluidité de l’image</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>L’image saccade</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Pas d’image pour l’instant</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>L’image est fluide maintenant</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>L’image est fluide</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>La dernière saccade date de moins d’une minute</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>La dernière saccade date de %1 min</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Aucune saccade en %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Réglages</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Saccades en %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n saccade en %1 min</numerusform>
+            <numerusform>%n saccades en %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Marge du processeur</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>aucune</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>petite</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>grande</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>La réception a été perdue %n fois</numerusform>
+            <numerusform>La réception a été perdue %n fois</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Il manque %n image dans l’enregistrement</numerusform>
+            <numerusform>Il manque %n images dans l’enregistrement</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Cela n’a pas fonctionné. Redémarrez le PC et réessayez</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Le processeur ne suit pas. Désactivez le préenregistrement</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Le processeur ne suit pas. Désactivez le filtre « Signal faible »</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Le processeur ne suit pas. Fermez d’autres programmes</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

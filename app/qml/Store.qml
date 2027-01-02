@@ -61,6 +61,7 @@ Item {
     property string adapter: ""       // id of the selected one, if there are several
     function choose(id) { adapter = id; Core.setAdapter(id) }
     Binding { target: Core; property: "watchAdapters"; value: store.panel }
+    Binding { target: Core; property: "watchSmoothness"; value: store.panel && store.page === "diagnostics" }
     readonly property var radio: ({ rate: rate, manualGain: manualGain, gain: gain })
     onRadioChanged: Core.setRadio(radio)
 
@@ -131,7 +132,9 @@ Item {
     // ---- source
     property bool searched: false     // auto search was on when the app went to the background
     function open() {
+        if (!opened) { opened = true; Core.log(facts) }
         Core.setAdapter(adapter)
+        Core.setInterval(interval)           // also the usual one: then the log has it
         Core.openAdapter(saved)
         if (searched) Core.setSearch(true)   // before the map: turned on after it, it would close the map
         if (mapOpen) Core.setMap(true)
@@ -146,7 +149,7 @@ Item {
         if (adapterProblem) return
         mapView = view; mapOpen = true
     }
-    onMapOpenChanged: Core.setMap(mapOpen)
+    onMapOpenChanged: { noSignal = false; Core.setMap(mapOpen) }   // otherwise after a choice the old channel's message would flash
     onAdapterProblemChanged: if (adapterProblem) mapOpen = false   // the explanation is not visible under the map
     function pick(index) {
         if (index < 0) return
@@ -183,7 +186,7 @@ Item {
         target: Access
         function onFinished(result) {
             store.replug = result === "replug" && store.needsAccess
-            if (result === "failed") store.say(qsTr("It did not work. Restart the PC and try again"), "", true)
+            if (result === "failed") store.say(() => qsTr("It did not work. Restart the PC and try again"), "", true)
         }
     }
     readonly property bool hasPicture: Core.frameWidth > 0 && !adapterProblem
@@ -211,7 +214,7 @@ Item {
 
     // ---- messages: a short one for 4 s; a warning for 6 s, then only a mark until it goes away
     property var toast: null          // text, path: what to show, bad: something failed
-    function say(text, path, bad) { toast = { text: text, path: path || "", bad: !!bad }; brief.interval = bad ? 8000 : 4000; brief.restart() }
+    function say(what, path, bad) { toast = { text: what(), path: path || "", bad: !!bad }; brief.interval = bad ? 8000 : 4000; brief.restart(); got(what) }   // what: () => qsTr("...")
     Timer { id: brief; onTriggered: store.toast = null }
     // While recording, space matters more: the rest is visible in the picture too
     property bool diskLow: false
@@ -234,6 +237,7 @@ Item {
         untold = notices.filter(n => untold.indexOf(n) >= 0 || known.indexOf(n) < 0 && !back(n))
         known = notices
         if (notices.indexOf(told) < 0) tellNext()
+        Qt.callLater(readNotices)   // one that has gone is news when it comes back
     }
     function tellNext() { told = untold[0] || ""; untold = untold.slice(1) }
     function tellAgain() { untold = notices; tellNext() }
@@ -242,37 +246,72 @@ Item {
         if (told === name) tellNext()
         mapOpen = false; page = where; panel = true
     }
+    // Each goes to the log once, when its text is visible for the first time: on the plate or in the settings
+    readonly property string relief: prerec > 0 && !Core.recording ? "prerec" : filters && carrier ? "carrier" : ""   // what to turn off to help the processor
+    function reliefText() {           // not a property: the log asks for it in English
+        return relief === "prerec" ? qsTr("The processor can't keep up. Turn off pre-recording")
+             : relief === "carrier" ? qsTr("The processor can't keep up. Turn off the “Weak signal” filter") : qsTr("The processor can't keep up. Close other programs")
+    }
+    readonly property string reliefPage: relief === "prerec" ? "root" : relief === "carrier" ? "decoder" : ""   // where that is turned off
+    readonly property string visibleNotices: (panel ? notices : telling ? notices.filter(n => n === told) : []).map(n => n === "cpu" ? n + " " + relief : n).join(",")
+    property var read: []             // of those that have not gone away yet
+    onVisibleNoticesChanged: Qt.callLater(readNotices)
+    signal appeared(string notice)
+    function readNotices() {
+        const all = visibleNotices ? visibleNotices.split(",") : [], fresh = all.filter(n => read.indexOf(n) < 0)
+        read = read.filter(n => notices.indexOf(n.split(" ")[0]) >= 0).concat(fresh)
+        for (const n of fresh) appeared(n.split(" ")[0])
+    }
     Timer { id: turn; interval: 6000; repeat: true; running: store.telling; onTriggered: store.tellNext() }   // after a short message and the settings anew
 
     Connections {
         target: Core
         function onChanged() {
             if (Core.keep >= 0) store.saved = Core.keep
+            if (Core.usb === 1) store.verdictRead = false
             if (Core.weak > 0 && Core.weak !== store.warned) { store.warned = Core.weak; store.beeps = 0 }
         }
         function onAdaptersChanged() {        // the core may have learned which socket in USB 3 mode is the same one
             const chosen = Core.adapters.find(a => a.wanted)
             if (chosen) store.adapter = chosen.id
         }
-        function onShotDone(path) { path ? store.say(qsTr("Screenshot saved"), path) : store.say(qsTr("The screenshot was not saved. Check its folder"), "", true) }
+        function onShotDone(path) { path ? store.say(() => qsTr("Screenshot saved"), path) : store.say(() => qsTr("The screenshot was not saved. Check its folder"), "", true) }
         function onVideoDone(path, reason) {   // vrx_stop: command, map, channel, standard, no signal, no space, error
-            if (path) store.say([qsTr("Video saved"), qsTr("Recording stopped, video saved"), qsTr("Recording stopped, video saved"),
+            if (path) store.say(() => [qsTr("Video saved"), qsTr("Recording stopped, video saved"), qsTr("Recording stopped, video saved"),
                                  qsTr("The standard has changed, video saved"), qsTr("Recording stopped: no signal, video saved"),
                                  qsTr("The disk is full, video saved"), qsTr("Recording failed, the part before it is saved")][reason], path, reason > 4)
-            else store.say(reason === 5 ? qsTr("The disk is full, nothing recorded") : reason === 6 ? qsTr("Recording failed. Check the video folder") : qsTr("Too short, nothing recorded"), "", true)
+            else store.say(() => reason === 5 ? qsTr("The disk is full, nothing recorded") : reason === 6 ? qsTr("Recording failed. Check the video folder") : qsTr("Too short, nothing recorded"), "", true)
         }
-        function onStronger(channel) { store.say(qsTr("%1: stronger signal").arg(Core.channelNames[channel])) }
+        function onStronger(channel) { store.say(() => qsTr("%1: stronger signal").arg(Core.channelNames[channel])) }
     }
 
     function saveLog(path) {
-        if (Core.saveLog(path)) say(qsTr("Log saved"), path)
-        else say(qsTr("The log was not saved. Choose another folder"), "", true)
+        if (Core.saveLog(path)) say(() => qsTr("Log saved"), path)
+        else say(() => qsTr("The log was not saved. Choose another folder"), "", true)
     }
 
     function shareLog() {
         if (Core.saveLog(Host.shared)) Host.shareLog()
-        else say(qsTr("The log was not saved"), "", true)
+        else say(() => qsTr("The log was not saved"), "", true)
     }
+
+    // ---- the log: what the user was told, in English in any language, and what the core does not know about
+    function english(what) { Host.plain(true); try { return what() } finally { Host.plain(false) } }
+    function got(what) { Core.log('user got message "' + english(what) + '"') }   // what: as in say()
+    property bool verdictRead: false  // the result of the last USB check
+    property bool opened: false
+    readonly property string facts: {
+        const shown = [showChannel && "channel", showLevel && "level", showStandard && "standard", showFps && "fps", showDelay && "delay", showLoss && "losses"].filter(n => n)
+        const folder = path => path ? "chosen" : "default"   // the path itself may tell about its owner
+        return "app: language " + Host.language + ", indicators " + (indicators ? "on (" + (shown.join(", ") || "none") + ")" : "off")
+             + ", warning sound " + (weakSound ? "on" : "off") + ", video folder " + folder(videoDir) + ", screenshot folder " + folder(shotDir)
+    }
+    onFactsChanged: if (opened) Core.log(facts)
+    readonly property string view: [mapOpen ? (mapView ? "spectrum" : "channel map") : "", panel ? "settings" + (page === "root" ? "" : " (" + page + ")") : "",
+                                    fullscreen ? "full screen" : ""].filter(n => n).join(", ") || "picture"
+    property string viewed: "picture"
+    onViewChanged: Qt.callLater(logView)   // the page and the panel change one after another
+    function logView() { if (view !== viewed) { viewed = view; Core.log("window: " + view) } }
 
     function togglePanel() { panel = !panel; page = "root" }
     function back() {

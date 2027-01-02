@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Il processore non ce la fa. Disattiva il filtro «Segnale debole»</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Impostazioni</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Il processore non ce la fa. Disattiva la preregistrazione</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Il processore non ce la fa. Chiudi altri programmi</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Codificatore di registrazione</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Fotogrammi mancanti nella registrazione</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Registro</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>L’USB si interrompe. Prova un’altra porta USB 3 senza hub</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Ricezione debole. Punta l’antenna verso il drone o avvicinalo</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Lo schermo non ce la fa. Chiudi altri programmi</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>La causa è sconosciuta. Salva il registro, può aiutare a trovarla</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>L’USB si è interrotta</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Il processore non ce l’ha fatta</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Ricezione debole</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Lo schermo non ce l’ha fatta</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Causa sconosciuta</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Fluidità dell’immagine</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>L’immagine va a scatti</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Ora non c’è immagine</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Ora l’immagine è fluida</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>L’immagine è fluida</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>L’ultimo scatto è stato meno di un minuto fa</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>L’ultimo scatto è stato %1 min fa</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Nessuno scatto in %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Impostazioni</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Scatti in %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n scatto in %1 min</numerusform>
+            <numerusform>%n scatti in %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Margine del processore</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nessuno</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>piccolo</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>grande</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>La ricezione si è persa %n volta</numerusform>
+            <numerusform>La ricezione si è persa %n volte</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Nella registrazione manca %n fotogramma</numerusform>
+            <numerusform>Nella registrazione mancano %n fotogrammi</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Non ha funzionato. Riavvia il PC e riprova</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Il processore non ce la fa. Disattiva la preregistrazione</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Il processore non ce la fa. Disattiva il filtro «Segnale debole»</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Il processore non ce la fa. Chiudi altri programmi</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

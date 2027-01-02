@@ -137,6 +137,37 @@ TEST("recording gets the same frame as the screen, to the last line") {
     CHECK(different == 0);
 }
 
+TEST("metrics: every bank, line and loss is counted, and whoever reads them meanwhile does not disturb") {
+    VideoFeed feed;
+    constexpr int kBanks = 1500;
+    std::atomic<bool> stop{false};
+    Pipeline pipeline(feed, nullptr, {.lossless = true});
+    Metrics &m = pipeline.metrics();
+    uint64_t seen[4] = {}, troubles = 0;
+    std::thread reader([&] {
+        while (!stop) {
+            for (size_t k = 0; const Troubles *from : {&m.usb.troubles, &m.demod.troubles, &m.decode.troubles, &m.decode.blind}) from->read(seen[k++], [&](const Trouble &) { troubles++; });
+            m.demod.longest.take(), m.taken();
+            std::this_thread::sleep_for(1ms);
+        }
+    });
+    Transmitter transmitter;
+    for (int bank = 0; bank < kBanks; bank++) transmitter.send(pipeline, Clock::now());
+    const uint64_t signal = kBanks * 204800ull;
+    CHECK(wait([&] { return m.decode.signal.get() == signal; }, 60s));
+    stop = true, reader.join();
+    std::printf("  %llu fields, %llu lines, %llu troubles\n", static_cast<unsigned long long>(m.decode.fields.get()), static_cast<unsigned long long>(m.decode.lines.get()), static_cast<unsigned long long>(troubles));
+    CHECK(m.usb.banks.get() == kBanks && m.usb.lost.get() == 0 && m.demod.signal.get() == signal);
+    CHECK(m.decode.fields.get() >= 11 && m.decode.fields.get() <= 16 && m.decode.lines.get() >= 11 * 288 && m.decode.lines.get() <= 16 * 320 && m.decode.broken.get() < 200);
+    CHECK(m.demod.busy.get() > 0 && m.decode.busy.get() > 0 && m.demod.weak.get() == 0 && m.demod.weak_turns.get() == 0);
+    // One bank of 61 is taken apart, and its parts cannot take longer than all the work
+    const uint64_t probed = kBanks / 61 * 204800ull;
+    CHECK(m.demod.probed.get() == probed && m.decode.probed.get() == probed);
+    uint64_t demod = 0, decode = 0;
+    for (size_t k = 0; k < m.parts.size(); k++) (k < analog::kSyncPart ? demod : decode) += m.parts[k].get();
+    CHECK(demod > 0 && demod < m.demod.busy.get() && decode > 0 && decode < m.decode.busy.get());
+}
+
 TEST("Q2: after a stop of the decoder old data is dropped, not shown late") {
     for (const bool heavy : {false, true}) {  // heavy: too much work for one thread, so it is the queue of the second one that grows old
         VideoFeed feed;
@@ -196,4 +227,5 @@ TEST("the CPU constantly lags behind: the weak signal mode turns off, although i
     };
     CHECK(signal(true));
     CHECK(signal(false));
+    CHECK(pipeline.stats().weak_rests);  // the log says that it was not the user
 }

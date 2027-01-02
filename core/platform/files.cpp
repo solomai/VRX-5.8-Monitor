@@ -4,6 +4,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <filesystem>
+#include <iterator>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -131,6 +132,47 @@ bool File::close() {
     if (!file_) return true;
     const bool good = std::fclose(std::exchange(file_, nullptr)) == 0;
     if (lent_ >= 0) folders.close(folders.user, std::exchange(lent_, -1));
+    return good;
+}
+
+int File::number() const {
+#ifdef _WIN32
+    return file_ ? _fileno(file_) : -1;
+#else
+    return file_ ? fileno(file_) : -1;
+#endif
+}
+
+bool write_now(int number, const char *data, size_t size) {
+#ifdef _WIN32
+    return _write(number, data, static_cast<unsigned>(size)) == static_cast<int>(size);
+#else
+    return ::write(number, data, size) == static_cast<ssize_t>(size);
+#endif
+}
+
+void ReadyPath::set(const std::string &path) {
+#ifdef _WIN32
+    const std::wstring whole = path_of(path).native();
+#else
+    const std::string &whole = path;
+#endif
+    text[whole.size() < std::size(text) ? whole.copy(text, std::size(text) - 1) : 0] = 0;
+}
+bool append_now(const ReadyPath &path, const char *data, size_t size) {
+    if (!path.text[0]) return false;
+#ifdef _WIN32
+    const HANDLE file = CreateFileW(path.text, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    const bool good = WriteFile(file, data, static_cast<DWORD>(size), &written, nullptr) && written == size;
+    CloseHandle(file);
+#else
+    const int file = ::open(path.text, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0666);
+    if (file < 0) return false;
+    const bool good = write_now(file, data, size);
+    ::close(file);
+#endif
     return good;
 }
 

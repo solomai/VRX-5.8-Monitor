@@ -27,6 +27,15 @@ constexpr size_t kLosslessQueue = 16;
 constexpr float kAlone = 0.6f, kFollow = 0.05f;
 constexpr size_t kFew = 4;
 
+// The time spent in the parts of the work goes from the probe to the metrics
+analog::Probe probe() {
+    return {.now = [] { return static_cast<int64_t>(ns(Clock::now().time_since_epoch())); }};
+}
+void add(Metrics &metrics, const analog::Probe &probe, size_t from, size_t to) {
+    for (size_t k = from; k < to; k++) metrics.parts[k].add(static_cast<uint64_t>(std::max<int64_t>(0, probe.spent[k])));
+}
+constexpr size_t kDemodParts = analog::kSyncPart;  // the first ones; the others belong to the decoder
+
 }  // namespace
 
 struct Pipeline::Tuning {
@@ -48,6 +57,7 @@ struct Pipeline::Block {
     std::shared_ptr<Tuning> tuning;
     Time captured{};
     double ms = 0;        // how much signal is in it
+    bool probed = false;  // the parts of the work on this one are measured
     uint64_t number = 0;  // for the decode thread
     void follow(const Block &gone) { lost += gone.lost + gone.video.size(), restart |= gone.restart; }
 };
@@ -55,7 +65,8 @@ struct Pipeline::Block {
 // Everything after demodulation. The two threads use it in turn, see demod()
 struct Pipeline::Output {
     explicit Output(Pipeline &p) : pipeline(p) {}
-    void step(Block *block);  // nullptr: nothing has arrived for a while
+    void step(Block *block, Worker &worker);  // nullptr: nothing has arrived for a while. worker: of the thread that calls
+    void blind(const Block &block);           // whether lines of the picture come out of the signal
     void show(const analog::Decoder::Rows &r);
 
     Pipeline &pipeline;
@@ -72,6 +83,8 @@ struct Pipeline::Output {
     Time captured{}, told{}, second = Clock::now();
     uint64_t fields = 0, fields_then = 0, ages = 0;
     double age_sum = 0, age_max = 0;
+    Time sees{};                          // when the last block that gave lines was captured, {}: not yet since the stream started
+    Clock::duration missing{}, faint{};  // since then: what was lost, and how long there was no carrier
 };
 
 Pipeline::Pipeline(VideoFeed &feed, std::function<void()> changed, Options options)
@@ -90,6 +103,7 @@ Pipeline::~Pipeline() {
 }
 
 void Pipeline::push(const uint64_t *words, size_t count, const BankInfo &info) {
+    metrics_.usb.arrived(Clock::now(), count, info);
     Bank bank = banks_.blank();
     bank.words.resize(count);
     std::memcpy(bank.words.data(), words, count * sizeof *words);
@@ -131,11 +145,15 @@ PipelineStats Pipeline::stats() const {
     return s;
 }
 
+// Not in the header: Block is an incomplete type there, and libc++ does not take a queue of those
+uint64_t Pipeline::decode_lost() const { return blocks_->lost(); }
+
 void Pipeline::demod() {
     platform::name_thread("vrx-demod", platform::Priority::High);
     std::shared_ptr<Tuning> tuning;
     std::unique_ptr<analog::FrontEnd> front;
     vrx_picture picture{};
+    bool weak_rests = false;
     uint32_t run = 0, picture_seen = ~0u;
     SpareCpu spare;
     GainControl gain;
@@ -143,14 +161,19 @@ void Pipeline::demod() {
     Block block;
     uint64_t sent = 0;  // to the decode thread
     float load = 0;     // what part of a bank's time demodulation takes
+    Metrics::Demod &metrics = metrics_.demod;
+    Worker &worker = metrics_.demod_thread;
+    uint32_t banks = 0;
+    bool was_weak = false;
     while (!stop_) {
         // The decode thread has nothing to do and waits, so output_ is ours
         const auto ours = [&] { return decoded_.load(std::memory_order_acquire) == sent; };
         if (!banks_.pop(bank, ours() && !output_->untold ? kIdle : kTail, options_.lossless, stop_)) {
-            if (!stop_ && ours()) output_->step(nullptr);
+            if (!stop_ && ours()) output_->step(nullptr, worker);
             continue;
         }
         const Time began = Clock::now();
+        metrics.woken(began, std::max(banks_.offered(), worker.done));
         if (picture_seen != picture_changes_) {
             std::lock_guard lock(mutex_);
             picture = picture_;
@@ -174,7 +197,13 @@ void Pipeline::demod() {
 
         const auto antenna = info.paths > 1 ? static_cast<vrx_antenna>(picture.antenna) : VRX_ANTENNA_A;
         const bool weak = spare.enough(began, banks_.behind()) && picture.weak_signal != 0;
-        front->process(bank.words.data(), n, {antenna, weak, picture.sparkles != 0}, tuning->hints, block.video);
+        if (const bool rests = picture.weak_signal != 0 && !weak; rests != weak_rests) {
+            std::lock_guard lock(mutex_);
+            stats_.weak_rests = weak_rests = rests;
+        }
+        block.probed = ++banks % Metrics::kProbed == 0;
+        analog::Probe parts = probe();
+        front->process(bank.words.data(), n, {antenna, weak, picture.sparkles != 0}, tuning->hints, block.video, block.probed ? &parts : nullptr);
         block.gone = front->gone();
         block.snr_db = front->snr_db();
         block.picture = picture;
@@ -183,10 +212,18 @@ void Pipeline::demod() {
         block.ms = 1e3 * static_cast<double>(n) / info.sample_rate;
         banks_.recycle(std::move(bank));
         bank = {};
-        load += kFollow * (static_cast<float>(vrx::milliseconds(Clock::now() - began) / block.ms) - load);
+        const Time done = Clock::now();
+        load += kFollow * (static_cast<float>(vrx::milliseconds(done - began) / block.ms) - load);
+        const auto signal = static_cast<uint64_t>(1e6 * block.ms);
+        metrics.worked(began, done, signal, worker);
+        if (block.probed) metrics.probed.add(signal), add(metrics_, parts, 0, kDemodParts);
+        const bool watched = metrics_.decode.picture.load(std::memory_order_relaxed), now_weak = watched && front->weak();
+        if (now_weak) metrics.weak.add(signal), metrics.weak_turns.add(!was_weak);
+        was_weak = now_weak;
+        if (watched) metrics.specks.add(front->specks());
         // A second thread for every bank would mean one more wake-up and the data moving to another core
         if (!options_.lossless && load + decode_load_ < kAlone && ours() && banks_.size() < kFew) {
-            output_->step(&block);
+            output_->step(&block, worker);
             continue;
         }
         block.number = ++sent;
@@ -201,9 +238,11 @@ void Pipeline::demod() {
 void Pipeline::decode() {
     platform::name_thread("vrx-decode", platform::Priority::High);
     Block block;
+    Worker &worker = metrics_.decode_thread;
     while (!stop_) {
         if (!blocks_->pop(block, std::chrono::seconds(1), options_.lossless, stop_)) continue;
-        output_->step(&block);
+        metrics_.decode.woken(Clock::now(), std::max(blocks_->offered(), worker.done));
+        output_->step(&block, worker);
         decoded_.store(block.number, std::memory_order_release);
         blocks_->recycle(std::move(block));
         block = {};
@@ -219,18 +258,34 @@ void Pipeline::Output::show(const analog::Decoder::Rows &r) {
         std::copy_n(r.data, size_t{y1 - y0} * width * 4, &field[size_t{y0} * width * 4]);
         std::fill(field_times.begin() + y0, field_times.begin() + y1, captured);
     } else {
+        pipeline.metrics_.offer();
         pipeline.feed_.write(r.data, width, height, y0, y1, captured);
     }
     if (pipeline.options_.frame) keeper.rows(r.data, width, height, y0, y1);
 }
 
-void Pipeline::Output::step(Block *block) {
+void Pipeline::Output::blind(const Block &block) {
+    if (block.restart) sees = {};
+    missing += seconds(static_cast<double>(block.lost) / (analog::kVideoMhz * 1e6));
+    if (!rows || !signal) {
+        const auto gone = std::count_if(block.gone.begin(), block.gone.end(), [](uint8_t piece) { return piece != analog::FrontEnd::kHere; });
+        faint += seconds(block.ms / 1e3 * static_cast<double>(gone) / static_cast<double>(std::max<size_t>(1, block.gone.size())));
+        return;
+    }
+    const Clock::duration took = captured - sees - missing;
+    if (sees != Time{} && took > Metrics::kBlind) pipeline.metrics_.decode.blind.add({Trouble::kBlind, sees, took, std::min(faint, took)});
+    sees = captured, missing = faint = {};
+}
+
+void Pipeline::Output::step(Block *block, Worker &worker) {
     const Options &options = pipeline.options_;
     const Time began = Clock::now();
     rows = false;
     bool ready = false;  // there is something new for the screen
     analog::Decoder::Stats seen;
     uint64_t finished = 0;
+    Metrics::Decode &metrics = pipeline.metrics_.decode;
+    analog::Probe parts = probe();
     if (block) {
         captured = block->captured;
         if (tuning != block->tuning) {
@@ -238,13 +293,15 @@ void Pipeline::Output::step(Block *block) {
             decoder = std::make_unique<analog::Decoder>([this](const analog::Decoder::Rows &r) { show(r); }, tuning->hints);
         }
         if (whole != (block->picture.whole_fields != 0)) whole = !whole, field_height = 0;
-        const uint64_t before = decoder->stats().fields;
+        const analog::Decoder::Stats before = decoder->stats();
         decoder->set_picture(block->picture);
-        decoder->decode(block->video.data(), block->video.size(), block->gone, block->lost, block->restart);
+        decoder->decode(block->video.data(), block->video.size(), block->gone, block->lost, block->restart, block->probed ? &parts : nullptr);
         seen = decoder->stats();
-        finished = seen.fields - before;
+        finished = seen.fields - before.fields;
+        metrics.lines.add(seen.lines - before.lines), metrics.broken.add(seen.broken - before.broken);
         ready = rows && !whole;
         if (whole && field_height && finished) {
+            pipeline.metrics_.offer();
             pipeline.feed_.write_field(field.data(), analog::kWidth, field_height, field_times);
             field_times.assign(field_height, {});
             ready = true;
@@ -258,12 +315,15 @@ void Pipeline::Output::step(Block *block) {
         const double age = vrx::milliseconds(now - captured);
         age_sum += age, age_max = std::max(age_max, age), ages++;
     }
-    if (signal) fields += finished;
+    if (signal) fields += finished, metrics.fields.add(finished);
     signal = watch.update(now, seen.sync_snr, rows);
+    metrics.picture.store(signal, std::memory_order_relaxed);
+    if (block) blind(*block);
     {
         std::lock_guard lock(pipeline.mutex_);
         PipelineStats &stats = pipeline.stats_;
         stats.signal = signal;
+        if (was != signal) stats.turned = now;
         if (block) stats.sync_snr = seen.sync_snr, stats.snr_db += 0.02f * (block->snr_db - stats.snr_db);
         if (!signal)
             stats.standard = VRX_STANDARD_UNKNOWN;
@@ -289,7 +349,11 @@ void Pipeline::Output::step(Block *block) {
     if (block) {
         block->tuning.reset();
         const float load = pipeline.decode_load_;
-        pipeline.decode_load_ = load + kFollow * (static_cast<float>(vrx::milliseconds(Clock::now() - began) / block->ms) - load);
+        const Time done = Clock::now();
+        pipeline.decode_load_ = load + kFollow * (static_cast<float>(vrx::milliseconds(done - began) / block->ms) - load);
+        const auto length = static_cast<uint64_t>(1e6 * block->ms);
+        metrics.worked(began, done, length, worker);
+        if (block->probed) metrics.probed.add(length), add(pipeline.metrics_, parts, kDemodParts, analog::kParts);
     }
 }
 

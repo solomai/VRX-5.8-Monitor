@@ -2,6 +2,7 @@
 // Live video. The render thread itself takes from the core the lines it has not seen and updates only them in the texture.
 #pragma once
 #include <QQuickRhiItem>
+#include <QQuickWindow>
 #include <QtQml/qqmlregistration.h>
 
 #include "core_bridge.h"
@@ -18,6 +19,12 @@ class VideoItem : public QQuickRhiItem {
 public:
     explicit VideoItem(QQuickItem *parent = nullptr) : QQuickRhiItem(parent) {
         connect(this, &VideoItem::changed, this, &QQuickItem::update);
+        connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow *window) {
+            if (!window) return;
+            connect(window, &QWindow::visibilityChanged, this, &VideoItem::moved);
+            window->installEventFilter(this);
+            exposed_ = window->isExposed();
+        });
     }
     QQuickRhiItemRenderer *createRenderer() override;
 
@@ -26,4 +33,22 @@ public:
 
 signals:
     void changed();
+
+protected:
+    void geometryChange(const QRectF &now, const QRectF &was) override {
+        QQuickRhiItem::geometryChange(now, was);
+        if (now.size() != was.size()) moved();
+    }
+    // On another workspace the window is still "visible", only the system no longer asks for frames
+    bool eventFilter(QObject *from, QEvent *event) override {
+        if (from == window() && event->type() == QEvent::Expose && window()->isExposed() != exposed_) exposed_ = !exposed_, moved();
+        return QQuickRhiItem::eventFilter(from, event);
+    }
+
+private:
+    // Everything for drawing is made anew. If the picture stands meanwhile, that is not because the screen cannot keep up
+    void moved() {
+        if (core) vrx_view_changed(core->core());
+    }
+    bool exposed_ = false;
 };

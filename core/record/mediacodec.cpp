@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <deque>
+#include <mutex>
+#include <string>
+#include <utility>
 
 #include "log/log.h"
 
@@ -108,7 +111,12 @@ private:
 
         char *name = nullptr;
         if (AMediaCodec_getName(codec_.get(), &name) == AMEDIA_OK && name) {
-            log::add("encoder: %s, %s, stride %d, rows %d", name, layout, stride_, rows_);
+            // It starts for the test and for every recording, but only another encoder or picture is news
+            static std::mutex mutex;
+            static std::string told;
+            const std::string now = std::string(name) + ", " + layout + ", stride " + std::to_string(stride_) + ", rows " + std::to_string(rows_);
+            const std::lock_guard lock(mutex);
+            if (std::exchange(told, now) != now) log::line("encoder: " + now);
             AMediaCodec_releaseName(codec_.get(), name);
         }
         return true;

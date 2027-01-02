@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Suoritin ei pysy mukana. Poista suodatin ”Heikko signaali” käytöstä</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Asetukset</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Suoritin ei pysy mukana. Poista esitallennus käytöstä</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Suoritin ei pysy mukana. Sulje muita ohjelmia</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Tallennuksen kooderi</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Tallenteesta puuttuvat kuvat</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Loki</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB katkeilee. Kokeile toista USB 3 -porttia ilman keskitintä</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Heikko vastaanotto. Suuntaa antenni drooniin tai lennä lähemmäs</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Näyttö ei pysy mukana. Sulje muita ohjelmia</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Syy on tuntematon. Tallenna loki, se voi auttaa löytämään sen</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB katkeili</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Suoritin ei pysynyt mukana</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Heikko vastaanotto</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Näyttö ei pysynyt mukana</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Tuntematon syy</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Kuvan sujuvuus</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Kuva nykii</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Nyt ei ole kuvaa</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Kuva on nyt sujuva</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Kuva kulkee sujuvasti</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Nyki viimeksi alle minuutti sitten</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Nyki viimeksi %1 min sitten</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Ei nykäyksiä %1 minuutissa</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Asetukset</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Nykäyksiä %1 minuutissa</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Nyki %n kerran %1 minuutissa</numerusform>
+            <numerusform>Nyki %n kertaa %1 minuutissa</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Suorittimen pelivara</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>ei ole</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>pieni</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>suuri</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Vastaanotto katkesi %n kerran</numerusform>
+            <numerusform>Vastaanotto katkesi %n kertaa</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Tallenteesta puuttuu %n kuva</numerusform>
+            <numerusform>Tallenteesta puuttuu %n kuvaa</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Se ei onnistunut. Käynnistä tietokone uudelleen ja yritä uudelleen</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Suoritin ei pysy mukana. Poista esitallennus käytöstä</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Suoritin ei pysy mukana. Poista suodatin ”Heikko signaali” käytöstä</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Suoritin ei pysy mukana. Sulje muita ohjelmia</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

@@ -7,13 +7,14 @@ compiler's own checks, which see also what does not spoil the result today.
   python3 tests/sanitize.py threads    data races
 
 Needs Ubuntu with g++; on Windows it starts itself in WSL. The build lives apart from the usual one. The tests run several times
-slower here, so those that measure time are left out.
+slower here, so those that need the usual speed are left out.
 """
 import os
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,9 +23,13 @@ import dev  # noqa: E402
 
 CHECKS = {
     "memory": ("-fsanitize=address,undefined -fno-sanitize-recover=undefined -D_GLIBCXX_SANITIZE_VECTOR=1",
-               ["analog_test", "scan_test", "decode_test", "picture_test", "signal_test", "pipeline_test", "feed_test", "queue_test", "rules_test"]),
-    "threads": ("-fsanitize=thread -Wno-tsan", ["decode_test", "pipeline_test", "feed_test", "queue_test"]),
+               ["analog_test", "scan_test", "decode_test", "picture_test", "signal_test", "pipeline_test", "feed_test", "queue_test", "rules_test", "journal_test",
+                "log_test", "driver_log_test"]),
+    "threads": ("-fsanitize=thread -Wno-tsan", ["decode_test", "pipeline_test", "feed_test", "queue_test", "log_test", "driver_log_test"]),
 }
+# It waits for the pipeline a limited time. Next to the heavy tests it does not get enough of the processor and fails without a
+# reason, so it runs after them, alone
+ALONE = {"pipeline_test"}
 
 
 def check(name):
@@ -46,12 +51,14 @@ def check(name):
         return done, time.monotonic() - start
 
     wrong = 0
+    together, alone = [t for t in tests if t not in ALONE], [t for t in tests if t in ALONE]
     with ThreadPoolExecutor(min(5, max(1, (os.cpu_count() or 1) // 3))) as pool:
-        for test, (done, seconds) in zip(tests, pool.map(run, tests)):
+        # The second part starts only when all of the first have finished
+        for test, (done, seconds) in chain(zip(together, pool.map(run, together)), ((t, run(t)) for t in alone)):
             wrong += done.returncode != 0
             print(f"  {name:8} {test:16} {'ok' if done.returncode == 0 else 'WRONG':6} {seconds:4.0f} s", flush=True)
             if done.returncode:
-                print("\n".join(done.stderr.strip().splitlines()[:40] or done.stdout.strip().splitlines()[-20:]), flush=True)
+                print("\n".join(done.stderr.strip().splitlines()[:40] + done.stdout.strip().splitlines()[-20:]), flush=True)
     return wrong
 
 

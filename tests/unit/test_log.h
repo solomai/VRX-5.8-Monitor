@@ -24,6 +24,7 @@ public:
     }
     std::string text() const {
         std::string all;
+        vrx::log::flush(std::chrono::seconds(5));
         const std::u8string path = (folder_ / "vrx.log").u8string();
         vrx::platform::read_file({path.begin(), path.end()}, all);
         return all;

@@ -19,6 +19,7 @@
 #include "source/radio.h"
 #include "source/sim_signal.h"
 #include "stream88xx.h"
+#include "test_log.h"
 
 extern unsigned int stream8822b_bin_len;  // defined in stream88xx.cpp
 
@@ -233,4 +234,24 @@ TEST("Android: the app gives the devices, the place does not depend on the name,
     found = radio->list();
     CHECK(found.size() == 1 && found[0].place() == "2-1");
     CHECK(radio->check(found[0]) == VRX_ERROR_NONE && phone.asked.back() == "/dev/bus/usb/002/077");
+}
+
+TEST("Android: the log names the other devices, and the adapter's own way to USB 3 only if it fails") {
+    TestLog log("android");
+    Phone phone;
+    const auto radio = vrx::wifi_hardware(&phone.host).radio();
+    const vrx_usb_device slow{"/dev/bus/usb/001/002", 0x2357, 0x0138, 0}, fast{"/dev/bus/usb/002/003", 0x2357, 0x0138, 1}, drive{"/dev/bus/usb/002/007", 0x0781, 0x5581, 1};
+    for (const auto &now : {std::vector{slow}, {}, {fast}, {}, {slow}}) phone.devices = now, radio->list();
+    CHECK(!log.has("usb: "));
+    phone.devices = {slow, drive}, radio->list(), radio->list();
+    phone.devices = {drive}, radio->list();
+    CHECK(log.count("usb: ") == 1 && log.has("  usb: other devices: 0781:5581 at /dev/bus/usb/002/007, USB 3\n"));
+    phone.devices = {slow};
+    const auto found = radio->list();
+    CHECK(log.count("usb: ") == 2 && log.has("  usb: no other devices\n") && found.size() == 1);
+    if (found.empty()) return;
+    // Nothing answers by this descriptor, so every try fails. Until the last one the log has nothing about it
+    for (int k = 0; radio->to_usb3(found[0], k) != vrx::Radio::Usb3::Over; k++) CHECK(k < 10 && !log.has("adapter: "));
+    CHECK(log.gets("  details: the last ") && log.has("  usb: nothing connected\n") && log.has("  usb: 2357:0138 at /dev/bus/usb/001/002, USB 2; 0781:5581 at "));
+    CHECK(log.count("  adapter: USB 3 switch: ") >= 2 && log.count("  adapter: link: ") >= 3);
 }

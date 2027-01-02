@@ -8,6 +8,7 @@
 
 #include "pipeline/aged_queue.h"
 #include "pipeline/frame_keeper.h"
+#include "pipeline/metrics.h"
 #include "pipeline/video_feed.h"
 #include "source/bank.h"
 #include "vrx/core.h"
@@ -22,6 +23,8 @@ struct PipelineStats {
     float gain_db = -1;
     float snr_db = 0, sync_snr = 0, field_rate = 0, age_ms = 0, age_max_ms = 0;
     uint64_t banks = 0, banks_lost = 0, demod_lost = 0, decode_lost = 0, fields = 0;
+    bool weak_rests = false;  // the weak signal mode is chosen, but the CPU has no time for it
+    Time turned{};            // when `signal` changed last
 };
 
 class Pipeline {
@@ -44,6 +47,11 @@ public:
     void set_picture(const vrx_picture &picture);
     void reset_counters();  // new source
     PipelineStats stats() const;
+    Metrics &metrics() { return metrics_; }
+    const Metrics &metrics() const { return metrics_; }
+    // Since the start, whatever the source: what went stale in front of each stage
+    uint64_t demod_lost() const { return banks_.lost(); }
+    uint64_t decode_lost() const;
 
 private:
     struct Tuning;  // one tuning per transmitter: the demodulator and the decoder exchange hints through it
@@ -59,6 +67,7 @@ private:
     void demod();
     void decode();
 
+    Metrics metrics_;
     VideoFeed &feed_;
     const std::function<void()> changed_;
     const Options options_;

@@ -27,6 +27,7 @@ SIGNAL = (("signal_test",), ("picture_test",), ("analog_test",))
 PICTURE, COLOUR, DECODER, FRONT, SPECKS = "analog/picture", "analog/colour", "analog/decoder", "analog/front_end", "analog/sparkles"
 WEAK, SYNC, SPECTRUM, COUPLING = "analog/carrier", "analog/sync", "scan/spectrum", "analog/coupling"
 PIPELINE, FEED, LOOK, RECORDER = "pipeline/pipeline", "pipeline/video_feed", "record/look", "record/recorder"
+STUTTER, JOURNAL, SESSION, LOG = "session/stutter", "session/journal", "session/session", "log/log"
 TESTS = {
     WEAK: (*SIGNAL, ("decode_test", "holds video")),
     DECODER: (*SIGNAL, ("decode_test", "fields/s")),
@@ -35,6 +36,10 @@ TESTS = {
     FEED: (("feed_test",), ("pipeline_test",)),
     LOOK: (("record_test", "pixel"), ("record_test", "BT.601")),
     RECORDER: (("record_test", "opens slowly"),),
+    STUTTER: (("journal_test", "cause"),),
+    JOURNAL: (("journal_test", "log"), ("journal_test", "user")),
+    SESSION: (("adapter_source_test", "auto search"), ("adapter_source_test", "not a stutter")),
+    LOG: (("log_test", "details"), ("log_test", "losses")),
 }
 
 BROKEN = [
@@ -145,7 +150,7 @@ BROKEN = [
     ("spectrum: no window", SPECTRUM, "0.5 - 0.5 * std::cos(turn)", "1.0"),
     ("spectrum: level 1 dB off", SPECTRUM, "static_cast<float>(1 / (std::sqrt(energy", "static_cast<float>(1.12 / (std::sqrt(energy"),
     ("spectrum: a constant offset looks like a signal", SPECTRUM, "offset = mean(w, std::min(kBankSamples, count - s * kSlice));", "offset = {};"),
-    ("pipeline: gaps not passed to the decoder", PIPELINE, "block->gone, block->lost, block->restart);", "block->gone, 0, block->restart);"),
+    ("pipeline: gaps not passed to the decoder", PIPELINE, "block->gone, block->lost, block->restart, ", "block->gone, 0, block->restart, "),
     ("pipeline: age counted from the queue", PIPELINE, "block.captured = bank.captured;", "block.captured = Clock::now();"),
     ("pipeline: the last lines not announced", PIPELINE, "untold && (!block || now - told >= kStrip)", "untold && block && now - told >= kStrip"),
     ("pipeline: old data lives for half a second", PIPELINE, "kDecodeAge{26}, kDecodeStanding{8};", "kDecodeAge{500}, kDecodeStanding{500};"),
@@ -154,6 +159,35 @@ BROKEN = [
     ("pipeline: the weak signal mode always off", PIPELINE, "&& picture.weak_signal != 0;", "&& false;"),
     ("pipeline: the weak signal mode despite the CPU", PIPELINE, "spare.enough(began, banks_.behind()) &&", ""),
     ("pipeline: recording without the last lines", PIPELINE, "if (pipeline.options_.frame) keeper", "if (pipeline.options_.frame && r.y1 < r.height) keeper"),
+    ("metrics: lines not counted", PIPELINE, "metrics.lines.add(seen.lines - before.lines)", "metrics.lines.add(0)"),
+    ("metrics: the decoder's share not measured", PIPELINE, "add(pipeline.metrics_, parts, kDemodParts, analog::kParts)", "(void)kDemodParts"),
+    ("cause: what comes later on the way is as guilty", STUTTER, "4 * sums[c].took > 5 * v.took", "sums[c].took > v.took"),
+    ("cause: overlapping troubles count twice", STUTTER, "b - std::max(a, end)", "b - a"),
+    ("cause: the screen without lines waiting for it", STUTTER, "waited > kScreen", "waited > Clock::duration::zero()"),
+    ("cause: a consequence like any other", STUTTER, "return e.how != Evidence::Dropped;", "return e.how == e.how;"),
+    ("cause: what was long before", STUTTER, "kBefore{20}", "kBefore{500}"),
+    ("cause: a long time multiplied in whole numbers", STUTTER, "std::chrono::round<Clock::duration>(e.part * (std::chrono::duration<double>(b - a) / e.took));", "Clock::duration(static_cast<int64_t>(static_cast<uint64_t>(e.part.count()) * static_cast<uint64_t>((b - a).count())) / e.took.count());"),
+    ("stutter: another adapter is one too", SESSION, "journal_.moved(now, nullptr);", ""),
+    ("stutter: another channel is one too", JOURNAL, "if (switched) return;", ""),
+    ("stutter: lost before auto search and forgotten", JOURNAL, "if (lost) broke();", ""),
+    ("stutter: no signal on another channel is a lost one", JOURNAL, "now - moves_.back().time > kSwitched", "true"),
+    ("stutter: silent USB is a lost signal", JOURNAL, "now_.banks > was.banks && ", ""),
+    ("stutter: a lost signal is one too", JOURNAL, "v.took > SignalWatch::kHold", "v.took > 1000 * SignalWatch::kHold"),
+    ("stutter: a resized window is the screen's fault", JOURNAL, "if (!resized) {", "if (resized || !resized) {"),
+    ("log: every stutter in it", JOURNAL, "if (told_.size() >= kMostLines) return false;", ""),
+    ("log: losses share the limit of stutters", JOURNAL, "        from = {looked_, now_, {}};\n", "        if (!may_tell(looked_)) return;\n        from = {looked_, now_, {}};\n"),
+    ("log: a stutter right before the end is not told", JOURNAL, "    now_ = totals(dropped), take_traces();  // since the last look\n", "    now_ = totals(dropped);\n"),
+    ("log: what was lost at the very end is in the next source", JOURNAL, "    now_ = totals(dropped), take_traces();  // since the last look\n", "    take_traces();\n"),
+    ("log: what the queues drop after the end is in the next source", JOURNAL, "    now_ = totals(dropped);\n    from_ = now_", "    from_ = now_"),
+    ("log: the next source gets what was left", JOURNAL, "    stops_.clear(), evidence_.clear(), moves_.clear();\n", ""),
+    ("log: a minute is counted from the start", JOURNAL, "    interval_.next();\n    from_ = now_, part_ = {};\n", "    interval_.next();\n    part_ = {};\n"),
+    ("log: every scan of auto search in it", SESSION, "if (rules_.routine() && Clock::now() - scan_began_ < kLongScan) return;", ""),
+    ("log: the scan the user asked for is only counted", SESSION, "told_scan_ |= rules_.scan() != VRX_SCAN_NONE;", ""),
+    ("log: the signal that is not back after a scan", SESSION, "if (!there && now - *returns_from_ < kSoon) return;", "return;"),
+    ("log: losses once a second", LOG, "l.ticks_until.load() == Time{} ? soon : std::max(soon, l.losses_told + kLosses)", "soon"),
+    ("log: losses a minute after the end", LOG, "l.ticks_until.load() == Time{} ? soon : ", ""),
+    ("log: what the driver says every time", LOG, "return one.find(usual) != std::string_view::npos;", "return one == usual;"),
+    ("log: pieces of the firmware", LOG, "if (one.starts_with(kSent) && one.find(\" OK \") != std::string_view::npos) return;", ""),
     ("screen: half-written lines", FEED, "if (rows_[y].load(memory_order_relaxed) != before) continue;", ""),
     ("screen: the whole frame every time", FEED, "if (before <= 2 * seen || before % 2) continue;", "if (before % 2) continue;"),
     ("screen: age of the oldest line", FEED, "latest = std::max(latest, time);", "latest = latest ? std::min(latest, time) : time;"),

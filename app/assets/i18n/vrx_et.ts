@@ -299,20 +299,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Protsessor ei jõua järele. Lülitage filter „Nõrk signaal“ välja</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Seaded</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Protsessor ei jõua järele. Lülitage eelsalvestus välja</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Protsessor ei jõua järele. Sulgege teised programmid</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -693,10 +681,6 @@
         <translation>Salvestuse kooder</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Salvestusest puuduvad kaadrid</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Logi</translation>
     </message>
@@ -770,10 +754,138 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB katkeb. Proovige teist USB 3 porti ilma jaoturita</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Nõrk vastuvõtt. Suunake antenn droonile või lennake lähemale</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Ekraan ei jõua järele. Sulgege teised programmid</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Põhjus on teadmata. Salvestage logi, see võib aidata põhjuse leida</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB katkes</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Protsessor ei jõudnud järele</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Nõrk vastuvõtt</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Ekraan ei jõudnud järele</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Teadmata põhjus</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Pildi sujuvus</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Pilt hakib</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Praegu pilti pole</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Nüüd on pilt sujuv</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Pilt liigub sujuvalt</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Viimati hakkis vähem kui minut tagasi</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Viimati hakkis %1 min tagasi</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>%1 min jooksul pole hakkinud</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Seaded</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Hakkimisi %1 min jooksul</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>Hakkis %1 min jooksul %n kord</numerusform>
+            <numerusform>Hakkis %1 min jooksul %n korda</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Protsessori varu</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>puudub</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>väike</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>suur</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Vastuvõtt kadus %n kord</numerusform>
+            <numerusform>Vastuvõtt kadus %n korda</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>Salvestusest puudub %n kaader</numerusform>
+            <numerusform>Salvestusest puudub %n kaadrit</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>See ei õnnestunud. Taaskäivitage arvuti ja proovige uuesti</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Protsessor ei jõua järele. Lülitage eelsalvestus välja</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Protsessor ei jõua järele. Lülitage filter „Nõrk signaal“ välja</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Protsessor ei jõua järele. Sulgege teised programmid</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

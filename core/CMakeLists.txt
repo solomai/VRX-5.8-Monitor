@@ -3,10 +3,10 @@ add_library(vrx_parts STATIC
     analog/carrier.cpp analog/colour.cpp analog/coupling.cpp analog/decoder.cpp analog/front_end.cpp analog/picture.cpp analog/sparkles.cpp analog/sync.cpp
     pipeline/pipeline.cpp pipeline/video_feed.cpp
     log/crash.cpp log/log.cpp log/losses.cpp
-    platform/files.cpp platform/threads.cpp
+    platform/device.cpp platform/files.cpp platform/threads.cpp
     record/ffmpeg_log.cpp record/look.cpp record/mp4.cpp record/recorder.cpp
     scan/air.cpp scan/finder.cpp scan/scanner.cpp scan/spectrum.cpp
-    session/rules.cpp session/session.cpp
+    session/journal.cpp session/rules.cpp session/session.cpp session/stutter.cpp
     source/adapter_source.cpp source/file_source.cpp source/threaded_source.cpp)
 if(VRX_DEV)
     target_sources(vrx_parts PRIVATE source/sim_air.cpp source/sim_signal.cpp source/sim_source.cpp)
@@ -38,7 +38,7 @@ target_link_libraries(vrx_radio PUBLIC vrx_parts vrx_waybeam_sdr)
 
 add_library(vrxcore SHARED core.cpp)
 target_include_directories(vrxcore INTERFACE include)
-target_compile_definitions(vrxcore PRIVATE VRX_BUILDING_CORE VRX_VERSION="${VRX_VERSION_TEXT}")
+target_compile_definitions(vrxcore PRIVATE VRX_BUILDING_CORE VRX_VERSION="${VRX_VERSION_TEXT}" VRX_FULL_VERSION="${VRX_FULL_VERSION}")
 target_compile_options(vrxcore PRIVATE -Wall -Wextra ${VRX_CPU_OPTIONS})
 target_link_libraries(vrxcore PRIVATE vrx_parts vrx_radio)
 if(WIN32)   # the C++ library inside: the core does not depend on what the app was built with

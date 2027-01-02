@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "pipeline/gain.h"
+#include "platform/threads.h"
 #include "session/session.h"
 #include "session/usb_rules.h"
 #include "source/adapter_source.h"
@@ -27,7 +28,7 @@ struct World {
     std::atomic<int> opening_ms{10};
     vrx_error access = VRX_ERROR_NONE, opening = VRX_ERROR_NONE;
     std::optional<Time> back;  // when it appears again after switching
-    bool back_usb3 = false;
+    bool back_usb3 = false, returns = true;
     vrx_error back_access = VRX_ERROR_NONE;  // Android: after switching this is a new device, and the permission is new too
     int ways = 2, works_from = 0;            // how many ways there are to switch to USB 3 and which one works
     int requests = 0, forced = 0, over = 0, opens = 0;
@@ -72,12 +73,14 @@ public:
         if (attempt >= w_->ways) return w_->over++, Usb3::Over;
         w_->requests++, w_->forced += attempt > 0;
         if (w_->says_tried && !attempt) return Usb3::Stayed;
-        w_->plugged = false, w_->back = Clock::now() + 60ms, w_->back_usb3 = w_->port_usb3 && attempt >= w_->works_from;
+        log::detail("adapter: step " + std::to_string(attempt));  // the real one tells more
+        w_->plugged = false, w_->back = w_->returns ? std::optional(Clock::now() + 60ms) : std::nullopt, w_->back_usb3 = w_->port_usb3 && attempt >= w_->works_from;
         return Usb3::Left;
     }
     vrx_error open(const UsbAdapter &, const RadioSettings &settings) override {
         std::this_thread::sleep_for(std::chrono::milliseconds(w_->opening_ms));
         std::lock_guard lock(w_->mutex);
+        log::details(w_->opening != VRX_ERROR_NONE);
         w_->opens++, restarts_then_ = w_->restarts;
         if (w_->opening == VRX_ERROR_NONE) apply(settings);
         return w_->opening;
@@ -440,21 +443,26 @@ TEST("scanning: a pause between steps is not a restart, a hung stream is") {
 TEST("log: pauses while scanning, in one line with the gains") {
     TestLog log("pauses");
     AdapterSource::Times times = kQuick;  // a busy PC also holds the substitute stream for dozens of ms
-    times.silent = 250ms, times.pause = 3s, times.sum = 700ms;
+    times.silent = 250ms, times.pause = 3s, times.sum = 700ms, times.slow = 600ms;
     Rig r({}, times);
     CHECK(r.reaches(VRX_LINK_RUNNING));
     RadioSettings round;
     round.steps = {{5350e6, 30}, {5370e6, 12}, {5390e6, 12}, {5410e6, 30}}, round.step_s = 0.014, round.plan = 1;
     r.source->tune(round);
-    const auto pause = [&] {
+    const auto pause = [&](std::chrono::milliseconds time = 400ms) {
         r.world->with([&] { r.world->silent = true; });
-        std::this_thread::sleep_for(400ms);
+        platform::sleep_until(Clock::now() + time);  // an ordinary sleep on macOS is up to 100 ms longer
         r.world->with([&] { r.world->silent = false; });
         std::this_thread::sleep_for(50ms);
     };
     std::this_thread::sleep_for(300ms);
-    CHECK(!log.has("pause"));  // a steady scan has nothing to tell
     pause();
+    r.source->tune({});
+    std::this_thread::sleep_for(50ms);
+    CHECK(!log.has("pause"));  // neither a steady scan nor a single short pause has anything to tell
+    r.source->tune(round);
+    std::this_thread::sleep_for(50ms);
+    pause(800ms);
     round.plan = 2;
     r.source->tune(round);
     r.source->tune({});  // the scan is over: the line does not wait for its time
@@ -466,6 +474,24 @@ TEST("log: pauses while scanning, in one line with the gains") {
     for (int k = 0; k < 2; k++) pause();
     CHECK(log.gets("scan: 2 pauses, the longest 0."));  // still scanning
     CHECK(!log.has("restarting"));
+}
+
+TEST("log: the switch to USB 3 is one line, its steps are there only if it fails") {
+    TestLog log("usb3");
+    {
+        Rig r([](World &w) { w.usb3 = false; });
+        CHECK(r.reaches(VRX_LINK_RUNNING));
+        CHECK(log.gets("  adapter: from 1-1 to 1-13, USB 3\n") && !log.has("not come back") && !log.has("details: "));
+    }
+    {
+        Rig r([](World &w) { w.usb3 = false, w.works_from = 1; });
+        CHECK(r.reaches(VRX_LINK_RUNNING));
+        CHECK(log.gets("  adapter: from 1-1 to 1-13, USB 3, try 2\n") && !log.has("details: "));
+    }
+    Rig r([](World &w) { w.usb3 = false, w.returns = false; });
+    CHECK(log.gets("  adapter: has not come back after the switch to USB 3\n") && log.gets("  details: the last 1:\n"));
+    CHECK(log.count("  adapter: step 0\n") == 1 && r.reaches(VRX_LINK_WAITING, VRX_ERROR_NO_ADAPTER));
+    CHECK(log.count("has not come back") == 1);
 }
 
 TEST("log: why the stream started again and why it stopped") {
@@ -495,22 +521,84 @@ TEST("log: settings in one line, changes separately, everything written out on c
         session.send({.type = VRX_COMMAND_INTERVAL, .interval_s = 15});
         session.send({.type = VRX_COMMAND_ADAPTER});
         // There is no source yet, and the line appears by itself
-        CHECK(log.gets("  settings: receivers both, comb on, smooth lines off"));
-        CHECK(log.has("saturation 0.25, search every 15 s, adapter any\n"));
+        CHECK(log.gets("  pipeline: receivers both, comb on, noise filter off, sparkles off, "));
+        CHECK(log.has("saturation 0.25\n") && log.has("  settings: search every 15 s, adapter any\n"));
         session.send({.type = VRX_COMMAND_OPEN, .source = VRX_SOURCE_ADAPTER, .radio = {.freq_hz = 5880e6, .rate = VRX_RATE_20, .manual_gain = 1, .gain_db = 12}});
-        CHECK(log.gets("  settings: rate 20 MS/s, gain 12 dB\n"));
+        CHECK(log.gets("  pipeline: rate 20 MS/s, gain 12 dB\n"));
         session.send({.type = VRX_COMMAND_RECORD_IQ, .path = "x"});
         CHECK(log.gets("  IQ record: no such folder\n"));
         for (int k = 0; k < 200 && session.state().link != VRX_LINK_RUNNING; k++) std::this_thread::sleep_for(5ms);
+        CHECK(log.gets("  mode: closed -> viewing R7, channel chosen\n"));
         // After the source is closed nothing else happens, yet the line still appears
         session.send({.type = VRX_COMMAND_CLOSE});
-        CHECK(log.gets("  source: none\n", 1s));
+        CHECK(log.gets("  mode: viewing R7 -> closed, source closed\n", 1s));
         session.send({.type = VRX_COMMAND_INTERVAL, .interval_s = 60});
+        CHECK(log.gets("  settings: search every 15 s -> 60 s\n", 500ms));  // at once
+        session.send({.type = VRX_COMMAND_PICTURE, .picture = {.antenna = VRX_ANTENNA_COMBINED, .comb = 1, .saturation = 0.5f}});
         std::this_thread::sleep_for(50ms);  // the command was accepted, but the second of silence has not passed yet
+        CHECK(!log.has("0.50"));
     }
     const std::string text = log.text();
-    CHECK(text.find("  settings: search every 60 s\n") < text.find("  core: stopped\n"));
+    CHECK(text.find("  pipeline: saturation 0.25 -> 0.50\n") < text.find("  core: stopped\n"));
     CHECK(text.ends_with("  core: stopped\n"));
+}
+
+TEST("log: the settings that came right before the source are in the log before it opens") {
+    TestLog log("order");
+    {
+        Session session({.radio = [] { return std::make_unique<FakeRadio>(std::make_shared<World>()); }});
+        session.send({.type = VRX_COMMAND_PICTURE, .picture = {.antenna = VRX_ANTENNA_B, .weak_signal = 1}});
+        session.send({.type = VRX_COMMAND_RECORDING, .recording = {.kbps = 8000, .before_s = 2}});
+        session.send({.type = VRX_COMMAND_OPEN, .source = VRX_SOURCE_ADAPTER, .radio = {.freq_hz = 5900e6}});
+        CHECK(log.gets("  adapter: running, after 0."));
+        session.send({.type = VRX_COMMAND_CHANNEL, .channel = 7});
+        CHECK(log.gets("  mode: viewing 5900 MHz -> viewing R8, channel chosen\n"));
+    }
+    const std::string text = log.text();
+    const size_t mode = text.find("  mode: closed -> viewing 5900 MHz, "), pipeline = text.find("  pipeline: receivers B, "), settings = text.find("  settings: quality 8000 kb/s, pre-record 2 s\n");
+    CHECK(mode < pipeline && pipeline < settings && settings < text.find("  adapter: opening\n") && text.find("weak signal on") < settings);
+    CHECK(log.count("  mode: ") == 3 && text.find("  mode: viewing R8 -> closed, source closed\n") != std::string::npos);
+}
+
+TEST("log: a scan of auto search is there only if it changes something") {
+    TestLog log("routine");
+    {
+        Session session;  // the synthetic air: R8 and, 5 dB weaker, R4
+        const auto wait = [&](const std::function<bool(const vrx_state &)> &done) {
+            for (const Time end = Clock::now() + 10s; Clock::now() < end; platform::sleep_until(Clock::now() + 5ms))
+                if (done(session.state())) return true;
+            return false;
+        };
+        const auto scanning = [](const vrx_state &s) { return s.scanning == VRX_SCAN_SEARCH; };
+        const auto on = [&](int channel) { return wait([=](const vrx_state &s) { return !s.scanning && s.signal && s.channel == channel; }); };
+        vrx_sim air{.pal = 0, .muted = 0, .snr_db = 30, .offset_hz = 0};
+        session.send({.type = VRX_COMMAND_OPEN, .source = VRX_SOURCE_AIR, .sim = air, .channel = 7});
+        CHECK(on(7));
+        session.send({.type = VRX_COMMAND_INTERVAL, .interval_s = 2});
+        session.send({.type = VRX_COMMAND_SEARCH, .search = true});
+        CHECK(wait(scanning) && on(7));
+        std::this_thread::sleep_for(400ms);  // changes are written 5 times a second
+        // The user has turned it on, so the first scan is there. Of the others only those that have ended on another channel. Their
+        // number depends on the computer: a simulator that lacks the processor loses data, and a scan does not hear what is there
+        const auto ends = [&] { return log.count(", scan finished\n") + log.count(", stronger signal\n") + log.count(", transmitter found\n"); };
+        const auto told = [&] { return log.count(", transmitters ") == ends() && log.count(" s after the scan\n") == ends(); };
+        CHECK(ends() >= 1 && log.count("  mode: ") == 2 + ends() && told());
+        for (int k = 0; k < 2; k++) CHECK(wait(scanning) && on(7));
+        std::this_thread::sleep_for(400ms);
+        CHECK(log.count(", scan finished\n") <= 1 && log.count("  mode: ") == 2 + ends() && told() && !log.has("  signal: lost"));
+        // The transmitter goes off right after the scan has heard it
+        CHECK(wait([](const vrx_state &s) { return s.scanning && s.scan_mhz > 5925; }));
+        air.muted = 1, session.send({.type = VRX_COMMAND_SIM, .sim = air});
+        CHECK(wait([](const vrx_state &s) { return s.scanning && !s.search_alive; }));
+        CHECK(log.gets("  signal: lost, not back after the scan\n") && log.gets("  mode: viewing R8 (auto search) -> searching (auto search), no signal for 2 s\n"));
+        CHECK(on(3) && !log.has(", time to scan\n"));
+        // It is back and stronger: a single change, from channel to channel
+        air.muted = 0, air.snr_db = 36, session.send({.type = VRX_COMMAND_SIM, .sim = air});
+        CHECK(on(7) && log.gets("  mode: viewing R4 (auto search) -> viewing R8 (auto search), stronger signal\n"));
+        std::this_thread::sleep_for(400ms);
+        CHECK(ends() >= 3 && told());
+    }
+    CHECK(log.has("; scans without changes ") && !log.has("Wi-Fi 5"));
 }
 
 TEST("the adapter does not start: says so and does not give up") {
@@ -615,7 +703,9 @@ TEST("40 → 20 MS/s: constant losses or frequent restarts, not single ones") {
     seconds(rule, count, now, {0, 0.5, 0, 0, 0, 0.3, 0, 0, 0.1, 0, 0.001, 0.001, 0.001, 0.01, 0.01});
     CHECK(rule.fast());
     seconds(rule, count, now, {0.05, 0.05, 0.05});
-    CHECK(!rule.fast());
+    CHECK(!rule.fast() && rule.why() == std::string("USB losses"));
+    rule.slow();
+    CHECK(rule.why() == std::string("USB losses"));  // the first reason is the real one
     seconds(rule, count, now, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
     CHECK(!rule.fast());  // back only on the user's request or a new open
     rule.reset();
@@ -623,11 +713,11 @@ TEST("40 → 20 MS/s: constant losses or frequent restarts, not single ones") {
     seconds(rule, count, now, {0, 0, 0}, 1);
     CHECK(rule.fast());
     seconds(rule, count, now, {0, 0}, 1);
-    CHECK(!rule.fast());
+    CHECK(!rule.fast() && rule.why() == std::string("stream restarts"));
     rule.reset();
     rule.slow();  // the CPU cannot keep up, although the port has no remarks
     seconds(rule, count, now, {0, 0, 0});
-    CHECK(!rule.fast());
+    CHECK(!rule.fast() && rule.why() == std::string("the processor falls behind"));
 }
 
 TEST("port check: good, small losses, unusable, no stream") {
@@ -675,22 +765,29 @@ struct Air {  // a session with a substitute adapter and the real decoder
 }  // namespace
 
 TEST("session: a picture from the adapter, losses move it to 20 MS/s, the port check runs at 40") {
+    TestLog log("air");
     Air air;
     air.open(VRX_RATE_AUTO);
     CHECK(air.reaches([](const vrx_state &s) { return s.signal && s.link == VRX_LINK_RUNNING && s.standard == VRX_STANDARD_NTSC; }, 3s));
     CHECK(air.session->state().gain_db == 30);
     air.world->with([&] { air.world->lose = 0.1; });
     CHECK(air.reaches([&](const vrx_state &) { return !air.world->fast; }, 7s));
+    CHECK(log.gets("  pipeline: rate 40 -> 20 MS/s, "));  // USB losses, but a busy computer may have been the first
     Command check;
     check.type = VRX_COMMAND_USB_CHECK;
     air.session->send(check);
     CHECK(air.reaches([&](const vrx_state &s) { return s.usb == VRX_USB_CHECKING && air.world->fast; }, 1s));
+    CHECK(log.gets("  usb check: started\n"));
     Command close;
     air.session->send(close);
     CHECK(air.reaches([](const vrx_state &s) { return s.link == VRX_LINK_CLOSED && s.usb == VRX_USB_UNKNOWN; }, 1s));
+    CHECK(log.gets("  usb check: cancelled\n"));
+    CHECK(log.has("  problem: usb losses ") && !log.has("losses 0.0"));
+    CHECK(log.count("  signal: NTSC, ") >= 1 && log.count(" s after the source opened\n") == 1);
 }
 
 TEST("N3: another port and a good port check bring 40 MS/s back for good") {
+    TestLog log("port");  // of both sessions
     Air checked, moved;
     for (Air *const air : {&checked, &moved}) {
         air->world->real_signal = false, air->world->lose = 0.1;
@@ -715,6 +812,7 @@ TEST("N3: another port and a good port check bring 40 MS/s back for good") {
     checked.reaches([&](const vrx_state &) { return watch(), false; }, 300ms);
     if (busy > 0) std::printf("      the CPU could not keep up (%.1f %%): whether 40 MS/s holds was not checked\n", 100 * busy);
     CHECK(busy > 0 || (checked.world->fast && moved.world->fast));
+    CHECK(log.has("  pipeline: rate 20 -> 40 MS/s, another port\n") && log.has("  pipeline: rate 20 -> 40 MS/s, the port passed the check\n"));
     CHECK(checked.session->state().usb == VRX_USB_GOOD);
     checked.world->with([&] { checked.world->plugged = false; });  // the conclusion belonged to that port
     CHECK(checked.reaches([](const vrx_state &s) { return s.usb == VRX_USB_UNKNOWN; }, 6s));
@@ -742,10 +840,14 @@ TEST("A5, N3: the previous adapter had a restart, but the chosen one runs at 40 
 }
 
 TEST("N3: the CPU could not keep up, but after reconnecting the adapter it is 40 MS/s again") {
+    TestLog log("late");
     Air air;
     air.world->late = true;
+    air.session->send({.type = VRX_COMMAND_PICTURE, .picture = {.weak_signal = 1}});
     air.open(VRX_RATE_AUTO);
     CHECK(air.reaches([&](const vrx_state &s) { return !air.world->fast && s.cpu_losing > 0; }, 9s));
+    CHECK(log.gets("  pipeline: weak signal paused, the processor falls behind\n") && log.gets("  pipeline: rate 40 -> 20 MS/s, the processor falls behind\n"));
+    CHECK(air.session->facts().find(", weak signal paused") != std::string::npos);
     air.world->with([&] { air.world->plugged = false, air.world->late = false; });
     CHECK(air.reaches([](const vrx_state &s) { return s.link == VRX_LINK_WAITING && s.error == VRX_ERROR_NO_ADAPTER; }, 6s));
     air.world->with([&] { air.world->plugged = true; });
@@ -784,4 +886,52 @@ TEST("session: manual channel, rate and gain") {
     radio.type = VRX_COMMAND_RADIO, radio.radio = {.freq_hz = 5658e6, .rate = VRX_RATE_40, .manual_gain = 1, .gain_db = 12};
     air.session->send(radio);
     CHECK(air.reaches([&](const vrx_state &) { return air.world->fast && air.world->freq == 5658e6 && air.world->gain == 12; }, 1s));
+}
+
+TEST("user: another adapter or one that was pulled out is not a stutter, a bad contact is") {
+    TestLog log("moves");
+    Air air;
+    air.world->pair = true, air.world->opening_ms = 700;
+    air.open(VRX_RATE_AUTO);
+    const auto picture = [](const vrx_state &s) { return s.signal != 0; };
+    CHECK(air.reaches(picture, 4s));
+    std::atomic<bool> stop{false};
+    std::thread screen([&] {
+        uint64_t seen = 0;
+        vrx_rows rows{.size = sizeof rows};
+        std::vector<uint8_t> pixels;
+        for (; !stop; platform::sleep_until(Clock::now() + 16ms)) {
+            const vrx_rows_result result = air.session->read_rows(seen, pixels.data(), rows.width * 4, rows);
+            if (result == VRX_ROWS_RESIZED) pixels.resize(size_t{rows.width} * rows.height * 4);
+            if (result == VRX_ROWS_NEW) air.session->rows_shown();
+        }
+    });
+    // The stops we make are longer than half a second. A busy computer adds its own, but short ones
+    const auto stops = [&] {
+        const std::string text = log.text(), what = "  problem: stood ";
+        int n = 0;
+        for (size_t at = 0; (at = text.find(what, at)) != std::string::npos; at += what.size()) n += std::atof(&text[at + what.size()]) > 500;
+        return n;
+    };
+    const auto again = [&] {  // the picture was gone and is back
+        CHECK(air.reaches([&](const vrx_state &s) { return !picture(s); }, 2s) && air.reaches(picture, 6s));
+        std::this_thread::sleep_for(500ms);
+    };
+    std::this_thread::sleep_for(500ms);
+    air.world->with([&] { air.world->plugged = false; });  // and back in the same port at once: nobody pulls it out like that
+    std::this_thread::sleep_for(100ms);
+    air.world->with([&] { air.world->plugged = true; });
+    again();
+    CHECK(stops() == 1 && log.has(": usb late by "));
+    air.session->send({.type = VRX_COMMAND_ADAPTER, .adapter = "1-14"});
+    again();
+    CHECK(log.has("  adapter: at 1-14, ") && stops() == 1);
+    air.world->with([&] { air.world->plugged = false; });
+    CHECK(air.reaches([](const vrx_state &s) { return s.link == VRX_LINK_WAITING; }, 4s));
+    air.world->with([&] { air.world->plugged = true; });
+    CHECK(air.reaches(picture, 6s));
+    std::this_thread::sleep_for(500ms);
+    CHECK(log.has("  adapter: waiting: no adapter\n") && stops() == 1);
+    CHECK(log.count("  signal: NTSC, after ") == 3);  // since the signal was lost, and not since the adapter was missed
+    stop = true, screen.join();
 }

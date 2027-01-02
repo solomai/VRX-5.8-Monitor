@@ -44,6 +44,7 @@ public:
         double seconds = 0;
         uint64_t lost = 0;  // frames
         int files = 0;
+        double encoding_ms = 0, slowest_ms = 0;  // one frame: on average and at most
     };
     // told is called from the recording threads
     explicit Recorder(std::function<void(Told)> told, RecordParts parts = {});
@@ -90,7 +91,8 @@ private:
         uint64_t next = 0;  // number of the packet to write
         bool ending = false;
         uint64_t last = 0;  // ending: up to this packet, excluding it
-        uint64_t lost = 0;
+        uint64_t lost = 0, encoded = 0;
+        Clock::duration encoding{}, slowest{};  // all encoded frames together, one
         vrx_stop reason = VRX_STOP_USER;
     };
     struct Output;  // the file the writer writes to
@@ -106,7 +108,7 @@ private:
 
     void encode();
     bool open(const Encoder::Job &job, std::unique_ptr<Encoder> &encoder);  // find what works and open it
-    void add(std::vector<Packet> &packets, uint32_t cut);
+    void add(std::vector<Packet> &packets, uint32_t cut, Clock::duration took = {});  // took: to encode a frame
     void write();
     std::string new_path(const std::string &folder, const std::string &label, std::time_t time, const std::string &extension);
     bool put(Output &out, const Take &take, const Packet &packet);

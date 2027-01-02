@@ -300,20 +300,8 @@
 <context>
     <name>Notes</name>
     <message>
-        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
-        <translation>Procesor nie nadąża. Wyłącz filtr „Słaby sygnał”</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ustawienia</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
-        <translation>Procesor nie nadąża. Wyłącz nagrywanie wstępne</translation>
-    </message>
-    <message>
-        <source>The processor can&apos;t keep up. Close other programs</source>
-        <translation>Procesor nie nadąża. Zamknij inne programy</translation>
     </message>
     <message>
         <source>USB losses %1 %</source>
@@ -694,10 +682,6 @@
         <translation>Koder nagrywania</translation>
     </message>
     <message>
-        <source>Frames missing from the recording</source>
-        <translation>Klatki, których brakuje w nagraniu</translation>
-    </message>
-    <message>
         <source>Log</source>
         <translation>Dziennik</translation>
     </message>
@@ -771,10 +755,141 @@
     </message>
 </context>
 <context>
+    <name>Smoothness</name>
+    <message>
+        <source>USB is interrupted. Try another USB 3 port without a hub</source>
+        <translation>USB się przerywa. Wypróbuj inny port USB 3 bez huba</translation>
+    </message>
+    <message>
+        <source>Weak reception. Point the antenna at the drone or fly closer</source>
+        <translation>Słaby odbiór. Skieruj antenę na drona lub podleć bliżej</translation>
+    </message>
+    <message>
+        <source>The screen can&apos;t keep up. Close other programs</source>
+        <translation>Ekran nie nadąża. Zamknij inne programy</translation>
+    </message>
+    <message>
+        <source>The cause is unknown. Save the log, it may help to find it</source>
+        <translation>Przyczyna jest nieznana. Zapisz dziennik, może pomóc ją znaleźć</translation>
+    </message>
+    <message>
+        <source>USB was interrupted</source>
+        <translation>USB się przerywało</translation>
+    </message>
+    <message>
+        <source>The processor was too slow</source>
+        <translation>Procesor nie nadążał</translation>
+    </message>
+    <message>
+        <source>Weak reception</source>
+        <translation>Słaby odbiór</translation>
+    </message>
+    <message>
+        <source>The screen was too slow</source>
+        <translation>Ekran nie nadążał</translation>
+    </message>
+    <message>
+        <source>Unknown cause</source>
+        <translation>Nieznana przyczyna</translation>
+    </message>
+    <message>
+        <source>Picture smoothness</source>
+        <translation>Płynność obrazu</translation>
+    </message>
+    <message>
+        <source>The picture stutters</source>
+        <translation>Obraz się zacina</translation>
+    </message>
+    <message>
+        <source>No picture right now</source>
+        <translation>Teraz nie ma obrazu</translation>
+    </message>
+    <message>
+        <source>The picture is smooth now</source>
+        <translation>Teraz obraz jest płynny</translation>
+    </message>
+    <message>
+        <source>The picture runs smoothly</source>
+        <translation>Obraz jest płynny</translation>
+    </message>
+    <message>
+        <source>The last stutter was less than a minute ago</source>
+        <translation>Ostatnie zacięcie było niecałą minutę temu</translation>
+    </message>
+    <message>
+        <source>The last stutter was %1 min ago</source>
+        <translation>Ostatnie zacięcie było %1 min temu</translation>
+    </message>
+    <message>
+        <source>No stutters in %1 min</source>
+        <translation>Bez zacięć przez %1 min</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Ustawienia</translation>
+    </message>
+    <message>
+        <source>Stutters in %1 min</source>
+        <translation>Zacięcia w ciągu %1 min</translation>
+    </message>
+    <message numerus="yes">
+        <source>Stuttered %n time(s) in %1 min</source>
+        <translation>
+            <numerusform>%n zacięcie w ciągu %1 min</numerusform>
+            <numerusform>%n zacięcia w ciągu %1 min</numerusform>
+            <numerusform>%n zacięć w ciągu %1 min</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Processor headroom</source>
+        <translation>Zapas procesora</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>brak</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>mały</translation>
+    </message>
+    <message>
+        <source>large</source>
+        <translation>duży</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reception was lost %n time(s)</source>
+        <translation>
+            <numerusform>Odbiór zanikł %n raz</numerusform>
+            <numerusform>Odbiór zanikł %n razy</numerusform>
+            <numerusform>Odbiór zanikł %n razy</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The recording lacks %n frame(s)</source>
+        <translation>
+            <numerusform>W nagraniu brakuje %n klatki</numerusform>
+            <numerusform>W nagraniu brakuje %n klatek</numerusform>
+            <numerusform>W nagraniu brakuje %n klatek</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Store</name>
     <message>
         <source>It did not work. Restart the PC and try again</source>
         <translation>Nie udało się. Uruchom ponownie komputer i spróbuj jeszcze raz</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off pre-recording</source>
+        <translation>Procesor nie nadąża. Wyłącz nagrywanie wstępne</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Turn off the “Weak signal” filter</source>
+        <translation>Procesor nie nadąża. Wyłącz filtr „Słaby sygnał”</translation>
+    </message>
+    <message>
+        <source>The processor can&apos;t keep up. Close other programs</source>
+        <translation>Procesor nie nadąża. Zamknij inne programy</translation>
     </message>
     <message>
         <source>Screenshot saved</source>

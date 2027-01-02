@@ -7,6 +7,14 @@ Rectangle {
     property bool card: false
     readonly property bool none: Core.searchEmpty > 0
     readonly property bool pause: Core.searchAlive && !none   // there was a picture, and it will be back in a moment
+    function title() { return pause ? qsTr("Scanning channels") : none ? qsTr("No transmitters found") : qsTr("Looking for a transmitter") }
+    readonly property int stage: !visible ? 0 : pause ? 1 : none ? 2 : 3
+    property int told: 0                // the title of this one is already in the log
+    onStageChanged: Qt.callLater(tell)  // may change several times at once
+    function tell() {
+        if (stage > 1 && stage !== told) Store.got(title)   // a pause comes every half a minute, and `perf:` counts them
+        told = stage
+    }
     color: card ? Theme.surface : "transparent"
     border.color: card ? Theme.line : "transparent"
     radius: 12
@@ -21,7 +29,7 @@ Rectangle {
             spacing: 10
             x: s.card ? 0 : (parent.width - width) / 2
             Glyph { visible: s.card; icon: "search"; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-            Label { text: s.pause ? qsTr("Scanning channels") : s.none ? qsTr("No transmitters found") : qsTr("Looking for a transmitter"); font.pixelSize: Theme.title; font.weight: Font.DemiBold }
+            Label { text: s.title(); font.pixelSize: Theme.title; font.weight: Font.DemiBold }
         }
         Label {
             width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.35

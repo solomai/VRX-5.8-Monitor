@@ -20,8 +20,10 @@ vrx_test(pipeline_test vrx_parts)
 vrx_test(adapter_source_test vrx_parts)
 vrx_test(scan_test vrx_parts)
 vrx_test(rules_test vrx_parts)
+vrx_test(journal_test vrx_parts)
 vrx_test(log_test vrx_radio)
 target_include_directories(log_test PRIVATE ${PROJECT_SOURCE_DIR}/app/cpp)   # one_line.h: there is no Qt in it
+vrx_test(driver_log_test vrx_radio)
 vrx_test(record_test vrx_parts vrx_zlib)
 if(NOT WIN32 AND NOT APPLE)   # for Windows tests/installer checks the real driver, macOS needs no setup
     vrx_test(setup_test Threads::Threads)
